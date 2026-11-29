@@ -10,8 +10,7 @@
         "sway/workspaces",
         "sway/mode",
         "sway/scratchpad",
-        "group/app-pins",
-        "custom/media"
+        "group/app-pins"
     ],
     "modules-center": [
         "sway/window"
@@ -176,7 +175,6 @@
         "on-click-right": "/usr/local/bin/kayra-waybar-app-pins.sh command"
     },
     "battery": {
-        "bat": "BAT1",
         "interval": 60,
         "states": {
             "warning": 30,

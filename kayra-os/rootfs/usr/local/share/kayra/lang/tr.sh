@@ -590,10 +590,10 @@ declare -A i18n_AUTOSTART=(
   [MSG_READ_FAILED]="Açılış listesi okunamadı"
 )
 
-# Flatpak setup (kayra-flatpak-setup.sh)
+# Flathub deposu kurulumu (kayra-flatpak-setup.sh)
 declare -A i18n_FLATPAK_SETUP=(
-  [APP_NAME]="Flatpak"
-  [NOTIFY_TITLE]="Flatpak"
+  [APP_NAME]="Flathub"
+  [NOTIFY_TITLE]="Flathub Deposu"
   [MSG_NO_NETWORK]="Flathub'a ulaşmak için internet bağlantısı gerekli"
   [SCOPE_SYSTEM]="Sistem (tüm kullanıcılar)"
   [SCOPE_USER]="Kullanıcı (yalnızca ben)"
@@ -604,4 +604,11 @@ declare -A i18n_FLATPAK_SETUP=(
   [MSG_INVALID_APP]="Geçersiz uygulama kimliği: {APP}"
   [MSG_PRIVILEGE_FAIL]="Yetkilendirme başarısız"
   [MSG_USAGE]="Kullanım: kayra-flatpak-setup.sh [--repair] [UYGULAMA_KİMLİĞİ]"
+  [MSG_UI_CONFIRM]="GNOME Software, Flatpak için grafik arayüzdür. Kurulum ekranı açılsın mı?"
+  [MSG_UI_ADMIN_ONLY]="GNOME Software (Flatpak arayüzü) yalnızca kayra-admin üyeleri tarafından kurulabilir. Kurmak için bir yöneticiden yardım isteyin."
+  [MSG_UI_OPEN]="Flatpak uygulamalarına göz atmak için GNOME Software açılsın mı?"
+  [ACTION_INSTALL_UI]="Kurulumu aç"
+  [ACTION_CANCEL]="Şimdi değil"
+  [ACTION_OPEN]="Aç"
+  [ACTION_CLOSE]="Kapat"
 )

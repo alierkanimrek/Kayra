@@ -20,8 +20,8 @@ source /usr/local/lib/kayra/admin.sh
 source /usr/local/lib/kayra/i18n.sh
 declare -n MSG=i18n_SYSTEM_MENU
 
-# Display order of the menu entries. Power mode and services go through
-# Kayra root sockets and are only shown to kayra-admin members.
+# Display order of the menu entries. Power mode, services and updates go
+# through Kayra root sockets and are only shown to kayra-admin members.
 declare -a ORDER=(
     APPEARANCE_THEME
     LANGUAGE
@@ -37,7 +37,10 @@ ORDER+=(DEVICES)
 if is_kayra_admin; then
     ORDER+=(SERVICES)
 fi
-ORDER+=(SETTINGS STARTUP UPDATES)
+ORDER+=(SETTINGS STARTUP)
+if is_kayra_admin; then
+    ORDER+=(UPDATES)
+fi
 
 # Material Design Nerd Font icons per menu key
 declare -A ICONS=(

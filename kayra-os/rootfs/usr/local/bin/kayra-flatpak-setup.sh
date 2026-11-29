@@ -3,9 +3,9 @@
 # kayra-flatpak-setup.sh - Set up the Flathub remote and refresh its metadata
 # for the system or for the current user. Optionally install an application.
 #
-# The script is never started automatically. The user runs it from the
-# application menu or from a terminal, and it is safe to run again at any
-# time:
+# The script sets up the repository only; it is not a Flatpak manager or an
+# application store. The user runs it from the application menu or from a
+# terminal, and it is safe to run again at any time:
 #   * The installation scope is selected from a fuzzel menu:
 #       System (all users) - system-wide remote and appstream, via pkexec
 #       User (only me)     - user-level remote and appstream, without root
@@ -14,6 +14,13 @@
 #     empty on a system where the remote was added before the network was up.
 #   * The remote is checked again before the script reports success.
 #   * The optional application is installed in the selected scope.
+#
+# GNOME Software is the graphical interface for Flatpak. When it is already
+# installed, the script offers to open it. When it is missing, kayra-admin
+# members are offered to open its installation through kayra-xbps.sh (the
+# package service keeps the final plan and confirmation). Other users only
+# get an informational message, because the package service socket is
+# restricted to the kayra-admin group.
 #
 # --repair recreates the remote of the selected scope and is meant for a
 # broken remote configuration that older Kayra images left behind, when the
@@ -28,9 +35,11 @@
 #   - flatpak, fuzzel, curl
 #   - polkit (pkexec, only for the system scope)
 #   - libnotify (for notify-send, xbps-install -S libnotify)
+#   - kayra-admin membership for the optional GNOME Software installation
 #
 # Used commands: flatpak, fuzzel, pkill, pkexec, curl, command, printf, sh,
-#                wc, notify-send (via notify.sh)
+#                wc, notify-send (via notify.sh), setsid, nohup,
+#                kayra-xbps.sh
 #
 
 set -uo pipefail
@@ -39,12 +48,14 @@ export LC_ALL=C.UTF-8
 source /usr/local/lib/kayra/i18n.sh
 declare -n MSG=i18n_FLATPAK_SETUP
 
+source /usr/local/lib/kayra/admin.sh
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 
 KLOG_SCRIPT="kayra-flatpak-setup"
 REPO_URL="https://dl.flathub.org/repo/flathub.flatpakrepo"
 REMOTE_NAME="flathub"
+SOFTWARE_PACKAGE="gnome-software"
 
 # The package installs the binary in /usr/bin. Keep the fallback absolute so
 # pkexec never runs an executable that was resolved from the user's PATH.
@@ -218,16 +229,77 @@ if [[ ! $COUNT =~ ^[0-9]+$ ]] || ((COUNT < 1)); then
     exit 1
 fi
 
+gnome_software_installed() {
+    command -v gnome-software >/dev/null 2>&1
+}
+
+open_gnome_software() {
+    if command -v setsid >/dev/null 2>&1; then
+        setsid gnome-software >/dev/null 2>&1 &
+    else
+        nohup gnome-software >/dev/null 2>&1 &
+    fi
+}
+
+offer_open_gnome_software() {  # offer_open_gnome_software <body>
+    local body=$1 action
+
+    action=$(notify_action "${MSG[NOTIFY_TITLE]}" "$body" \
+        "open=${MSG[ACTION_OPEN]}" \
+        "close=${MSG[ACTION_CLOSE]}") || true
+    [[ "$action" == "open" ]] || return 0
+
+    open_gnome_software
+    log INFO "Opened GNOME Software"
+}
+
 if [[ -n $APP_ID ]]; then
     log INFO "Installed $APP_ID ($SCOPE)"
     notify_ok "${MSG[NOTIFY_TITLE]}" \
         "$(i18n_template "${MSG[MSG_INSTALL_OK]}" \
             APP="$APP_ID" SCOPE="$SCOPE_LABEL")"
-else
-    log INFO "Flathub ready ($SCOPE, $COUNT applications)"
+    exit 0
+fi
+
+log INFO "Flathub ready ($SCOPE, $COUNT applications)"
+SETUP_MSG=$(i18n_template "${MSG[MSG_SETUP_OK]}" \
+    COUNT="$COUNT" SCOPE="$SCOPE_LABEL")
+
+# Already installed: offer to open the interface so the user can browse the
+# applications that Flathub now provides.
+if gnome_software_installed; then
+    offer_open_gnome_software "$SETUP_MSG"$'\n\n'"${MSG[MSG_UI_OPEN]}"
+    exit 0
+fi
+
+# The package service socket is restricted to kayra-admin, so other users
+# only get an informational message.
+if ! is_kayra_admin; then
+    log INFO "GNOME Software offer skipped: not a kayra-admin member"
     notify_ok "${MSG[NOTIFY_TITLE]}" \
-        "$(i18n_template "${MSG[MSG_SETUP_OK]}" \
-            COUNT="$COUNT" SCOPE="$SCOPE_LABEL")"
+        "$SETUP_MSG"$'\n\n'"${MSG[MSG_UI_ADMIN_ONLY]}"
+    exit 0
+fi
+
+ACTION=$(notify_action "${MSG[NOTIFY_TITLE]}" \
+    "$SETUP_MSG"$'\n\n'"${MSG[MSG_UI_CONFIRM]}" \
+    "install=${MSG[ACTION_INSTALL_UI]}" \
+    "cancel=${MSG[ACTION_CANCEL]}") || true
+if [[ "$ACTION" != "install" ]]; then
+    log INFO "GNOME Software installation was not requested"
+    exit 0
+fi
+
+# The package service does the work; kayra-xbps.sh shows the plan, the sizes
+# and the final confirmation. It is called as a child so this script can
+# offer to open the interface after a successful installation.
+log INFO "Opening the GNOME Software installation"
+/usr/local/bin/kayra-xbps.sh "$SOFTWARE_PACKAGE"
+
+if gnome_software_installed; then
+    offer_open_gnome_software "${MSG[MSG_UI_OPEN]}"
+else
+    log WARN "GNOME Software is still not installed after kayra-xbps.sh"
 fi
 
 exit 0

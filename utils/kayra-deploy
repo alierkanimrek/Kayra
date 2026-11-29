@@ -16,6 +16,7 @@
 #              also refreshes lang/ (UI keys are coupled to the scripts)
 #   lang       usr/local/share/kayra/lang/ -> /usr/local/share/kayra/lang/ (0644)
 #   data       usr/local/share/kayra/data/ -> /usr/local/share/kayra/data/ (0644)
+#   backgrounds usr/share/backgrounds/     -> /usr/share/backgrounds/ (0644)
 #   services   etc/sv/<name>/            -> /etc/sv/<name>/         (0755)
 #              usr/local/libexec/<name>/ -> /usr/local/libexec/<name>/
 #              Relative paths are preserved (log/run etc.). The service is
@@ -37,8 +38,8 @@
 #   cleanup    remove the retired Kayra helpers, the kayra-check-groups line
 #              and the old greetd session wrapper/desktop
 #   config     etc/skel/.config/         -> $HOME/.config/          (0644, user owned)
-#   all        scripts + lang + data + core + session + applications
-#              + system + admin + migrate + cleanup + services
+#   all        scripts + lang + data + backgrounds + core + session
+#              + applications + system + admin + migrate + cleanup + services
 #              (config is NOT included)
 #
 # Before anything is installed every shell file is checked with "bash -n"; on a
@@ -47,6 +48,7 @@
 # Usage:
 #   sudo utils/kayra-deploy scripts
 #   sudo utils/kayra-deploy scripts data
+#   sudo utils/kayra-deploy backgrounds
 #   sudo utils/kayra-deploy services
 #   sudo utils/kayra-deploy session
 #   sudo utils/kayra-deploy applications
@@ -107,6 +109,10 @@ task_lang() {
 
 task_data() {
   sync_dir usr/local/share/kayra/data /usr/local/share/kayra/data 0644
+}
+
+task_backgrounds() {
+  sync_dir usr/share/backgrounds /usr/share/backgrounds 0644
 }
 
 task_services() {
@@ -327,7 +333,8 @@ task_cleanup() {
     /usr/local/bin/kayra-check-groups.sh \
     /usr/local/bin/kayra-fix-groups.sh \
     /usr/local/bin/kayra-sv-status-helper.sh \
-    /usr/local/bin/kayra-sv-toggle-helper.sh; do
+    /usr/local/bin/kayra-sv-toggle-helper.sh \
+    /usr/local/bin/kayra-open-browser.sh; do
     [[ -e $f ]] || continue
     rm -f "$f" && printf 'kayra-deploy: removed %s\n' "$f"
   done
@@ -380,6 +387,7 @@ task_all() {
   task_scripts
   task_lang
   task_data
+  task_backgrounds
   task_core
   task_session
   task_applications
@@ -412,7 +420,7 @@ syntax_check || die "syntax error(s) found; nothing installed"
 (($#)) || set -- all
 for task in "$@"; do
   case $task in
-    scripts|lang|data|services|core|session|applications|system|admin|migrate|cleanup|config|all) "task_$task" ;;
+    scripts|lang|data|backgrounds|services|core|session|applications|system|admin|migrate|cleanup|config|all) "task_$task" ;;
     *) die "unknown task: $task" ;;
   esac
 done

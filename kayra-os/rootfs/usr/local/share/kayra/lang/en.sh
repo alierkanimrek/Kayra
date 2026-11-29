@@ -590,10 +590,10 @@ declare -A i18n_AUTOSTART=(
   [MSG_READ_FAILED]="Could not read the startup list"
 )
 
-# Flatpak setup (kayra-flatpak-setup.sh)
+# Flathub repository setup (kayra-flatpak-setup.sh)
 declare -A i18n_FLATPAK_SETUP=(
-  [APP_NAME]="Flatpak"
-  [NOTIFY_TITLE]="Flatpak"
+  [APP_NAME]="Flathub"
+  [NOTIFY_TITLE]="Flathub Repository"
   [MSG_NO_NETWORK]="An internet connection is required to reach Flathub"
   [SCOPE_SYSTEM]="System (all users)"
   [SCOPE_USER]="User (only me)"
@@ -604,4 +604,11 @@ declare -A i18n_FLATPAK_SETUP=(
   [MSG_INVALID_APP]="Invalid application id: {APP}"
   [MSG_PRIVILEGE_FAIL]="Authorization failed"
   [MSG_USAGE]="Usage: kayra-flatpak-setup.sh [--repair] [APP_ID]"
+  [MSG_UI_CONFIRM]="GNOME Software is the graphical interface for Flatpak. Open its installation now?"
+  [MSG_UI_ADMIN_ONLY]="GNOME Software (the Flatpak interface) can only be installed by a kayra-admin member. Ask an administrator to install it."
+  [MSG_UI_OPEN]="Open GNOME Software to browse Flatpak applications?"
+  [ACTION_INSTALL_UI]="Open installation"
+  [ACTION_CANCEL]="Not now"
+  [ACTION_OPEN]="Open"
+  [ACTION_CLOSE]="Close"
 )

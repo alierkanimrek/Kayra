@@ -13,7 +13,7 @@
 # accessibility. The fuzzel width is calculated from the longest rendered line.
 # The package list stays hidden until the user starts typing. The source/binary
 # distinction is shown as information only; the package service decides how a
-# package is installed.
+# package is installed. The menu is available to kayra-admin members only.
 #
 # Used commands: xbps-query -l, jq, awk, sort, printf, pkill, fuzzel,
 #                readlink, socat (via package-client.sh), notify-send (via notify.sh)
@@ -29,6 +29,9 @@ REPO_CATALOG_FILE=${REPO_CATALOG_FILE:-/var/cache/kayra/package-repo.list}
 
 source /usr/local/lib/kayra/i18n.sh
 declare -n MSG=i18n_XBPS_MANAGER
+
+source /usr/local/lib/kayra/admin.sh
+require_kayra_admin
 
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh

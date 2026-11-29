@@ -5,10 +5,10 @@ fit = "Cover"
 
 [GTK]
 # Tercih ettiğiniz GTK ve İkon temaları (Sistemde kurulu olmalıdır)
-theme = "Arc-Dark"
-icon_theme = "Arc"
-cursor_theme = "capitaine-cursors"
-font_name = "DejaVu Sans 11"
+theme = "Yaru-dark"
+icon_theme = "Yaru-dark"
+cursor_theme = "Yaru"
+font_name = "Noto Sans 11"
 
 [commands]
 # elogind aracılığıyla şifresiz ve root yetkisiz güvenli kapatma/yeniden başlatma

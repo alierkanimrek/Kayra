@@ -88,8 +88,8 @@ include ~/.config/sway/input-keyboard.conf
     # Reload the configuration file
     bindsym $mod+Shift+c reload
 
-    # Exit sway (logs you out of your Wayland session)
-    bindsym $mod+Shift+e exec nwgbar
+    # Power and session menu
+    bindsym $mod+Shift+p exec /usr/local/bin/kayra-power-menu.sh
 #
 # Moving around:
 #
@@ -254,9 +254,9 @@ exec /usr/local/bin/kayra-theme-monitor.sh
 exec /usr/local/bin/kayra-autostart.sh run
 
 #Apps
-bindsym $mod+Ctrl+Return exec chromium
+bindsym $mod+Ctrl+Return exec sh -c 'b=$(xdg-settings get default-web-browser); [ -n "$b" ] && exec gtk-launch "$b"'
 bindsym $mod+Shift+Return exec $filemanager
 
 #Pano
-bindsym $mod+Shift+v cliphist list | fuzzel --dmenu --anchor=top-right --log-no-syslog | cliphist decode | wl-copy
+bindsym $mod+Shift+v exec cliphist list | fuzzel --dmenu --anchor=top-right --log-no-syslog | cliphist decode | wl-copy
 

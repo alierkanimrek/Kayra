@@ -7,6 +7,7 @@
 # helper is idempotent and is called by the service run script before the
 # job socket starts:
 #   * create the kayra-builder group and system user when missing
+#   * add the builder to the xbuilder group used by xbps-uchroot
 #   * create the build home, source tree, hostdir and masterdir
 #   * move an existing source tree/build directory to kayra-builder ownership
 #   * keep the local staging repository, cache and job log root owned
@@ -16,8 +17,8 @@
 # The helper never clones void-packages and never starts a build. Those are
 # package service jobs (source-init/source-refresh/pkg).
 #
-# Used commands: getent, groupadd, useradd, install, chown, chmod, stat, grep,
-#                printf, runuser, git, command, logger
+# Used commands: getent, groupadd, useradd, usermod, id, tr, install, chown,
+#                chmod, stat, grep, printf, runuser, git, command, logger
 #
 
 set -uo pipefail
@@ -28,6 +29,7 @@ umask 027
 
 BUILDER_USER=${BUILDER_USER:-kayra-builder}
 BUILDER_GROUP=${BUILDER_GROUP:-kayra-builder}
+XBPS_BUILDER_GROUP=${XBPS_BUILDER_GROUP:-xbuilder}
 BUILD_HOME=${BUILD_HOME:-/var/lib/kayra-builder}
 PACKAGES_DIR=${PACKAGES_DIR:-/var/spool/void-packages}
 XBPS_HOSTDIR=${XBPS_HOSTDIR:-/var/lib/kayra/xbps/hostdir}
@@ -66,6 +68,20 @@ if ! getent passwd "$BUILDER_USER" >/dev/null 2>&1; then
         -c "Kayra package builder" "$BUILDER_USER" 2>/dev/null ||
         getent passwd "$BUILDER_USER" >/dev/null 2>&1 ||
         die "cannot create user: $BUILDER_USER"
+fi
+
+# xbps-uchroot is setuid root and restricted to the xbuilder group. A source
+# build run as the builder needs this group for chroot-based builds.
+if ! getent group "$XBPS_BUILDER_GROUP" >/dev/null 2>&1; then
+    groupadd -r "$XBPS_BUILDER_GROUP" 2>/dev/null ||
+        getent group "$XBPS_BUILDER_GROUP" >/dev/null 2>&1 ||
+        die "cannot create group: $XBPS_BUILDER_GROUP"
+fi
+
+if ! id -Gn "$BUILDER_USER" 2>/dev/null | tr ' ' '\n' |
+    grep -qxF "$XBPS_BUILDER_GROUP"; then
+    usermod -aG "$XBPS_BUILDER_GROUP" "$BUILDER_USER" ||
+        die "cannot add $BUILDER_USER to group: $XBPS_BUILDER_GROUP"
 fi
 
 install -d -m 0700 -o "$BUILDER_USER" -g "$BUILDER_GROUP" "$BUILD_HOME" ||

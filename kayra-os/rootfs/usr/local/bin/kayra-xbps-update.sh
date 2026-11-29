@@ -2,10 +2,11 @@
 #
 # kayra-xbps-update.sh - update the whole system through the package service.
 #
-# The script asks kayra-package-services for a plan, shows one confirmation
-# with the download/install sizes, source rebuild information and held package
-# count, then sends the sysupdate command. Binary packages are preferred;
-# only packages already installed from the local source repository are rebuilt.
+# The script refreshes the repository metadata first, then asks
+# kayra-package-services for a plan, shows one confirmation with the
+# download/install sizes, source rebuild information and held package count,
+# then sends the sysupdate command. Binary packages are preferred; only
+# packages already installed from the local source repository are rebuilt.
 # There is no pkexec fallback.
 #
 # Usage: kayra-xbps-update.sh
@@ -53,6 +54,21 @@ if ! package_service_available; then
     notify_error "${MSG[APP_NAME]}" "${MSG[SERVICE_DOWN]}"
     log ERROR "Package service socket is not available"
     exit 1
+fi
+
+# The update plan must be based on fresh repository metadata. Refresh first
+# (a service job, so long syncs are watched), then build the plan. The apply
+# step does not sync again, so the fingerprint stays valid.
+package_refresh
+rc=$?
+if [[ "$rc" -eq 2 ]]; then
+    notify_warn "${MSG[APP_NAME]}" "${MSG[SERVICE_BUSY]}"
+    exit 0
+fi
+if [[ "$rc" -ne 0 ]] || ! package_result_ok; then
+    notify_error "${MSG[APP_NAME]}" "${MSG[UPDATE_FAIL]}"
+    log ERROR "Repository refresh failed: $(package_result_msg)"
+    exit 0
 fi
 
 package_plan sysupdate full

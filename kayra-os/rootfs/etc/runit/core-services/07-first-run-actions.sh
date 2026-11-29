@@ -53,6 +53,10 @@ ln -s /etc/sv/bluetoothd /etc/runit/runsvdir/current
 [ -e /etc/runit/runsvdir/current/kayra-system-services ] ||
   ln -s /etc/sv/kayra-system-services /etc/runit/runsvdir/current/kayra-system-services
 
+# Kayra service log streamer (the service detail view reads logs through it)
+[ -e /etc/runit/runsvdir/current/kayra-system-logs ] ||
+  ln -s /etc/sv/kayra-system-logs /etc/runit/runsvdir/current/kayra-system-logs
+
 # Kayra power profile service (user scripts talk to it through /run/kayra-power-services)
 [ -e /etc/runit/runsvdir/current/kayra-power-services ] ||
   ln -s /etc/sv/kayra-power-services /etc/runit/runsvdir/current/kayra-power-services

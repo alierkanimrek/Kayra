@@ -7,7 +7,7 @@
 # shows a single confirmation and sends the selected operation. There is no
 # pkexec fallback and no direct xbps-install/xbps-remove/xbps-src call. The
 # source/binary distinction is displayed as information; the service decides
-# the backend.
+# the backend. It is available to kayra-admin members only.
 #
 # Usage: kayra-xbps.sh <package-name>
 #        kayra-xbps.sh -update
@@ -22,6 +22,9 @@ SCRIPT_DIR=$(dirname "$(readlink -f "$0")")
 
 source /usr/local/lib/kayra/i18n.sh
 declare -n MSG=i18n_XBPS_MANAGER
+
+source /usr/local/lib/kayra/admin.sh
+require_kayra_admin
 
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh

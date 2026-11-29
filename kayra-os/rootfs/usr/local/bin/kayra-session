@@ -8,11 +8,12 @@
 #
 # Order:
 #   1. XDG session variables and log directory
-#   2. kayra-first-login.sh (one-time settings seed)
-#   3. ~/.profile (non-locale variables)
-#   4. Flatpak export paths (XDG_DATA_DIRS)
-#   5. kayra-session-env.sh (LANG, LANGUAGE, unset LC_ALL)
-#   6. the compositor, on the existing session bus or in dbus-run-session
+#   2. kayra-first-login.sh (one-time settings seed and Waybar config)
+#   3. Waybar config fallback when ~/.config/waybar/config.jsonc is missing
+#   4. ~/.profile (non-locale variables)
+#   5. Flatpak export paths (XDG_DATA_DIRS)
+#   6. kayra-session-env.sh (LANG, LANGUAGE, unset LC_ALL)
+#   7. the compositor, on the existing session bus or in dbus-run-session
 #
 # Logs:
 #   ~/.local/var/log/kayra-session.log   this launcher
@@ -69,11 +70,20 @@ export DESKTOP_SESSION XDG_DATA_DIRS XDG_CONFIG_DIRS
 
 log "starting (compositor=${KAYRA_COMPOSITOR:-sway})"
 
-# One-time graphical login setup. It only seeds settings.conf; it does not
-# generate locales. Run it before ~/.profile so an old profile LANG cannot be
-# mistaken for a language selected in the login manager.
+# One-time graphical login setup: it seeds settings.conf and builds the Waybar
+# configuration. It does not generate locales. Run it before ~/.profile so an
+# old profile LANG cannot be mistaken for a language selected in the login
+# manager.
 if [ -x /usr/local/bin/kayra-first-login.sh ]; then
     /usr/local/bin/kayra-first-login.sh || log "warning: first-login failed"
+fi
+
+# Fallback for existing users and for a failed first-login run: Waybar reads
+# ~/.config/waybar/config.jsonc, not the shipped config.template.
+if [ -x /usr/local/bin/kayra-waybar-config-builder.sh ] &&
+    [ ! -f "$HOME/.config/waybar/config.jsonc" ]; then
+    /usr/local/bin/kayra-waybar-config-builder.sh ||
+        log "warning: waybar config builder failed"
 fi
 
 # User profile: non-locale variables only. Disable -u while sourcing because
@@ -111,6 +121,13 @@ unset LC_ALL
 
 if [ -z "${XDG_RUNTIME_DIR:-}" ] || [ ! -d "${XDG_RUNTIME_DIR:-}" ]; then
     log "warning: XDG_RUNTIME_DIR is missing; the compositor may fail"
+fi
+
+# Compositors and applications launched from the session expect the user's
+# home as the working directory.
+if ! cd "$HOME"; then
+    log "error: cannot change to HOME: $HOME"
+    exit 1
 fi
 
 COMPOSITOR=${KAYRA_COMPOSITOR:-sway}

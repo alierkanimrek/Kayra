@@ -553,12 +553,6 @@ handle_sysupdate() {
 
     rm -f "${RUN_DIR}/reboot-required" 2>/dev/null || true
 
-    if [[ "$mode" == "full" ]]; then
-        phase_event refresh "Refreshing package metadata"
-        run_logged "$TIMEOUT" 300 "$XBPS_INSTALL" -S ||
-            finish_fail 3 "Repository sync failed" '{"code":"offline"}'
-    fi
-
     data=$(plan_sysupdate "$mode")
     actual=$(jq -r '.fingerprint' <<<"$data")
     if [[ -n "$expected" && "$expected" != "$actual" ]]; then

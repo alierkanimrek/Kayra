@@ -124,6 +124,7 @@ virtualbox-ose-guest-dkms
 linux-headers
 
 # Development and CLI Tools
+base-devel
 git
 python
 python3-pipx

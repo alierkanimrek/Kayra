@@ -3,3 +3,5 @@ if [ -z "$INSTALLER_STARTED" ] && [ "$(tty)" = "/dev/tty1" ]; then
     clear
     sudo void-installer
 fi
+
+[ -r "$HOME/.profile" ] && . "$HOME/.profile"

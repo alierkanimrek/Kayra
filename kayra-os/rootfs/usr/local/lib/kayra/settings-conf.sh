@@ -44,6 +44,10 @@ conf_set() {
     local key="$1"
     local value="$2"
     local esc
+    # Values come from user input and must stay on one line: a newline would
+    # inject an extra key=value line into the settings file.
+    value=${value//$'\r'/}
+    value=${value//$'\n'/}
     if [ -f "$CONFIG_FILE" ]; then
         esc=$(printf '%s' "$value" | sed -e 's/[\/&\\]/\\&/g')
         if grep -q "^${key}=" "$CONFIG_FILE"; then

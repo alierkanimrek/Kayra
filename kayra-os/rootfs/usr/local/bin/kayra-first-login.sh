@@ -3,7 +3,8 @@
 # kayra-first-login.sh - one-time graphical login setup.
 #
 # Runs once per user, guarded by ~/.config/kayra/.firstlogin. It creates the
-# standard user directories and seeds the locale key of settings.conf:
+# standard user directories, builds the Waybar configuration from the shipped
+# template, and seeds the locale key of settings.conf:
 #
 #   locale empty -> the LANG from /etc/locale.conf, unless the login manager
 #                   provided a different non-C LANG (a greeter language
@@ -14,7 +15,8 @@
 # It never generates locales and never calls the locale service. The installer
 # has already generated the locale it wrote to /etc/locale.conf.
 #
-# Used commands: awk, sed, head, mkdir, dirname, rm, printf
+# Used commands: awk, sed, head, mkdir, dirname, rm, printf,
+#                kayra-waybar-config-builder.sh
 #                (settings-conf.sh provides conf_get/conf_set)
 #
 
@@ -81,6 +83,12 @@ if [ -z "$current_locale" ]; then
     esac
 
     conf_set locale "$seed"
+fi
+
+# Build the Waybar configuration from the shipped template. The builder loads
+# the active language, so run it after the locale/language seed.
+if [ -x /usr/local/bin/kayra-waybar-config-builder.sh ]; then
+    /usr/local/bin/kayra-waybar-config-builder.sh || true
 fi
 
 # Keep the marker when the settings file could not be seeded, so the next

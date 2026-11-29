@@ -300,8 +300,9 @@ source_tree_ready() {
 }
 
 held_pkgs() {
+    # xbps-query -H prints one pkgver per line (no state or description field).
     "$XBPS_QUERY" -H 2>/dev/null |
-        awk '{ print $2 }' |
+        awk '{ print $1 }' |
         while IFS= read -r pkgver; do
             [[ -n "$pkgver" ]] || continue
             pkgname_from_pkgver "$pkgver"
@@ -692,7 +693,11 @@ reconfigure_pkg() {  # reconfigure_pkg <pkg|all> <force>
     [[ "$pkg" == "all" ]] || pkg_valid "$pkg" || return 2
     [[ "$pkg" == "glibc-locales" ]] && limit=300
     (( force )) && args+=(-f)
-    [[ "$pkg" != "all" ]] && args+=("$pkg")
+    if [[ "$pkg" == "all" ]]; then
+        args+=(-a)
+    else
+        args+=("$pkg")
+    fi
     if [[ "$pkg" == "all" ]]; then
         phase_event configuring "Reconfiguring $pkg"
     else
