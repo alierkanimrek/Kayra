@@ -16,7 +16,7 @@
 # State:
 #   /var/lib/kayra-trim/last-run   0644 root:root  snooze time file
 #
-# Used commands: install, logger, snooze
+# Used commands: install, logger, command, sleep, snooze
 #
 
 exec 2>&1
@@ -37,7 +37,17 @@ if [ ! -x "$TRIM_SCRIPT" ]; then
     exit 1
 fi
 
+# snooze is a declared dependency. Keep a missing package from producing a
+# one-second runsv restart loop: log once and retry after five minutes.
+SNOOZE=$(command -v snooze 2>/dev/null || true)
+if [ -z "$SNOOZE" ]; then
+    logger -t kayra-trim -p user.err \
+        "snooze is not installed; TRIM scheduler is disabled until it is available" \
+        2>/dev/null || true
+    exec sleep 300
+fi
+
 logger -t kayra-trim -p user.info \
     "Starting weekly TRIM scheduler (Sunday 03:00, 7 day catch-up)" 2>/dev/null || true
 
-exec snooze -w 0 -H 3 -s 7d -t "$TIMEFILE" -- "$TRIM_SCRIPT"
+exec "$SNOOZE" -w 0 -H 3 -s 7d -t "$TIMEFILE" -- "$TRIM_SCRIPT"

@@ -28,6 +28,7 @@ declare -n MSG=i18n_POWER_MENU
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/kayra-xbps-lock.sh
+source /usr/local/lib/kayra/package-client.sh
 
 # The current user is used for the logout action.
 CURRENT_USER="${USER:-$(id -un)}"
@@ -52,12 +53,25 @@ declare -a MENU_ITEMS=(
 # Control layer checks. Each check function prints a deny message and returns
 # non zero when the action must not run. More checks can be appended here.
 declare -a CHECK_FUNCTIONS=(
-    check_xbps_lock
+    check_package_activity
 )
 
-# Control layer check: a running software operation blocks the action.
-check_xbps_lock() {
+# Control layer check: a running software operation blocks shutdown, reboot
+# and suspend. Logout is allowed because the package service keeps running as
+# root after the user session ends.
+check_package_activity() {
+    local action=$1
+
     if xbps_busy; then
+        echo "${MSG[LOCK_MSG]}"
+        return 1
+    fi
+
+    if package_state_busy; then
+        if [[ "$action" == "Logout" ]]; then
+            log INFO "Logout allowed; the package job continues in the service"
+            return 0
+        fi
         echo "${MSG[LOCK_MSG]}"
         return 1
     fi

@@ -5,8 +5,9 @@
 #
 # socat-link.sh starts one handler per job socket connection, with the job lock
 # already held. The handler reads one NDJSON request, validates the requested
-# locale against /etc/default/libc-locales, enables it and rebuilds the glibc
-# locale archive with xbps-reconfigure.
+# locale against /etc/default/libc-locales, enables it and asks the package
+# service to reconfigure glibc-locales. The package service is the only XBPS
+# mutator, so the old check-then-run race is gone.
 #
 # Supported commands:
 #   ensure <locale>     generate one locale listed in /etc/default/libc-locales
@@ -20,20 +21,20 @@
 #
 # Events:
 #   unchanged      level 1  locale already present in the archive
-#   generating     level 1  xbps-reconfigure is about to run
+#   generating     level 1  the package service is asked to reconfigure
 #   generated      level 1  locale was generated and verified
 #   language_added level 1  registry entry appended
 #   unsupported    level 3  locale is not a UTF-8 entry in the database
 #   duplicate      level 3  language code or locale already in the registry
-#   busy           level 3  the xbps package database is locked
+#   busy           level 3  the package service is running another job
 #   invalid        level 3  invalid registry field
 #   failed         level 4  generation or registry write failed
 #
 # Response codes:
 #   0 success, 3 operation failed, 4 invalid request
 #
-# Used commands: jq, logger, locale, awk, mktemp, timeout, xbps-reconfigure,
-#                tail, wc, printf, flock (via kayra-xbps-lock.sh)
+# Used commands: jq, logger, locale, awk, mktemp, tail, wc, printf,
+#                socat (via package-client.sh)
 #
 
 set -uo pipefail
@@ -49,7 +50,7 @@ LOCALE_DB=${LOCALE_DB:-/etc/default/libc-locales}
 LANG_REGISTRY=${LANG_REGISTRY:-/usr/local/share/kayra/lang/languages.tsv}
 
 . /usr/local/lib/kayra/socat-link.sh
-. /usr/local/lib/kayra/kayra-xbps-lock.sh
+. /usr/local/lib/kayra/package-client.sh
 
 if ! command -v jq >/dev/null 2>&1; then
     logger -t kayra-locale-services -p user.err \
@@ -320,23 +321,6 @@ handle_ensure() {  # handle_ensure <locale>
         return 0
     fi
 
-    if xbps_busy; then
-        log_svc warn "Package database is busy; not generating $locale"
-        emit_event "$SL_LVL_WARN" busy \
-            "Package database is busy" "$(locale_data "$locale" 0)"
-        respond false 3 "Package database is busy" "$(locale_data "$locale" 0)"
-        return 0
-    fi
-
-    if ! command -v xbps-reconfigure >/dev/null 2>&1; then
-        log_svc err "xbps-reconfigure is not installed"
-        emit_event "$SL_LVL_ERR" failed \
-            "xbps-reconfigure is not installed" "$(locale_data "$locale" 0)"
-        respond false 3 "xbps-reconfigure is not installed" \
-            "$(locale_data "$locale" 0)"
-        return 0
-    fi
-
     if ! uncomment_locale "$locale"; then
         log_svc err "Could not enable locale: $locale"
         emit_event "$SL_LVL_ERR" failed \
@@ -350,21 +334,39 @@ handle_ensure() {  # handle_ensure <locale>
     emit_event "$SL_LVL_INFO" generating \
         "Generating locale: $locale" "$(locale_data "$locale" 0)"
 
-    timeout 300 xbps-reconfigure -f glibc-locales >/dev/null 2>&1
+    package_reconfigure glibc-locales force
     rc=$?
 
+    if [ "$rc" -eq 2 ]; then
+        log_svc warn "Package service is busy; not generating $locale"
+        emit_event "$SL_LVL_WARN" busy \
+            "Package service is busy" "$(locale_data "$locale" 0)"
+        respond false 3 "Package service is busy" "$(locale_data "$locale" 0)"
+        return 0
+    fi
+
     if [ "$rc" -ne 0 ]; then
-        if xbps_busy; then
+        log_svc err "Package service is not reachable for $locale"
+        emit_event "$SL_LVL_ERR" failed \
+            "Package service is not reachable" "$(locale_data "$locale" 0)"
+        respond false 3 "Package service is not reachable" \
+            "$(locale_data "$locale" 0)"
+        return 0
+    fi
+
+    if ! package_result_ok; then
+        rc=$(package_result_code)
+        if [ "$rc" -eq 2 ]; then
             log_svc warn "Package database is busy while generating $locale"
             emit_event "$SL_LVL_WARN" busy \
                 "Package database is busy" "$(locale_data "$locale" 0)"
             respond false 3 "Package database is busy" \
                 "$(locale_data "$locale" 0)"
         else
-            log_svc err "xbps-reconfigure failed for $locale (exit $rc)"
+            log_svc err "Package reconfigure failed for $locale (code $rc)"
             emit_event "$SL_LVL_ERR" failed \
-                "xbps-reconfigure failed" "$(locale_data "$locale" 0)"
-            respond false 3 "xbps-reconfigure failed" \
+                "Package reconfigure failed" "$(locale_data "$locale" 0)"
+            respond false 3 "Package reconfigure failed" \
                 "$(locale_data "$locale" 0)"
         fi
         return 0

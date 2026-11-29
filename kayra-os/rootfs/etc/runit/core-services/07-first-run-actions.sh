@@ -73,11 +73,14 @@ ln -s /etc/sv/bluetoothd /etc/runit/runsvdir/current
 [ -e /etc/runit/runsvdir/current/kayra-trim ] ||
   ln -s /etc/sv/kayra-trim /etc/runit/runsvdir/current/kayra-trim
 
-#void-packages
-mkdir -p /var/spool/void-packages
-chown root:users /var/spool/void-packages
-chmod 770 /var/spool/void-packages
-git config --global --add safe.directory /var/spool/void-packages
+# Package service and its unprivileged builder account. The service run script
+# calls the same setup helper again, so this is only an early first-boot setup.
+if [ -x /usr/local/libexec/kayra-package-services/setup-builder.sh ]; then
+    /usr/local/libexec/kayra-package-services/setup-builder.sh || true
+fi
+
+[ -e /etc/runit/runsvdir/current/kayra-package-services ] ||
+  ln -s /etc/sv/kayra-package-services /etc/runit/runsvdir/current/kayra-package-services
 
 #PDF Printer
 # cupsd is started later by stage 2, so lpadmin cannot reach a running

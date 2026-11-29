@@ -1,0 +1,12 @@
+#!/bin/sh
+#
+# log/run - runit log service for kayra-package-services.
+#
+# Service stdout/stderr (socat and handler errors) is written by svlogd to
+# /var/log/kayra-package-services/current. Per-job XBPS output is kept
+# separately under /var/log/kayra-package-services/jobs/.
+#
+# Used commands: install, svlogd
+
+install -d -m 0755 -o root -g root /var/log/kayra-package-services || exit 1
+exec svlogd -tt /var/log/kayra-package-services

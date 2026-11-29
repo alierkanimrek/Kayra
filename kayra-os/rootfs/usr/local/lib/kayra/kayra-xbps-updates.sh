@@ -30,6 +30,11 @@ export LC_ALL=C.UTF-8
 # Directory of the local void-packages checkout (can be overridden by callers).
 PACKAGES_DIR="${PACKAGES_DIR:-/var/spool/void-packages}"
 
+# Repository checks fetch repodata into memory by default. The package service
+# first syncs the on-disk repodata and then disables this to avoid downloading
+# the same data twice.
+XBPS_UPDATES_MEMORY_SYNC="${XBPS_UPDATES_MEMORY_SYNC:-1}"
+
 # Names of the installed packages that come from a local repository (built
 # from source), one per line. The package database plist is parsed in a single
 # pass (fast); the slow per-package query is kept as a fallback. In the plist
@@ -50,7 +55,7 @@ local_source_pkgs() {
             want {
                 if (match($0, /<string>.*<\/string>/)) {
                     v = substr($0, RSTART + 8, RLENGTH - 17)
-                    if (v !~ /^http/) print name
+                    if (v != "" && v !~ /^http/) print name
                 }
                 want = 0
             }
@@ -73,8 +78,13 @@ local_source_pkgs() {
 xbps_updatable_pkgs() {
     local name repo_raw rc=0
 
-    # Repository updates: fresh repodata fetched into memory (no root).
-    repo_raw=$(nice -n 19 xbps-install -un -M 2>/dev/null) || rc=$?
+    # Repository updates: use the on-disk repodata when the caller already
+    # synced it; otherwise fetch a fresh copy into memory (no root writes).
+    if [[ "$XBPS_UPDATES_MEMORY_SYNC" == "1" ]]; then
+        repo_raw=$(nice -n 19 xbps-install -un -M 2>/dev/null) || rc=$?
+    else
+        repo_raw=$(nice -n 19 xbps-install -un 2>/dev/null) || rc=$?
+    fi
     if [[ $rc -eq 0 && -n "$repo_raw" ]]; then
         printf '%s\n' "$repo_raw" | awk '$2 == "update" { print $1 }' | while read -r pkgver; do
             [[ -n "$pkgver" ]] || continue

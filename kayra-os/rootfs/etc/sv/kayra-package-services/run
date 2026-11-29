@@ -1,0 +1,96 @@
+#!/bin/bash
+#
+# run - runit service for the Kayra package manager (kayra-package-services).
+#
+# The service owns the job socket used by the software manager, the update
+# monitor and kayra-locale-services. It runs as root because XBPS transactions,
+# package database changes and the local package repository are root owned.
+# Source builds are executed as the unprivileged kayra-builder user; see
+# setup-builder.sh.
+#
+# Runtime layout:
+#   /run/kayra-package-services/job.sock      0660 root:kayra-admin
+#   /run/kayra-package-services/job.lock      0640 root:kayra-admin
+#   /run/kayra-package-services/state.json    0644 root:root
+#   /run/kayra-package-services/events.ndjson 0644 root:root
+#
+# The job socket is served with socat-link.sh: every connection is handled by
+# handler.sh under an exclusive flock, so mutations are serialized and the
+# kernel releases the lock when the handler exits.
+#
+# Used commands: install, chmod, chown, getent, groupadd, logger, runuser,
+#                socat (via socat-link.sh)
+#
+
+exec 2>&1
+
+export LC_ALL=C.UTF-8
+PATH=/usr/bin:/usr/sbin:/bin:/sbin
+umask 027
+
+RUN_DIR="/run/kayra-package-services"
+LOCK_FILE="$RUN_DIR/job.lock"
+EVENTS_FILE="$RUN_DIR/events.ndjson"
+STATE_FILE="$RUN_DIR/state.json"
+HANDLER="/usr/local/libexec/kayra-package-services/handler.sh"
+SETUP="/usr/local/libexec/kayra-package-services/setup-builder.sh"
+
+export RUN_DIR LOCK_FILE EVENTS_FILE STATE_FILE
+
+install -d -m 0755 -o root -g root "$RUN_DIR" || exit 1
+chown root:root "$RUN_DIR" 2>/dev/null || true
+chmod 0755 "$RUN_DIR" 2>/dev/null || true
+
+# The admin group is the authorization boundary for the job socket.
+if ! getent group kayra-admin >/dev/null 2>&1; then
+    groupadd -r kayra-admin 2>/dev/null ||
+        getent group kayra-admin >/dev/null 2>&1 || exit 1
+fi
+
+[ -x "$SETUP" ] || {
+    logger -t kayra-package-services -p user.err \
+        "Builder setup not found: $SETUP" 2>/dev/null || true
+    exit 1
+}
+"$SETUP" || exit 1
+
+[ -e "$LOCK_FILE" ] ||
+    install -m 0640 -o root -g kayra-admin /dev/null "$LOCK_FILE" || exit 1
+[ -e "$EVENTS_FILE" ] ||
+    install -m 0644 -o root -g root /dev/null "$EVENTS_FILE" || exit 1
+[ -e "$STATE_FILE" ] ||
+    install -m 0644 -o root -g root /dev/null "$STATE_FILE" || exit 1
+
+chown root:kayra-admin "$LOCK_FILE" 2>/dev/null || true
+chmod 0640 "$LOCK_FILE" 2>/dev/null || true
+chown root:root "$EVENTS_FILE" 2>/dev/null || true
+chmod 0644 "$EVENTS_FILE" 2>/dev/null || true
+chown root:root "$STATE_FILE" 2>/dev/null || true
+chmod 0644 "$STATE_FILE" 2>/dev/null || true
+
+if [ ! -x "$HANDLER" ]; then
+    logger -t kayra-package-services -p user.err \
+        "Handler not found: $HANDLER" 2>/dev/null || true
+    exit 1
+fi
+
+# shellcheck source=/dev/null
+. /usr/local/libexec/kayra-package-services/common.sh
+
+if ! command -v jq >/dev/null 2>&1; then
+    logger -t kayra-package-services -p user.err \
+        "jq is not installed" 2>/dev/null || true
+    exit 1
+fi
+
+service_recover_state || {
+    logger -t kayra-package-services -p user.err \
+        "Cannot initialize package service state" 2>/dev/null || true
+    exit 1
+}
+
+logger -t kayra-package-services -p user.info \
+    "Starting job socket: $RUN_DIR/job.sock" 2>/dev/null || true
+
+SL_SOCK_MODE=0660 SL_SOCK_GROUP=kayra-admin SL_LOCK_GRACE=5 \
+    sl_serve "$RUN_DIR/job.sock" "$HANDLER"

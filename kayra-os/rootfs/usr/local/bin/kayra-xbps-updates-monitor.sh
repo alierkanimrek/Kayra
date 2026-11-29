@@ -2,28 +2,15 @@
 #
 # kayra-xbps-updates-monitor.sh - Waybar module: available package updates.
 #
-# Shows an icon (without a number) when updates are available; the count is in
-# the tooltip. The module is hidden when there is nothing to update.
+# The monitor reads /var/cache/kayra/package-updates.json, which is produced by
+# kayra-package-services. It never runs xbps itself. When auto_update is true
+# and the cache is stale, it asks the package service for a refresh in the
+# background. auto_download is opt-in and only pre-downloads packages; it never
+# installs them.
 #
-# How it works:
-#   * Reads the auto_update setting (~/.config/kayra/settings.conf through
-#     settings-conf.sh). When it is not "true" the monitor stays asleep: it does
-#     not check anything and keeps the module hidden. It wakes as soon as the
-#     settings file changes (conf_wait_change) or after CHECK_PERIOD seconds,
-#     whichever comes first.
-#   * As soon as auto_update is true it runs a fresh check immediately (on
-#     startup, whenever the setting turns true and whenever an xbps transaction
-#     ends), then every INTERVAL.
-#   * The check comes from kayra-xbps-updates.sh: a fresh in-memory repository
-#     sync with "xbps-install -un -M" (no root, no write to /var/db/xbps, run
-#     under nice). On a failed check (offline) the last known state is kept and
-#     the check is retried after RETRY seconds.
-#   * JSON is emitted only when the state changes.
+# Used commands: jq, date, sleep, mkdir, flock, socat (via package-client.sh)
 #
-# Used commands: jq, xbps-install, xbps-checkvers, awk, nice, date, sleep,
-#                grep, printf.
-#
-# Usage: kayra-xbps-updates-monitor.sh   (executed by the waybar custom module)
+# Usage: kayra-xbps-updates-monitor.sh   (executed by the waybar module)
 
 source /usr/local/lib/kayra/single-instance.sh
 single_instance
@@ -35,101 +22,156 @@ source /usr/local/lib/kayra/i18n.sh
 declare -n MSG=i18n_XBPS_MANAGER
 
 source /usr/local/lib/kayra/settings-conf.sh
-source /usr/local/lib/kayra/kayra-xbps-updates.sh
-source /usr/local/lib/kayra/kayra-xbps-lock.sh   # for xbps_busy (lock state)
+source /usr/local/lib/kayra/package-client.sh
+source /usr/local/lib/kayra/kayra-xbps-lock.sh
 
-ICON=$(printf '%b' '\U000E923')   # Material Icons "update"
-INTERVAL=21600                    # 6 hours between checks
-RETRY=300                         # 5 minutes before retrying a failed check
-CHECK_PERIOD=5                    # seconds between auto_update lookups while idle
+ICON=$(printf '%b' '\U000E923')
+UPDATES_FILE=${UPDATES_FILE:-/var/cache/kayra/package-updates.json}
+CHECK_PERIOD=5
+STALE_SECONDS=21600
+DOWNLOAD_RETRY=3600
 
 command -v jq >/dev/null || { echo "jq not found" >&2; exit 1; }
+mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}/kayra" 2>/dev/null || true
 
-# emit <text> <tooltip> <class>
 emit() {
     jq -cn --arg text "$1" --arg tooltip "$2" --arg class "$3" \
         '{text: $text, tooltip: $tooltip, class: $class}'
 }
 
-# True when the auto_update setting is enabled.
 auto_update_enabled() {
     [[ "$(conf_get auto_update | head -n1)" == "true" ]]
 }
 
-# Last emitted update count ("" means nothing was shown yet).
-last_count=""
+auto_download_enabled() {
+    [[ "$(conf_get auto_download | head -n1)" == "true" ]]
+}
 
-# Run a fresh check and emit the new state when it changed. Keeps the previous
-# state on failure (returns non-zero).
-check_and_emit() {
-    local out count
-    out=$(xbps_updatable_pkgs) || return 1
-    count=$(printf '%s\n' "$out" | grep -c .)
+cache_get() {
+    [[ -r "$UPDATES_FILE" ]] && cat "$UPDATES_FILE" 2>/dev/null || printf '{}\n'
+}
 
-    [[ "$count" == "$last_count" ]] && return 0
-    last_count="$count"
+cache_age() {
+    local updated now
+    [[ -r "$UPDATES_FILE" ]] || { echo 999999999; return; }
+    updated=$(jq -r '.updated // empty' "$UPDATES_FILE" 2>/dev/null)
+    [[ -n "$updated" ]] || { echo 999999999; return; }
+    now=$(date +%s)
+    updated=$(date -d "$updated" +%s 2>/dev/null || echo 0)
+    echo $(( now - updated ))
+}
 
-    if [[ "$count" -gt 0 ]]; then
-        emit "$ICON" "$(i18n_template "${MSG[UPDATES_TITLE]}" COUNT="$count")" "updates"
-    else
-        emit "" "" "none"
+refresh_async() {
+    (
+        flock -n 9 || exit 0
+        package_refresh >/dev/null 2>&1
+    ) 9>"${XDG_CACHE_HOME:-$HOME/.cache}/kayra/package-refresh.lock" &
+}
+
+download_async() {
+    (
+        flock -n 9 || exit 0
+        package_download >/dev/null 2>&1
+    ) 9>"${XDG_CACHE_HOME:-$HOME/.cache}/kayra/package-download.lock" &
+}
+
+last_download_attempt=0
+last_json=""
+
+package_ops_busy() {
+    package_state_busy || xbps_busy
+}
+
+publish() {
+    local data count updates new source held stale service_down tooltip text class json
+
+    # While the package service or a native XBPS command is running, hide the
+    # update icon: the lock/status module already shows the operation.
+    if package_ops_busy; then
+        json=$(emit "" "" "none")
+        [[ "$json" == "$last_json" ]] && return 0
+        last_json=$json
+        printf '%s\n' "$json"
+        return 0
     fi
+
+    data=$(cache_get)
+    updates=$(jq -r '.counts.updates // 0' <<<"$data" 2>/dev/null)
+    new=$(jq -r '.counts.new // 0' <<<"$data" 2>/dev/null)
+    source=$(jq -r '.counts.source // 0' <<<"$data" 2>/dev/null)
+    held=$(jq -r '.counts.held // 0' <<<"$data" 2>/dev/null)
+    stale=$(jq -r '.stale // false' <<<"$data" 2>/dev/null)
+    count=$(( ${updates:-0} + ${new:-0} + ${source:-0} ))
+
+    service_down=false
+    package_service_available || service_down=true
+
+    if (( count > 0 )); then
+        text=$ICON
+        class=updates
+        tooltip=$(i18n_template "${MSG[UPDATES_TITLE]}" COUNT="$count")
+        tooltip+=$'\n'"$(i18n_template "${MSG[UPDATES_BREAKDOWN]}" \
+            UPDATES="$updates" NEW="$new" SOURCE="$source")"
+        (( held > 0 )) && tooltip+=$'\n'"$(i18n_template "${MSG[UPDATE_HELD]}" COUNT="$held")"
+        [[ "$stale" == "true" ]] && tooltip+=$'\n'"${MSG[UPDATE_STALE]}"
+        [[ "$service_down" == "true" ]] && tooltip+=$'\n'"${MSG[SERVICE_DOWN]}"
+    else
+        text=""
+        class=none
+        tooltip=""
+        [[ "$service_down" == "true" ]] && tooltip="${MSG[SERVICE_DOWN]}"
+    fi
+
+    json=$(emit "$text" "$tooltip" "$class")
+    [[ "$json" == "$last_json" ]] && return 0
+    last_json=$json
+    printf '%s\n' "$json"
 }
 
-# Hide the module (used while auto_update is off).
-hide() {
-    [[ -z "$last_count" ]] && return 0
-    last_count=""
-    emit "" "" "none"
-}
-
-# ---- main ------------------------------------------------------------------
-
-enabled_prev=""
-next_check=0
-was_busy=0
-
+# Initial state: hidden when update tracking is disabled.
 if auto_update_enabled; then
-    enabled_prev=true
-    if check_and_emit; then
-        next_check=$(( $(date +%s) + INTERVAL ))
-    else
-        next_check=$(( $(date +%s) + RETRY ))
-    fi
+    publish
 else
-    enabled_prev=false
-    emit "" "" "none"
+    last_json=$(emit "" "" "none")
+    printf '%s\n' "$last_json"
 fi
 
+refresh_attempt=$(( $(date +%s) - STALE_SECONDS + 60 ))
+
 while :; do
-    # Wake immediately when settings.conf changes, otherwise after
-    # CHECK_PERIOD seconds.
     conf_wait_change "$CHECK_PERIOD" || true
 
-    # Re-check as soon as an xbps transaction ends (ours or one started by the
-    # user): while the shared lock is held something is being installed or
-    # removed, and the update list is stale right after it finishes.
-    if xbps_busy; then
-        was_busy=1
-    elif [[ "$was_busy" -eq 1 ]]; then
-        was_busy=0
-        next_check=0
+    if ! auto_update_enabled; then
+        json=$(emit "" "" "none")
+        if [[ "$json" != "$last_json" ]]; then
+            last_json=$json
+            printf '%s\n' "$json"
+        fi
+        continue
     fi
 
-    if auto_update_enabled; then
-        now=$(date +%s)
-        # Check immediately when the setting just became true, or when due.
-        if [[ "$enabled_prev" != "true" || "$now" -ge "$next_check" ]]; then
-            if check_and_emit; then
-                next_check=$(( now + INTERVAL ))
-            else
-                next_check=$(( now + RETRY ))
-            fi
-        fi
-        enabled_prev=true
-    else
-        [[ "$enabled_prev" != "false" ]] && hide
-        enabled_prev=false
-        next_check=0
+    if package_ops_busy; then
+        publish
+        continue
     fi
+
+    now=$(date +%s)
+    age=$(cache_age)
+    if (( age > STALE_SECONDS && now - refresh_attempt > 300 )); then
+        refresh_attempt=$now
+        refresh_async
+    fi
+
+    data=$(cache_get)
+    pending=$(( $(jq -r '.counts.updates // 0' <<<"$data" 2>/dev/null || echo 0) +
+                $(jq -r '.counts.new // 0' <<<"$data" 2>/dev/null || echo 0) ))
+    if auto_download_enabled &&
+        [[ "$(jq -r '.downloaded_at // empty' <<<"$data" 2>/dev/null)" == "" ]] &&
+        (( pending > 0 )) &&
+        (( now - last_download_attempt > DOWNLOAD_RETRY )); then
+        last_download_attempt=$now
+        download_async
+    fi
+
+    publish
 done

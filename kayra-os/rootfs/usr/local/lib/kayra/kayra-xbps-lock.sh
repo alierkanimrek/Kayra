@@ -34,25 +34,22 @@
 #   xbps_run_native CMD...   Release, run CMD, re-acquire. Output is stored in
 #                            XBPS_NATIVE_OUTPUT and the CMD exit code returned.
 #   xbps_busy                Return 0 when any process holds the lock.
-#   xbps_status_set TEXT     Publish TEXT to XBPS_MSG_FILE (shown by waybar).
-#   xbps_status_clear        Remove XBPS_MSG_FILE.
 #
-# Used commands: flock, printf, rm, sleep, basename.
+# Used commands: flock, sleep.
 #
 # Usage:
 #   source /usr/local/lib/kayra/kayra-xbps-lock.sh
-#   if ! xbps_lock_acquire; then ... handle busy ...; exit 0; fi
-#   xbps_status_set "Installing package..."
-#   xbps_run_native pkexec xbps-install -Sy foo || ret=$?
-#   echo "$XBPS_NATIVE_OUTPUT"
-#   xbps_lock_release
+#   if xbps_busy; then ... show "package database is busy" ...; fi
+#
+#   The package service does not hold this lock across an XBPS child. It lets
+#   libxbps take the native lock for each transaction and only uses xbps_busy
+#   for the waiting_lock state. The helper functions above remain for legacy
+#   user-side callers and for tests.
 
 export LC_ALL=C.UTF-8
 
 # The lock file every xbps transaction uses (libxbps pkgdb lock).
-XBPS_NATIVE_LOCK="/var/db/xbps/lock"
-# Human readable status text consumed by the waybar monitor and power-menu.
-XBPS_MSG_FILE="/tmp/kayra-xbps.msg"
+XBPS_NATIVE_LOCK=${XBPS_NATIVE_LOCK:-/var/db/xbps/lock}
 
 # File descriptor of the lock held by this shell (empty when not held).
 _XBPS_LOCK_FD=""
@@ -118,14 +115,4 @@ xbps_busy() {
     fi
     exec {fd}<&-
     return 0
-}
-
-# Publish a human readable status text for the monitor / power menu.
-xbps_status_set() {
-    printf '%s\n' "$1" > "$XBPS_MSG_FILE"
-}
-
-# Clear the published status text.
-xbps_status_clear() {
-    rm -f "$XBPS_MSG_FILE"
 }

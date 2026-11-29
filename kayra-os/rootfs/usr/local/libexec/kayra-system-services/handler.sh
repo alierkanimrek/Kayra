@@ -84,6 +84,7 @@ DEFAULT_PROTECTED_SERVICES=(
     kayra-group-services
     kayra-power-services
     kayra-time-services
+    kayra-package-services
 )
 
 . /usr/local/lib/kayra/socat-link.sh

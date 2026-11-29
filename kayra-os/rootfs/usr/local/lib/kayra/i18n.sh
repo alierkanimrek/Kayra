@@ -23,7 +23,7 @@
 # array/key names identical, add a matching line to languages.tsv, then run:
 # kayra-set-language.sh <code>.
 #
-LANG_DIR="/usr/local/share/kayra/lang"
+LANG_DIR=${LANG_DIR:-/usr/local/share/kayra/lang}
 
 # The language code is read from settings.conf (lang=). When it is empty, the
 # language is derived from the locale key or the current LANG, so the interface

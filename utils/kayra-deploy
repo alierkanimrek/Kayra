@@ -13,12 +13,16 @@
 # Targets:
 #   scripts    usr/local/lib/kayra/      -> /usr/local/lib/kayra/    (0644)
 #              usr/local/bin/kayra-*    -> /usr/local/bin/          (0755)
+#              also refreshes lang/ (UI keys are coupled to the scripts)
 #   lang       usr/local/share/kayra/lang/ -> /usr/local/share/kayra/lang/ (0644)
 #   data       usr/local/share/kayra/data/ -> /usr/local/share/kayra/data/ (0644)
-#   services   etc/sv/<name>/            -> /etc/sv/<name>/         (0755, run/finish)
+#   services   etc/sv/<name>/            -> /etc/sv/<name>/         (0755)
 #              usr/local/libexec/<name>/ -> /usr/local/libexec/<name>/
-#              enable the service when it is not linked yet, then
-#              "sv restart <name>" for every service found
+#              Relative paths are preserved (log/run etc.). The service is
+#              enabled when it is not linked yet; the main service and an
+#              existing log service are restarted. When log/run is added to an
+#              already running service, the runsv supervisor is recreated so it
+#              picks up the new log pipe.
 #   core       etc/runit/core-services/  -> /etc/runit/core-services/ (0755);
 #              removes the retired 06-flatpak.sh early-boot script
 #   session    usr/share/wayland-sessions/ -> /usr/share/wayland-sessions/
@@ -72,14 +76,27 @@ DEPLOY_HOME=$(getent passwd "$DEPLOY_USER" | cut -d: -f6)
 [[ -n $DEPLOY_HOME ]] || die "cannot resolve home directory for $DEPLOY_USER"
 
 # sync_dir <src-rel> <dst> <mode>
+# Preserve the relative directory layout: service directories may contain a
+# log/run file, and flattening it would overwrite the main run script.
 sync_dir() {
   local rel=$1 dst=$2 mode=$3
+
   [[ -d $SRC/$rel ]] || return 0
   install -d -m 0755 -o root -g root "$dst" || die "cannot create: $dst"
-  find "$SRC/$rel" -type f -exec install -m "$mode" -o root -g root {} "$dst/" \;
+  (
+    cd "$SRC/$rel" || exit 1
+    find . -type f -print0 |
+      while IFS= read -r -d '' f; do
+        install -D -m "$mode" -o root -g root "$f" "$dst/${f#./}" ||
+          exit 1
+      done
+  ) || die "cannot sync: $rel"
 }
 
 task_scripts() {
+  # User commands and their translation keys are released together. Keep a
+  # partial "scripts" deployment from leaving the UI with missing keys.
+  task_lang
   sync_dir usr/local/lib/kayra /usr/local/lib/kayra 0644
   sync_dir usr/local/bin       /usr/local/bin       0755
 }
@@ -118,9 +135,37 @@ task_services() {
       done
       sv up "/var/service/$n" >/dev/null 2>&1 ||
         printf 'kayra-deploy: warning: %s not started\n' "$n" >&2
+      if [[ -x /var/service/$n/log/run ]]; then
+        for ((i = 0; i < 50; i++)); do
+          [[ -e /var/service/$n/log/supervise/ok ]] && break
+          sleep 0.1
+        done
+      fi
     else
-      sv restart "/var/service/$n" >/dev/null 2>&1 ||
-        printf 'kayra-deploy: warning: %s not restarted\n' "$n" >&2
+      # A log/run added to an already running service is not noticed by the
+      # existing runsv process. Restart the supervisor (down + exit lets
+      # runsvdir create it again) so the log pipe is set up. Existing log
+      # services are restarted explicitly.
+      if [[ -x /var/service/$n/log/run && ! -e /var/service/$n/log/supervise/ok ]]; then
+        sv down "/var/service/$n" >/dev/null 2>&1 || true
+        sv exit "/var/service/$n" >/dev/null 2>&1 || true
+        for ((i = 0; i < 100; i++)); do
+          [[ -e /var/service/$n/supervise/ok ]] && break
+          sleep 0.1
+        done
+        sv up "/var/service/$n" >/dev/null 2>&1 ||
+          printf 'kayra-deploy: warning: %s not started\n' "$n" >&2
+        for ((i = 0; i < 50; i++)); do
+          [[ -e /var/service/$n/log/supervise/ok ]] && break
+          sleep 0.1
+        done
+      else
+        sv restart "/var/service/$n" >/dev/null 2>&1 ||
+          printf 'kayra-deploy: warning: %s not restarted\n' "$n" >&2
+        if [[ -e /var/service/$n/log/supervise/ok ]]; then
+          sv restart "/var/service/$n/log" >/dev/null 2>&1 || true
+        fi
+      fi
     fi
   done
 }
