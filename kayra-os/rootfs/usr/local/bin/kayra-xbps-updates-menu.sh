@@ -6,6 +6,7 @@
 # kayra-package-services. Source rebuilds are shown with an informational
 # "(source)" tag; they are not a separate choice. "Check for updates" hands
 # over to the normal update flow, which asks the service for a fresh plan.
+# The menu is only available to kayra-admin members; other users exit silently.
 #
 # Usage: kayra-xbps-updates-menu.sh
 #
@@ -20,6 +21,9 @@ UPDATES_FILE=${UPDATES_FILE:-/var/cache/kayra/package-updates.json}
 
 source /usr/local/lib/kayra/i18n.sh
 declare -n MSG=i18n_XBPS_MANAGER
+
+source /usr/local/lib/kayra/admin.sh
+require_kayra_admin
 
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh

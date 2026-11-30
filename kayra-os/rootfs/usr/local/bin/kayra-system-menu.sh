@@ -21,7 +21,8 @@ source /usr/local/lib/kayra/i18n.sh
 declare -n MSG=i18n_SYSTEM_MENU
 
 # Display order of the menu entries. Power mode, services and updates go
-# through Kayra root sockets and are only shown to kayra-admin members.
+# through Kayra root sockets and are only appended for kayra-admin members.
+# They stay normal menu rows; there is no separator line.
 declare -a ORDER=(
     APPEARANCE_THEME
     LANGUAGE
@@ -29,17 +30,12 @@ declare -a ORDER=(
     DISPLAY
     DATETIME
     PRINTING
+    DEVICES
+    SETTINGS
+    STARTUP
 )
 if is_kayra_admin; then
-    ORDER+=(POWER_MODE)
-fi
-ORDER+=(DEVICES)
-if is_kayra_admin; then
-    ORDER+=(SERVICES)
-fi
-ORDER+=(SETTINGS STARTUP)
-if is_kayra_admin; then
-    ORDER+=(UPDATES)
+    ORDER+=(POWER_MODE SERVICES UPDATES)
 fi
 
 # Material Design Nerd Font icons per menu key

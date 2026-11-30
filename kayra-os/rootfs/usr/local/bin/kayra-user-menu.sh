@@ -21,13 +21,15 @@ declare -n MSG=i18n_USER_MENU
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 
-# Display order of the menu entries. Group management is admin-only; the
-# other entries stay available to every user.
-declare -a ORDER=()
+# Display order of the menu entries. Group management is admin-only and is
+# appended after the user entries; there is no separator line.
+declare -a ORDER=(
+    CHANGE_PASSWORD
+    HOME_USAGE
+)
 if is_kayra_admin; then
     ORDER+=(ADD_TO_GROUP REMOVE_FROM_GROUP)
 fi
-ORDER+=(CHANGE_PASSWORD HOME_USAGE)
 
 # Material Design Nerd Font icons per menu key
 declare -A ICONS=(

@@ -7,11 +7,13 @@
 # false = radio_button_unchecked, same glyphs as removable-menu.sh).
 # Selecting an entry toggles the value (true <-> false) and saves it.
 #
-# Currently: automatic theme switching, automatic package update checks,
-# opt-in background package downloads and the airplane mode icon.
+# Currently: automatic theme switching and the airplane mode icon for every
+# user; automatic package update checks and opt-in background downloads for
+# kayra-admin members.
 #
-# Add a setting: put its key in SETTING_KEYS, and its translated label as
-# [LABEL_<key>] in i18n_SETTINGS_MENU (lang/en.sh, lang/tr.sh).
+# Add a user setting to USER_SETTING_KEYS or an admin-only setting to
+# ADMIN_SETTING_KEYS, and its translated label as [LABEL_<key>] in
+# i18n_SETTINGS_MENU (lang/en.sh, lang/tr.sh).
 #
 # Used commands: fuzzel, pkill, grep, sed, printf, notify-send (via notify.sh)
 #
@@ -24,6 +26,9 @@ SCRIPT_DIR="$(dirname "$(readlink -f "$0")")"
 # Provides conf_get / conf_set and CONFIG_FILE
 source /usr/local/lib/kayra/settings-conf.sh
 
+# Provides is_kayra_admin for the admin-only package settings
+source /usr/local/lib/kayra/admin.sh
+
 # Localization strings
 source /usr/local/lib/kayra/i18n.sh
 declare -n MSG=i18n_SETTINGS_MENU
@@ -33,13 +38,20 @@ source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 
 # ------------------------------------------------------------------
-# Settings registry - add new boolean settings here
+# Settings registry - add new boolean settings to the matching list
 # ------------------------------------------------------------------
-SETTING_KEYS=(
+# Available to every user.
+USER_SETTING_KEYS=(
     auto_theme
+    plane_mode_icon
+)
+
+# Admin-only: these settings drive kayra-package-services, whose socket is
+# restricted to kayra-admin. They are appended as normal menu rows for admins;
+# there is no separator line.
+ADMIN_SETTING_KEYS=(
     auto_update
     auto_download
-    plane_mode_icon
 )
 
 # Optional display labels; missing keys fall back to the key name
@@ -93,7 +105,11 @@ setting_toggle() {
 declare -a MENU_LINES=()
 declare -a MENU_KEYS=()
 
-for key in "${SETTING_KEYS[@]}"; do
+# Append one setting row to the parallel MENU_LINES / MENU_KEYS arrays.
+add_setting_line() {
+    local key="$1"
+    local current icon label
+
     current=$(setting_get "$key")
 
     if [ "$current" = "true" ]; then
@@ -106,7 +122,18 @@ for key in "${SETTING_KEYS[@]}"; do
 
     MENU_LINES+=("${icon} ${label}")
     MENU_KEYS+=("$key")
+}
+
+for key in "${USER_SETTING_KEYS[@]}"; do
+    add_setting_line "$key"
 done
+
+# Admin-only package settings are appended as normal rows; no separator line.
+if is_kayra_admin; then
+    for key in "${ADMIN_SETTING_KEYS[@]}"; do
+        add_setting_line "$key"
+    done
+fi
 
 if [ "${#MENU_LINES[@]}" -eq 0 ]; then
     echo "${MSG[MSG_NO_ITEMS]:-No settings found}" >&2

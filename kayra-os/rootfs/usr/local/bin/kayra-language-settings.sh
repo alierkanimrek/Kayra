@@ -107,6 +107,7 @@ for i in "${!CODES[@]}"; do
 done
 
 # Admin-only entry to add a system locale that is not in the registry yet.
+# It stays a normal menu row; there is no separator line.
 if is_kayra_admin; then
     LINES+=("$ICON_ADD ${MSG[ADD_LANGUAGE]:-Add Language...}")
     CODES+=("__add__")

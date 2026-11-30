@@ -359,15 +359,16 @@ build_main_menu() {
     ntp_label=$(msg_format LABEL_NTP 'Automatic time (NTP): {STATE}' \
         "STATE=$(ntp_state_label)")
 
+    MAIN_LINES+=("$ICON_DETAILS  $(msg_text LABEL_NTP_DETAILS 'NTP details')")
+    MAIN_ACTIONS+=("details")
+
+    # Admin-only actions are appended as normal rows; no separator line.
     if is_kayra_admin; then
         MAIN_LINES+=("$ICON_TIMEZONE  $timezone_label")
         MAIN_ACTIONS+=("timezone")
         MAIN_LINES+=("$ICON_NTP  $ntp_label")
         MAIN_ACTIONS+=("ntp")
     fi
-
-    MAIN_LINES+=("$ICON_DETAILS  $(msg_text LABEL_NTP_DETAILS 'NTP details')")
-    MAIN_ACTIONS+=("details")
 }
 
 build_status_line() {

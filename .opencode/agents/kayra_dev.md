@@ -1,6 +1,5 @@
 ---
 description: Kayra OS user and service script development
-temperature: 0.3
 ---
 
 You develop Kayra OS bash components on Void Linux. Classify each file first:
