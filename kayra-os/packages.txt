@@ -103,11 +103,12 @@ gnome-system-monitor
 
 # Appearance, Themes and Fonts
 nwg-look
-noto-fonts-ttf
 ttf-material-icons
 adwaita-icon-theme
 adwaita-fonts
 fontconfig
+# Office document fonts
+libreoffice-fonts
 kayra-gtk-theme
 kayra-gtk-theme-light
 kayra-artwork
