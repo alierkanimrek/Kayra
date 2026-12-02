@@ -66,7 +66,7 @@ cmd_add() {
         ("image#app-pin-" + $i) as $name |
         .[$name] = {
             "exec": ($bin + " icon " + $i),
-            "size": 20,
+            "size": 12,
             "signal": 5,
             "interval": "once",
             "on-click": ($bin + " launch " + $i),
@@ -75,7 +75,13 @@ cmd_add() {
         .["group/app-pins"].modules += [$name]
     ' "$INCLUDE" > "$tmp" && mv "$tmp" "$INCLUDE"; then
         rm -f "$tmp"
-        pkill -SIGUSR2 -x waybar 2>/dev/null || true
+        # Normalize the new slot with the current font_size and reload Waybar.
+        # The sync helper also reloads the bar; the pkill is a fallback for a
+        # missing or failing helper.
+        if ! /usr/local/bin/kayra-waybar-sync-size.sh; then
+            log WARN "Waybar size sync failed after adding slot"
+            pkill -SIGUSR2 -x waybar 2>/dev/null || true
+        fi
         log INFO "Slot added: $idx"
         notify_ok "${MSG[NOTIFY_TITLE]}" "$(i18n_template "${MSG[MSG_SLOT_ADDED]}" INDEX="$idx")"
     else

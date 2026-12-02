@@ -6,7 +6,7 @@
 # Size: integer between 8 and 48 (pixels)
 #
 # Used libraries: klog.sh, settings-conf.sh
-# Used commands: sed, pkill, swaync-client
+# Used commands: sed, swaync-client, kayra-waybar-sync-size.sh
 
 set -euo pipefail
 export LC_ALL=C.UTF-8
@@ -31,10 +31,6 @@ if ! [[ "$SIZE" =~ ^[0-9]+$ ]] || (( SIZE < FONT_MIN || SIZE > FONT_MAX )); then
 fi
 
 SETTINGS_FILE="$HOME/.config/kayra/settings.conf"
-WAYBAR_THEME="$HOME/.config/waybar/theme.css"
-WAYBAR_TEMPLATE="$HOME/.config/waybar/config.template"
-WAYBAR_CONFIG="$HOME/.config/waybar/config.jsonc"
-WAYBAR_APP_PINS="$HOME/.config/waybar/app-pins.conf"
 FUZZEL_CONFIG="$HOME/.config/fuzzel/fuzzel.ini"
 SWAYNC_THEME="$HOME/.config/swaync/style.css"
 ALACRITTY_CONFIG="$HOME/.config/alacritty/alacritty.toml"
@@ -48,27 +44,12 @@ else
     exit 1
 fi
 
-# Update Waybar theme.css
-if [[ -f "$WAYBAR_THEME" ]]; then
-    # Only change the root * block so future per-module font sizes stay intact.
-    sed -i "/^\* {/,/^}/ s/font-size: [0-9][0-9]*px;/font-size: ${SIZE}px;/" "$WAYBAR_THEME"
-    log "DEBUG" "Font size changed to $SIZE in waybar $WAYBAR_THEME"
-fi
-
-# Keep the power-drawer image in sync with the Waybar font size. The image
-# module takes a fixed size in pixels, so update both the template (source)
-# and the generated config (running session).
-for f in "$WAYBAR_TEMPLATE" "$WAYBAR_CONFIG"; do
-    [[ -f "$f" ]] || continue
-    grep -q '"image#power-trigger"' "$f" || continue
-    sed -i '/"image#power-trigger"[[:space:]]*:[[:space:]]*{/,/}/ s/"size"[[:space:]]*:[[:space:]]*[0-9][0-9]*/"size": '"$SIZE"'/' "$f"
-    log "DEBUG" "Waybar power icon size changed to $SIZE in $f"
-done
-
-# The pinned-application icons use the same font-relative size.
-if [[ -f "$WAYBAR_APP_PINS" ]] && grep -q '"image#app-pin-' "$WAYBAR_APP_PINS"; then
-    sed -i '/"image#app-pin-[0-9][0-9]*"[[:space:]]*:[[:space:]]*{/,/}/ s/"size"[[:space:]]*:[[:space:]]*[0-9][0-9]*/"size": '"$SIZE"'/' "$WAYBAR_APP_PINS"
-    log "DEBUG" "Waybar app-pin icon size changed to $SIZE in $WAYBAR_APP_PINS"
+# Update every Waybar size that is not font based: the theme font size, the
+# image modules, the tray and the app-pin slots. The helper reads font_size
+# from settings.conf and keeps the values in one place.
+if ! /usr/local/bin/kayra-waybar-sync-size.sh; then
+    log "ERROR" "Waybar size sync failed"
+    exit 1
 fi
 
 # Update Fuzzel config (remove old size and add new one)
@@ -101,9 +82,6 @@ fi
 #fi
 
 log "INFO" "Font size changed to $SIZE"
-
-# Reload Waybar
-pkill -SIGUSR2 waybar 2>/dev/null || true
 
 # Reload SwayNC
 if command -v swaync-client >/dev/null 2>&1; then

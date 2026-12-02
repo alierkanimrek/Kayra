@@ -35,6 +35,7 @@
         "group/power-drawer"
     ],
     "tray": {
+        "icon-size": 12,
         "spacing": 10
     },
 
@@ -53,7 +54,7 @@
     },
     "image#power-trigger": {
         "path": "/usr/share/icons/hicolor/48x48/apps/kayra.png",
-        "size": 14,
+        "size": 12,
         "tooltip": false
     },
 
@@ -189,8 +190,8 @@
         "format": "{icon}",
         "format-charging": "{icon}",
         "format-icons": {
-            "default": ["", "", "", "", "", "", ""],
-            "charging": ["","󿼾", "󿼽", "󿼻", "󿼺", ""]
+            "default": ["", "", "", "", "", "", ""],
+            "charging": ["", "", "", "", "", ""]
         },
         "max-length": 25,
         "tooltip": true,

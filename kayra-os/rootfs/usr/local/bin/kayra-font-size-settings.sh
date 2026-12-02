@@ -8,7 +8,7 @@
 # Usage: kayra-font-size-settings.sh
 #
 # Used libraries: i18n.sh, notify.sh, settings-conf.sh
-# Used commands: fuzzel, pkill, seq, grep, printf
+# Used commands: fuzzel, pkill, seq, grep, printf, awk
 
 set -euo pipefail
 export LC_ALL=C.UTF-8
@@ -40,21 +40,49 @@ fi
 # Generate font size list
 SIZE_LIST=$(seq "$FONT_MIN" "$FONT_MAX")
 
+# Material Icons "check" glyph, same as the power mode menu.
+ICON_CHECK=$(printf '%b' '\U0000E5CA')
+
+# Build the menu lines: the current size first (marked with the check glyph),
+# then the other sizes.
+declare -a LINES=()
+CURRENT_LINE="$ICON_CHECK $CURRENT_SIZE"
+LINES+=("$CURRENT_LINE")
+mapfile -t SIZE_LINES < <(
+    printf '%s\n' "$SIZE_LIST" | grep -Fvx -- "$CURRENT_SIZE" || true
+)
+LINES+=("${SIZE_LINES[@]}")
+
+# Window width of the longest plain entry. Only the current-size line carries
+# an icon, and Material icons are counted as 3 columns (1 character + 2), so
+# that line is measured separately instead of applying the icon formula to
+# every line.
+MAX_WIDTH=$(printf '%s\n' "${SIZE_LINES[@]}" \
+    | awk '{ n = length($0); if (n > m) m = n } END { print m+0 }')
+MARKED_WIDTH=$(( ${#CURRENT_LINE} + 2 ))
+if (( MARKED_WIDTH > MAX_WIDTH )); then
+    MAX_WIDTH=$MARKED_WIDTH
+fi
+
+# Keep the prompt and its cursor visible; the size list itself is very short.
+PROMPT_WIDTH=$(( ${#MSG[PROMPT_FONT_SIZE]} + 1 ))
+if (( PROMPT_WIDTH > MAX_WIDTH )); then
+    MAX_WIDTH=$PROMPT_WIDTH
+fi
+
 # Close any existing fuzzel processes
 pkill -x fuzzel 2>/dev/null || true
 
-# Show fuzzel menu with current size marked with *
-SELECTED=$(
-  (printf '* %s\n' "$CURRENT_SIZE"
-   printf '%s\n' "$SIZE_LIST" | grep -v "^${CURRENT_SIZE}$" 2>/dev/null || true) | \
-  fuzzel --dmenu --log-no-syslog --prompt="${MSG[PROMPT_FONT_SIZE]}" --anchor=top-right
-) || exit 0
+# Show fuzzel menu with the current size marked with the check glyph.
+SELECTED=$(printf '%s\n' "${LINES[@]}" | \
+    fuzzel --dmenu --log-no-syslog --prompt="${MSG[PROMPT_FONT_SIZE]}" \
+        --anchor=top-right --width="$MAX_WIDTH") || exit 0
 
 # Exit if user cancelled
 [[ -z "$SELECTED" ]] && exit 0
 
-# Remove the marker if present
-SELECTED_SIZE="${SELECTED#\* }"
+# Remove the check marker if present
+SELECTED_SIZE="${SELECTED#"$ICON_CHECK "}"
 
 # Check if selected size is same as current
 if [[ "$SELECTED_SIZE" == "$CURRENT_SIZE" ]]; then

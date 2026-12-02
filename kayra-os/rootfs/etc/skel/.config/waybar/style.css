@@ -278,16 +278,38 @@ box:hover > #custom-bluetooth.off {
 box:hover > #custom-user-info.supervisor {
     color: @color-fg-hover;
 }
-#battery{
-	font-size: 1.3rem;
-}
 #battery.charging{
-	font-size: 1.3rem;
 	color: @color-fg-hover;
 }
 #battery.critical{
-	font-size: 1.5rem;
 	color: @color-warning;
+}
+
+/* Glyph-only modules use Material Symbols, while the text modules use
+ * Adwaita Mono. Medium weight brings the icon stroke closer to the text
+ * without changing any font size. */
+#battery,
+#wireplumber,
+#wireplumber.mic,
+#custom-notification,
+#custom-memory-monitor,
+#custom-temp-monitor,
+#custom-cups-monitor,
+#custom-removable-monitor,
+#custom-clipboard,
+#custom-network,
+#custom-airplane,
+#custom-wifi,
+#custom-bluetooth,
+#custom-connection-warning,
+#custom-app-menu,
+#custom-app-pin-trigger,
+#custom-user-info,
+#custom-system-info,
+#custom-power-button,
+#custom-xbps-updates-monitor,
+#custom-xbps-lock-monitor {
+    font-weight: 500;
 }
 
 /* ---------------- Uygulama Sabitleme Grubu ---------------- */
