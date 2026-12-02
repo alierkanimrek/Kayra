@@ -9,7 +9,7 @@ application_prefer_dark_theme = true
 theme_name = "Kayra"
 icon_theme_name = "Adwaita"
 cursor_theme_name = "Adwaita"
-font_name = "JetBrains Mono 11"
+font_name = "Adwaita Mono 11"
 
 [commands]
 # Safe shutdown/reboot without root through elogind

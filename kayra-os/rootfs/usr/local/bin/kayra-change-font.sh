@@ -9,7 +9,7 @@
 # all files, the new font name is saved to ~/.config/kayra/settings.conf.
 #
 # Used libraries: i18n.sh, klog.sh, notify.sh, settings-conf.sh
-# Used commands: sed, grep
+# Used commands: sed, grep, pkill, swaync-client
 #
 set -euo pipefail
 export LC_ALL=C.UTF-8
@@ -90,6 +90,13 @@ done
 if [[ "$FAILED" -eq 0 ]]; then
     conf_set font "$NEW_TEXT"
     log INFO "font changed to $NEW_TEXT"
+
+    # Reload the GTK applications that read their stylesheet at runtime.
+    pkill -SIGUSR2 -x waybar 2>/dev/null || true
+    if command -v swaync-client >/dev/null 2>&1; then
+        swaync-client -rs >/dev/null 2>&1 || true
+    fi
+
     notify_ok "${MSG[NOTIFY_TITLE]}" \
         "$(i18n_template "${MSG[MSG_FONT_CHANGED]}" FONT="$NEW_TEXT")"
 else

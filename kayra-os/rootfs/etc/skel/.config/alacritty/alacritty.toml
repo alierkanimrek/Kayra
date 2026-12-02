@@ -10,19 +10,19 @@ size = 12.0
 offset = { x = 0, y = 1 }
 
 [font.normal]
-family = "JetBrains Mono"
+family = "Adwaita Mono"
 style = "Book"
 
 [font.bold]
-family = "JetBrains Mono"
+family = "Adwaita Mono"
 style = "Bold"
 
 [font.italic]
-family = "JetBrains Mono"
+family = "Adwaita Mono"
 style = "Oblique"
 
 [font.bold_italic]
-family = "JetBrains Mono"
+family = "Adwaita Mono"
 style = "Bold Oblique"
 
 [cursor]

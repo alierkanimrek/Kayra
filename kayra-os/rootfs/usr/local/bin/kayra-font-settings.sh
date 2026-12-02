@@ -24,7 +24,7 @@ if [[ ! -f "$CONFIG_FILE" ]]; then
 fi
 
 CURRENT_FONT=$(conf_get font)
-CURRENT_FONT=${CURRENT_FONT:-JetBrains Mono}
+CURRENT_FONT=${CURRENT_FONT:-Adwaita Mono}
 
 # Get list of monospace fonts (by name containing "Mono")
 # Use ANSI-C quoting to properly interpret \n as newline
