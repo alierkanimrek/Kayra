@@ -14,6 +14,7 @@ function defaultDirs() {
     const pictures = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES);
     const downloads = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD);
     const desktop = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DESKTOP);
+    const kayra = "/usr/share/backgrounds/kayra";
 
     return [
         pictures,
@@ -21,6 +22,7 @@ function defaultDirs() {
         downloads,
         downloads && GLib.build_filenamev([downloads, 'images']),
         desktop,
+        kayra
     ].filter(d => !!d);
 }
 

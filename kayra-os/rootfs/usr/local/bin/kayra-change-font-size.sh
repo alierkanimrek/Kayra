@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# Change Font Size - Updates font size in settings and applies it to Waybar,
-# Fuzzel and SwayNC.
+# Change Font Size - Updates font size in settings and applies it to Waybar
+# (including the power-drawer and app-pin icons), Fuzzel and SwayNC.
 # Usage: kayra-change-font-size.sh <size>
 # Size: integer between 8 and 48 (pixels)
 #
@@ -29,6 +29,9 @@ fi
 
 SETTINGS_FILE="$HOME/.config/kayra/settings.conf"
 WAYBAR_THEME="$HOME/.config/waybar/theme.css"
+WAYBAR_TEMPLATE="$HOME/.config/waybar/config.template"
+WAYBAR_CONFIG="$HOME/.config/waybar/config.jsonc"
+WAYBAR_APP_PINS="$HOME/.config/waybar/app-pins.conf"
 FUZZEL_CONFIG="$HOME/.config/fuzzel/fuzzel.ini"
 SWAYNC_THEME="$HOME/.config/swaync/style.css"
 ALACRITTY_CONFIG="$HOME/.config/alacritty/alacritty.toml"
@@ -46,6 +49,22 @@ fi
 if [[ -f "$WAYBAR_THEME" ]]; then
     sed -i "s/font-size: [0-9]*px;/font-size: ${SIZE}px;/" "$WAYBAR_THEME"
     log "DEBUG" "Font size changed to $SIZE in waybar $WAYBAR_THEME"
+fi
+
+# Keep the power-drawer image in sync with the Waybar font size. The image
+# module takes a fixed size in pixels, so update both the template (source)
+# and the generated config (running session).
+for f in "$WAYBAR_TEMPLATE" "$WAYBAR_CONFIG"; do
+    [[ -f "$f" ]] || continue
+    grep -q '"image#power-trigger"' "$f" || continue
+    sed -i '/"image#power-trigger"[[:space:]]*:[[:space:]]*{/,/}/ s/"size"[[:space:]]*:[[:space:]]*[0-9][0-9]*/"size": '"$SIZE"'/' "$f"
+    log "DEBUG" "Waybar power icon size changed to $SIZE in $f"
+done
+
+# The pinned-application icons use the same font-relative size.
+if [[ -f "$WAYBAR_APP_PINS" ]] && grep -q '"image#app-pin-' "$WAYBAR_APP_PINS"; then
+    sed -i '/"image#app-pin-[0-9][0-9]*"[[:space:]]*:[[:space:]]*{/,/}/ s/"size"[[:space:]]*:[[:space:]]*[0-9][0-9]*/"size": '"$SIZE"'/' "$WAYBAR_APP_PINS"
+    log "DEBUG" "Waybar app-pin icon size changed to $SIZE in $WAYBAR_APP_PINS"
 fi
 
 # Update Fuzzel config (remove old size and add new one)
