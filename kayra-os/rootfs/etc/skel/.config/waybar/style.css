@@ -42,7 +42,7 @@ tooltip label {
 #window,
 #tray,
 #battery,
-#custom-power-trigger,
+#image-power-trigger,
 #custom-power-button,
 #custom-notification,
 #custom-network,
@@ -105,8 +105,6 @@ tooltip label {
 /* custom/… (yıldız) modülleri */
 #custom-media:hover,
 box:hover > #custom-media,
-#custom-power-trigger:hover,
-box:hover > #custom-power-trigger,
 #custom-power-button:hover,
 box:hover > #custom-power-button,
 #custom-notification:hover,
@@ -151,11 +149,11 @@ box:hover > #custom-cups-monitor {
 
 }
 
-#group-power-drawer:hover #custom-power-trigger {
-    color: @color-fg-hover;
+#group-power-drawer:hover #image-power-trigger {
+    opacity: 0.8;
 }
 
-#custom-power-trigger,
+#image-power-trigger,
 #group-power-drawer button {
     min-height: 0;
     min-width: 0;

@@ -1,7 +1,6 @@
 // -*- mode: jsonc -*-
 {
     "include": ["~/.config/waybar/app-pins.conf"],
-    "height": 30,
     "spacing": 4,
     "modules-left": [
         "custom/app-menu",
@@ -46,14 +45,15 @@
             "transition-left-to-right": false
         },
         "modules": [
-            "custom/power-trigger",
+            "image#power-trigger",
             "custom/user-info",
             "custom/system-info",
             "custom/power-button"
         ]
     },
-    "custom/power-trigger": {
-        "format": "",
+    "image#power-trigger": {
+        "path": "/usr/share/icons/hicolor/48x48/apps/kayra.png",
+        "size": 16,
         "tooltip": false
     },
 

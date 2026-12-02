@@ -1,0 +1,9 @@
+NAME="Kayra"
+ID="kayra"
+PRETTY_NAME="Kayra OS"
+HOME_URL="https://kayraos.org/"
+DOCUMENTATION_URL="https://docs.kayraos.org/"
+LOGO="kayra"
+ANSI_COLOR="0;38;2;47;127;163"
+
+DISTRIB_ID="kayra"
