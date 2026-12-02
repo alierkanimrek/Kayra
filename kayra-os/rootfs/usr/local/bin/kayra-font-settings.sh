@@ -1,33 +1,37 @@
 #!/usr/bin/env bash
 #
-# Font Settings - Display available monospace fonts and apply selection
-# Uses fuzzel dmenu for font selection
-# Integrates with settings.conf and kayra-change-font.sh
-
+# kayra-font-settings.sh - Select the default monospace font.
+#
+# Shows the installed monospace fonts in fuzzel and applies the selection with
+# kayra-change-font.sh. The current font is read from settings.conf.
+#
+# Usage: kayra-font-settings.sh
+#
+# Used libraries: i18n.sh, notify.sh, settings-conf.sh
+# Used commands: fuzzel, fc-list, grep, sort, pkill, printf
+#
 set -euo pipefail
-export LC_CTYPE=en_US.UTF-8
+export LC_ALL=C.UTF-8
 
 source /usr/local/lib/kayra/i18n.sh
 declare -n MSG=i18n_FONT_SETTINGS
+source /usr/local/lib/kayra/notify.sh
+source /usr/local/lib/kayra/settings-conf.sh
 
-SETTINGS_FILE="$HOME/.config/kayra/settings.conf"
-
-# Verify settings file exists
-if [[ ! -f "$SETTINGS_FILE" ]]; then
-    notify-send -u critical "Error" "Settings file not found: $SETTINGS_FILE"
+if [[ ! -f "$CONFIG_FILE" ]]; then
+    notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_NO_SETTINGS]}"
     exit 1
 fi
 
-# Get current font from settings
-source "$SETTINGS_FILE"
-CURRENT_FONT="${font:-Noto Sans Mono}"
+CURRENT_FONT=$(conf_get font)
+CURRENT_FONT=${CURRENT_FONT:-JetBrains Mono}
 
 # Get list of monospace fonts (by name containing "Mono")
 # Use ANSI-C quoting to properly interpret \n as newline
-FONT_LIST=$(fc-list -f $'%{family}\n' 2>/dev/null | grep -i mono | sort -u || echo "")
+FONT_LIST=$(fc-list -f $'%{family}\n' 2>/dev/null | grep -i mono | sort -u || true)
 
 if [[ -z "$FONT_LIST" ]]; then
-    notify-send -u critical "Error" "No monospace fonts found"
+    notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_NO_FONTS]}"
     exit 1
 fi
 
@@ -40,7 +44,7 @@ SELECTED=$(
      printf '* %s\n' "$CURRENT_FONT"
    fi
    printf '%s\n' "$FONT_LIST" | grep -v "^${CURRENT_FONT}$" 2>/dev/null || true) | \
-  fuzzel --dmenu --log-no-syslog --prompt="Select: " --anchor=top-right
+  fuzzel --dmenu --log-no-syslog --prompt="${MSG[PROMPT_SELECT]}" --anchor=top-right
 ) || exit 0
 
 # Exit if user cancelled
@@ -51,14 +55,12 @@ SELECTED_FONT="${SELECTED#\* }"
 
 # Check if selected font is same as current
 if [[ "$SELECTED_FONT" == "$CURRENT_FONT" ]]; then
-    notify-send "${MSG[NOTIFY_TITLE]}" "$(i18n_template "${MSG[MSG_FONT_UNCHANGED]}" FONT="$SELECTED_FONT")"
+    /usr/local/bin/kayra-change-font.sh "$SELECTED_FONT" > /dev/null 2>&1 || exit 1
     exit 0
 fi
 
-# Apply font change using kayra-change-font.sh
-if /usr/local/bin/kayra-change-font.sh "$SELECTED_FONT" > /dev/null 2>&1; then
-    notify-send "${MSG[NOTIFY_TITLE]}" "$(i18n_template "${MSG[MSG_FONT_CHANGED]}" FONT="$SELECTED_FONT")"
-else
-    notify-send -u critical "${MSG[NOTIFY_TITLE]}" "$(i18n_template "${MSG[MSG_FONT_FAILED]}" FONT="$SELECTED_FONT")"
+# Apply font change using kayra-change-font.sh. The helper writes its own
+# translated notification and English log messages.
+if ! /usr/local/bin/kayra-change-font.sh "$SELECTED_FONT" > /dev/null 2>&1; then
     exit 1
 fi

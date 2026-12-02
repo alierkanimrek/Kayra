@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 #
-# kayra-change-theme.sh - Apply the GTK palette to SwayNC, Sway and Fuzzel.
+# kayra-change-theme.sh - Apply the GTK palette to SwayNC, Sway, Fuzzel and
+# the libadwaita user stylesheet.
 #
 # The palette JSON is produced by kayra-theme-probe.gjs. Waybar reads the colors
-# directly from the GTK theme. SwayNC is a GTK4 application, but the Yaru GTK4
-# theme's gresource is not available to it in this environment, so its colors
-# are written directly. The script writes:
+# directly from the GTK theme. SwayNC is a GTK4 application, but the GTK4 theme's
+# gresource is not available to it in this environment, so its colors are
+# written directly. The script writes:
 #
 #   ~/.config/swaync/theme.css         SwayNC color definitions
 #   ~/.config/sway/theme-colors.conf   client.* window colors
 #   ~/.config/fuzzel/colors.ini        [colors] section
+#   ~/.config/gtk-4.0/gtk.css          libadwaita colors of the active theme
 #
 # The files are written atomically and only when their content changes. When
 # something changed, the running Sway session is updated with swaymsg and the
@@ -20,8 +22,8 @@
 # Exit: 0 on success (including "nothing changed"), 1 on error.
 #
 # Used libraries: klog.sh
-# Used commands: jq, mktemp, cmp, mv, chmod, mkdir, dirname, swaymsg, pkill,
-#                swaync-client
+# Used commands: jq, mktemp, cmp, cp, mv, chmod, mkdir, dirname, sed, head,
+#                gsettings, swaymsg, pkill, swaync-client
 #
 
 set -euo pipefail
@@ -33,6 +35,7 @@ CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 SWAYNC_COLORS="$CONFIG_HOME/swaync/theme.css"
 SWAY_COLORS="$CONFIG_HOME/sway/theme-colors.conf"
 FUZZEL_COLORS="$CONFIG_HOME/fuzzel/colors.ini"
+GTK4_CSS="$CONFIG_HOME/gtk-4.0/gtk.css"
 
 json=${1:-}
 if [ -z "$json" ]; then
@@ -66,6 +69,64 @@ write_atomic() {
         return 1
     fi
     mv -f "$tmp" "$target" || { rm -f "$tmp"; return 2; }
+    return 0
+}
+
+# Prints the active GTK theme name. The user settings are checked before
+# gsettings because nwg-look and the desktop session write the theme there.
+active_gtk_theme() {
+    local theme
+    local -a candidates=()
+
+    if [ -f "$CONFIG_HOME/gtk-3.0/settings.ini" ]; then
+        theme=$(sed -n 's/^gtk-theme-name=//p' "$CONFIG_HOME/gtk-3.0/settings.ini" |
+            head -n1)
+        [ -n "$theme" ] && candidates+=("$theme")
+    fi
+    if [ -f "$CONFIG_HOME/xsettingsd/xsettingsd.conf" ]; then
+        theme=$(sed -n 's/^Net\/ThemeName "\(.*\)"/\1/p' \
+            "$CONFIG_HOME/xsettingsd/xsettingsd.conf" | head -n1)
+        [ -n "$theme" ] && candidates+=("$theme")
+    fi
+    if command -v gsettings >/dev/null 2>&1; then
+        theme=$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null || true)
+        theme=${theme#\'}
+        theme=${theme%\'}
+        [ -n "$theme" ] && candidates+=("$theme")
+    fi
+
+    for theme in "${candidates[@]}"; do
+        if [ -f "/usr/share/themes/$theme/libadwaita/gtk.css" ]; then
+            printf '%s' "$theme"
+            return 0
+        fi
+    done
+
+    printf '%s' "${candidates[0]:-Kayra}"
+}
+
+# Copies the libadwaita stylesheet of the active theme to the GTK4 user
+# stylesheet. Returns 0 when the file changed, 1 when it is up to date or the
+# theme has no libadwaita stylesheet, 2 on error.
+sync_libadwaita() {
+    local theme source tmp
+
+    theme=$(active_gtk_theme)
+    source="/usr/share/themes/$theme/libadwaita/gtk.css"
+    if [ ! -f "$source" ]; then
+        log DEBUG "theme $theme has no libadwaita stylesheet"
+        return 1
+    fi
+
+    mkdir -p "$(dirname -- "$GTK4_CSS")" || return 2
+    tmp=$(mktemp "$GTK4_CSS.XXXXXX") || return 2
+    cp "$source" "$tmp" || { rm -f "$tmp"; return 2; }
+    chmod 0644 "$tmp" || { rm -f "$tmp"; return 2; }
+    if [ -f "$GTK4_CSS" ] && cmp -s "$tmp" "$GTK4_CSS"; then
+        rm -f "$tmp"
+        return 1
+    fi
+    mv -f "$tmp" "$GTK4_CSS" || { rm -f "$tmp"; return 2; }
     return 0
 }
 
@@ -134,6 +195,16 @@ else
     rc=$?
     if [ "$rc" -eq 2 ]; then
         log ERROR "cannot write $FUZZEL_COLORS"
+        exit 1
+    fi
+fi
+
+if sync_libadwaita; then
+    changed=1
+else
+    rc=$?
+    if [ "$rc" -eq 2 ]; then
+        log ERROR "cannot write $GTK4_CSS"
         exit 1
     fi
 fi

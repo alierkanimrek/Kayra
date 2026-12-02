@@ -296,6 +296,9 @@ declare -A i18n_FONT_SETTINGS=(
   [MSG_FONT_CHANGED]="Yazı tipi {FONT} olarak değiştirildi"
   [MSG_FONT_UNCHANGED]="Yazı tipi {FONT} zaten seçili"
   [MSG_FONT_FAILED]="Yazı tipi {FONT} olarak değiştirilemedi"
+  [MSG_NO_SETTINGS]="Ayar dosyası bulunamadı."
+  [MSG_NO_FONTS]="Eş aralıklı yazı tipi bulunamadı."
+  [PROMPT_SELECT]="Yazı tipi seç: "
 )
 
 declare -A i18n_SET_LANGUAGE=(

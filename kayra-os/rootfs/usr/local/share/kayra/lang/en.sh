@@ -296,6 +296,9 @@ declare -A i18n_FONT_SETTINGS=(
   [MSG_FONT_CHANGED]="Font changed to {FONT}"
   [MSG_FONT_UNCHANGED]="Font {FONT} is already selected"
   [MSG_FONT_FAILED]="Failed to change font to {FONT}"
+  [MSG_NO_SETTINGS]="The settings file is missing."
+  [MSG_NO_FONTS]="No monospace fonts were found."
+  [PROMPT_SELECT]="Select font: "
 )
 
 declare -A i18n_SET_LANGUAGE=(

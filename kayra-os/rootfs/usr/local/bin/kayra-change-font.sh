@@ -1,17 +1,23 @@
 #!/usr/bin/env bash
 #
-# Change Font Script - Replace font names in configuration files.
+# kayra-change-font.sh - Replace font names in configuration files.
 #
-# Usage: ./kayra-change-font.sh "new font name"
+# Usage: kayra-change-font.sh "new font name"
 #
-# Replaces the old font name (stored in ~/.config/kayra/settings.conf) with the new one
-# in a hardcoded list of configuration files. If replacement succeeds in all files,
-# the new font name is saved to ~/.config/kayra/settings.conf.
-
+# Replaces the old font name (stored in ~/.config/kayra/settings.conf) with the
+# new one in a hardcoded list of configuration files. If replacement succeeds in
+# all files, the new font name is saved to ~/.config/kayra/settings.conf.
+#
+# Used libraries: i18n.sh, klog.sh, notify.sh, settings-conf.sh
+# Used commands: sed, grep
+#
 set -euo pipefail
-export LC_ALL=C
+export LC_ALL=C.UTF-8
 
+source /usr/local/lib/kayra/i18n.sh
+declare -n MSG=i18n_FONT_SETTINGS
 source /usr/local/lib/kayra/klog.sh
+source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/settings-conf.sh
 
 # Configuration files to modify (add your own file paths here)
@@ -20,21 +26,22 @@ FILES=(
     "$HOME/.config/alacritty/alacritty.toml"
     "$HOME/.config/fuzzel/fuzzel.ini"
     "$HOME/.config/swaync/style.css"
+    "$HOME/.config/gtk-3.0/settings.ini"
+    "$HOME/.config/gtk-4.0/settings.ini"
 )
-
-SETTINGS_FILE="$HOME/.config/kayra/settings.conf"
 
 # Parameter check
 if [[ $# -ne 1 ]]; then
-    echo "Usage: $0 \"new text\"" >&2
+    log ERROR "usage: kayra-change-font.sh \"new font name\""
     exit 1
 fi
 
 NEW_TEXT="$1"
 
 # Check that settings.conf exists
-if [[ ! -f "$SETTINGS_FILE" ]]; then
-    log "ERROR" "$SETTINGS_FILE not found." 
+if [[ ! -f "$CONFIG_FILE" ]]; then
+    log ERROR "settings file not found: $CONFIG_FILE"
+    notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_NO_SETTINGS]}"
     exit 1
 fi
 
@@ -42,28 +49,29 @@ fi
 OLD_TEXT="$(conf_get font)"
 
 if [[ -z "$OLD_TEXT" ]]; then
-    log "ERROR" "Error: no text to replace found in $SETTINGS_FILE."
+    log ERROR "no font value found in $CONFIG_FILE"
+    notify_error "${MSG[NOTIFY_TITLE]}" \
+        "$(i18n_template "${MSG[MSG_FONT_FAILED]}" FONT="$NEW_TEXT")"
     exit 1
 fi
 
 if [[ "$OLD_TEXT" == "$NEW_TEXT" ]]; then
-    log "INFO" "Old font and new font are identical, nothing to do."
+    log INFO "font is already $NEW_TEXT"
+    notify_info "${MSG[NOTIFY_TITLE]}" \
+        "$(i18n_template "${MSG[MSG_FONT_UNCHANGED]}" FONT="$NEW_TEXT")"
     exit 0
 fi
-
-echo "Old font: $OLD_TEXT"
-echo "New font: $NEW_TEXT"
 
 FAILED=0
 
 for file in "${FILES[@]}"; do
     if [[ ! -f "$file" ]]; then
-        log "WARN" " '$file' not found, skipping."
+        log WARN "$file not found, skipping"
         continue
     fi
 
     if ! grep -qF -- "$OLD_TEXT" "$file"; then
-        log "INFO" "Font '$OLD_TEXT' not found in '$file', skipping."
+        log INFO "font '$OLD_TEXT' not found in '$file', skipping"
         continue
     fi
 
@@ -72,17 +80,21 @@ for file in "${FILES[@]}"; do
     NEW_ESC=$(printf '%s' "$NEW_TEXT" | sed -e 's/[\/&]/\\&/g')
 
     if sed -i "s/${OLD_ESC}/${NEW_ESC}/g" "$file"; then
-        log "DEBUG" "Updated: $file"
+        log DEBUG "updated $file"
     else
-        log "ERROR" "Failed to update '$file'."
+        log ERROR "failed to update $file"
         FAILED=1
     fi
 done
 
 if [[ "$FAILED" -eq 0 ]]; then
     conf_set font "$NEW_TEXT"
-    log "INFO" "$NEW_TEXT font succesfuly applied."
+    log INFO "font changed to $NEW_TEXT"
+    notify_ok "${MSG[NOTIFY_TITLE]}" \
+        "$(i18n_template "${MSG[MSG_FONT_CHANGED]}" FONT="$NEW_TEXT")"
 else
-    log "ERROR" "Some files failed to update, $SETTINGS_FILE was not changed."
+    log ERROR "some files failed to update, $CONFIG_FILE was not changed"
+    notify_error "${MSG[NOTIFY_TITLE]}" \
+        "$(i18n_template "${MSG[MSG_FONT_FAILED]}" FONT="$NEW_TEXT")"
     exit 1
 fi
