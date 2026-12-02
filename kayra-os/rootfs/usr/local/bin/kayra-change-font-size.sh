@@ -14,16 +14,19 @@ export LC_ALL=C.UTF-8
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/settings-conf.sh
 
+readonly FONT_MIN=8
+readonly FONT_MAX=48
+
 if [[ $# -ne 1 ]]; then
-    echo "Usage: change-font-size.sh <size 8...48>" >&2
+    echo "Usage: kayra-change-font-size.sh <size $FONT_MIN...$FONT_MAX>" >&2
     exit 1
 fi
 
 SIZE="$1"
 
-# Validate size is a number between 8 and 48
-if ! [[ "$SIZE" =~ ^[0-9]+$ ]] || (( SIZE < 8 || SIZE > 48 )); then
-    echo "# Usage: change-font-size.sh <size>)" >&2
+# Validate size is a number between FONT_MIN and FONT_MAX
+if ! [[ "$SIZE" =~ ^[0-9]+$ ]] || (( SIZE < FONT_MIN || SIZE > FONT_MAX )); then
+    echo "Invalid font size: $SIZE (expected $FONT_MIN...$FONT_MAX)" >&2
     exit 1
 fi
 
@@ -47,7 +50,8 @@ fi
 
 # Update Waybar theme.css
 if [[ -f "$WAYBAR_THEME" ]]; then
-    sed -i "s/font-size: [0-9]*px;/font-size: ${SIZE}px;/" "$WAYBAR_THEME"
+    # Only change the root * block so future per-module font sizes stay intact.
+    sed -i "/^\* {/,/^}/ s/font-size: [0-9][0-9]*px;/font-size: ${SIZE}px;/" "$WAYBAR_THEME"
     log "DEBUG" "Font size changed to $SIZE in waybar $WAYBAR_THEME"
 fi
 

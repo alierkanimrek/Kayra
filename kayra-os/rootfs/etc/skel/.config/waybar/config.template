@@ -53,7 +53,7 @@
     },
     "image#power-trigger": {
         "path": "/usr/share/icons/hicolor/48x48/apps/kayra.png",
-        "size": 16,
+        "size": 14,
         "tooltip": false
     },
 

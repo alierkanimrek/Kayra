@@ -299,6 +299,10 @@ declare -A i18n_FONT_SETTINGS=(
   [MSG_NO_SETTINGS]="The settings file is missing."
   [MSG_NO_FONTS]="No monospace fonts were found."
   [PROMPT_SELECT]="Select font: "
+  [PROMPT_FONT_SIZE]="Select font size: "
+  [MSG_SIZE_SAME]="Font size {SIZE} px is already selected"
+  [MSG_SIZE_CHANGED]="Font size changed to {SIZE} px"
+  [MSG_SIZE_FAILED]="Failed to change font size to {SIZE} px"
 )
 
 declare -A i18n_SET_LANGUAGE=(

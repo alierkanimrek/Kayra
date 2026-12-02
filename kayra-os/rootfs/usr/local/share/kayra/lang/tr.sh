@@ -299,6 +299,10 @@ declare -A i18n_FONT_SETTINGS=(
   [MSG_NO_SETTINGS]="Ayar dosyası bulunamadı."
   [MSG_NO_FONTS]="Eş aralıklı yazı tipi bulunamadı."
   [PROMPT_SELECT]="Yazı tipi seç: "
+  [PROMPT_FONT_SIZE]="Yazı tipi boyutu seç: "
+  [MSG_SIZE_SAME]="Yazı tipi boyutu {SIZE} px zaten seçili"
+  [MSG_SIZE_CHANGED]="Yazı tipi boyutu {SIZE} px olarak değiştirildi"
+  [MSG_SIZE_FAILED]="Yazı tipi boyutu {SIZE} px olarak değiştirilemedi"
 )
 
 declare -A i18n_SET_LANGUAGE=(
