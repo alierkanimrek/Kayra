@@ -1,0 +1,87 @@
+# Kayra xbps packages
+
+Void Linux xbps-src templates for Kayra OS packages. The build tree lives in
+`/var/spool/void-packages`; packages are built as the unprivileged
+`kayra-builder` user with the shared masterdir and hostdir of the package
+service.
+
+There is no package repository. Built `.xbps` files are uploaded to the
+`kayra-packages` GitHub Release and the ISO workflow downloads them into a
+temporary local repository. Repodata signing and repository keys are
+therefore not needed.
+
+## Layout
+
+```
+packaging/xbps/<pkgname>/template
+```
+
+The template directories are copied into `/var/spool/void-packages/srcpkgs/`
+by `utils/kayra-xbps-build.sh`; do not edit the copies in the build tree.
+
+## Build
+
+```sh
+sudo utils/kayra-xbps-build.sh
+```
+
+The script reads the version from each template, seeds the source archive into
+`/var/lib/kayra/xbps/hostdir/sources/<pkgname>-<version>/`, and builds the
+packages with the package service masterdir. Output:
+
+```
+/var/lib/kayra/xbps/hostdir/binpkgs/kayra/<pkgname>-<version>_1.x86_64.xbps
+```
+
+## Publish
+
+```sh
+sudo utils/kayra-xbps-build.sh --upload
+```
+
+The upload runs `gh` as the invoking user and expects an authenticated GitHub
+CLI. The `kayra-packages` release is created when it does not exist. The ISO
+workflow requires this release to exist before it runs.
+
+## Update a package
+
+1. Replace the source archive under `assets/` (keep the same file name).
+2. Update `version` and `checksum` in the template.
+3. Run the build script.
+
+The artwork package uses `assets/kayra-artwork.tar.gz`. Regenerate it after
+changing the files under `assets/backgrounds`, `assets/logo` or `assets/icons`:
+
+```sh
+tmp=$(mktemp -d)
+mkdir -p "$tmp/kayra-artwork"
+cp -a assets/backgrounds assets/logo assets/icons LICENSE "$tmp/kayra-artwork/"
+tar --sort=name --mtime='2026-12-01 00:00:00 UTC' \
+    --owner=0 --group=0 --numeric-owner \
+    -czf assets/kayra-artwork.tar.gz -C "$tmp" kayra-artwork
+rm -rf "$tmp"
+sha256sum assets/kayra-artwork.tar.gz
+```
+
+Then update the `checksum` in the artwork template.
+
+## Add a package
+
+1. Create `packaging/xbps/<pkgname>/template`.
+2. Add `<pkgname>` to `PKGS` and its source archive to `SOURCES` in
+   `utils/kayra-xbps-build.sh`.
+3. Add the package name to `kayra-os/packages.txt` when it belongs on the ISO.
+
+The source archive base name must match the `distfiles` base name in the
+template; the script fails when they differ.
+
+## Notes
+
+- Source archives are fetched from the `master` branch of this repository.
+  Local builds do not need network access: the build script places the
+  archive in the source cache first.
+- When an archive changes, bump the template version and checksum. Rebuilding
+  an older version then requires the matching archive at that URL.
+- Remote xbps repositories must be signed, local directories must not. The ISO
+  workflow uses a local directory repository.
+

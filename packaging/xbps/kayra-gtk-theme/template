@@ -1,0 +1,16 @@
+# Template file for 'kayra-gtk-theme'
+pkgname=kayra-gtk-theme
+version=20261201
+revision=1
+short_desc="Kayra OS dark GTK theme (based on adw-gtk3)"
+maintainer="Ali E.İMREK <alierkanimrek@gmail.com>"
+license="LGPL-2.1-only"
+homepage="https://kayraos.org"
+distfiles="https://raw.githubusercontent.com/alierkanimrek/Kayra/master/assets/themes/kayra-gtk-theme.zip"
+checksum=b2ab35b079d52b1aae31c37cb6015a89edf45da5258bb2ce951ca41db8751dfb
+
+do_install() {
+	vmkdir usr/share/themes
+	vcopy Kayra usr/share/themes
+	vlicense LICENSE-adw-gtk3
+}

@@ -1,0 +1,21 @@
+# Template file for 'kayra-artwork'
+pkgname=kayra-artwork
+version=20261201
+revision=1
+short_desc="Kayra OS wallpapers, logos and application icons"
+maintainer="Ali E.İMREK <alierkanimrek@gmail.com>"
+license="MIT"
+homepage="https://kayraos.org"
+depends="hicolor-icon-theme"
+distfiles="https://raw.githubusercontent.com/alierkanimrek/Kayra/master/assets/kayra-artwork.tar.gz"
+checksum=b7136d1e51ced882a629c3180da8937953689b5d55699ceb7dcaea53b41c80a0
+
+do_install() {
+	vmkdir usr/share/backgrounds/kayra
+	vcopy backgrounds/* usr/share/backgrounds/kayra
+	vmkdir usr/share/kayra/logos
+	vcopy logo/* usr/share/kayra/logos
+	vmkdir usr/share/icons/hicolor
+	vcopy icons/. usr/share/icons/hicolor
+	vlicense LICENSE
+}

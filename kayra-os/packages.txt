@@ -102,12 +102,14 @@ gnome-system-monitor
 
 # Appearance, Themes and Fonts
 nwg-look
-yaru
 noto-fonts-ttf
 ttf-material-icons
 adwaita-icon-theme
 adwaita-fonts
 fontconfig
+kayra-gtk-theme
+kayra-gtk-theme-light
+kayra-artwork
 
 # Printing and Scanning
 cups

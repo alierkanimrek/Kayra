@@ -16,7 +16,6 @@
 #              also refreshes lang/ (UI keys are coupled to the scripts)
 #   lang       usr/local/share/kayra/lang/ -> /usr/local/share/kayra/lang/ (0644)
 #   data       usr/local/share/kayra/data/ -> /usr/local/share/kayra/data/ (0644)
-#   backgrounds usr/share/backgrounds/     -> /usr/share/backgrounds/ (0644)
 #   services   etc/sv/<name>/            -> /etc/sv/<name>/         (0755)
 #              usr/local/libexec/<name>/ -> /usr/local/libexec/<name>/
 #              Relative paths are preserved (log/run etc.). The service is
@@ -30,17 +29,21 @@
 #              (0644) installs kayra.desktop
 #   applications usr/share/applications/ -> /usr/share/applications/ (0644)
 #              installs the Kayra desktop entries
+#   greetd     etc/greetd/               -> /etc/greetd/            (0644)
+#              installs the ReGreet configuration and CSS
 #   system     etc/default/kayra.conf    -> /etc/default/kayra.conf  (0644)
 #   admin      create the kayra-admin group and add the deploy caller
 #   migrate    seed the locale key of every user settings.conf, remove the
 #              legacy LANG/LC_ALL lines from ~/.profile and prune obsolete
 #              keys, keeping owner and mode
-#   cleanup    remove the retired Kayra helpers, the kayra-check-groups line
-#              and the old greetd session wrapper/desktop
+#   cleanup    remove the retired Kayra helpers, the kayra-check-groups line,
+#              the old greetd session wrapper/desktop and the old wallpaper
 #   config     etc/skel/.config/         -> $HOME/.config/          (0644, user owned)
-#   all        scripts + lang + data + backgrounds + core + session
-#              + applications + system + admin + migrate + cleanup + services
-#              (config is NOT included)
+#              also installs etc/skel/.gtkrc-2.0 when the user does not
+#              have one yet
+#   all        scripts + lang + data + core + session
+#              + applications + greetd + system + admin + migrate + cleanup
+#              + services (config is NOT included)
 #
 # Before anything is installed every shell file is checked with "bash -n"; on a
 # syntax error nothing is installed.
@@ -48,10 +51,10 @@
 # Usage:
 #   sudo utils/kayra-deploy scripts
 #   sudo utils/kayra-deploy scripts data
-#   sudo utils/kayra-deploy backgrounds
 #   sudo utils/kayra-deploy services
 #   sudo utils/kayra-deploy session
 #   sudo utils/kayra-deploy applications
+#   sudo utils/kayra-deploy greetd
 #   sudo utils/kayra-deploy admin
 #   sudo utils/kayra-deploy cleanup
 #   sudo utils/kayra-deploy config
@@ -109,10 +112,6 @@ task_lang() {
 
 task_data() {
   sync_dir usr/local/share/kayra/data /usr/local/share/kayra/data 0644
-}
-
-task_backgrounds() {
-  sync_dir usr/share/backgrounds /usr/share/backgrounds 0644
 }
 
 task_services() {
@@ -199,6 +198,12 @@ task_session() {
 # shortcuts such as Flatpak/Flathub).
 task_applications() {
   sync_dir usr/share/applications /usr/share/applications 0644
+}
+
+# greetd installs the ReGreet configuration. ReGreet reads regreet.toml and
+# its optional regreet.css from this directory.
+task_greetd() {
+  sync_dir etc/greetd /etc/greetd 0644
 }
 
 # system installs the system wide defaults file (required_groups,
@@ -363,34 +368,68 @@ task_cleanup() {
     chmod "$mode" "$f"
     printf 'kayra-deploy: removed kayra-check-groups from %s\n' "$f"
   done
+
+  # The old single-file wallpaper was replaced by the Kayra wallpaper set.
+  if [[ -f /usr/share/backgrounds/kayra/kayra-masaustu-3840x2160.png ]]; then
+    rm -f /usr/share/backgrounds/kayra/kayra_desktop.png
+  fi
 }
 
 # config copies the skel configuration into the user's home. Files the user
-# owns or edits are kept: settings.conf, app-pins.list, autostart.list and the
-# first-login flag are skipped.
+# owns or edits are kept: settings.conf, app-pins.list, autostart.list, the
+# first-login flag and a user or nwg-look managed gtk-4.0/gtk.css are skipped.
 task_config() {
-  local src=$SRC/etc/skel/.config f rel dst
+  local src=$SRC/etc/skel/.config f rel dst gtkrc owner mode
   [[ -d $src ]] || return 0
   while IFS= read -r -d '' f; do
     rel=${f#"$src/"}
     case $rel in
       kayra/settings.conf|kayra/app-pins.list|kayra/autostart.list|kayra/.firstlogin|waybar/config) continue ;;
+      gtk-4.0/gtk.css)
+        # Keep a user or nwg-look managed file. Replace only the old broken
+        # seed that imported files which do not exist in ~/.config/gtk-4.0.
+        if [[ -e $DEPLOY_HOME/.config/gtk-4.0/gtk.css ||
+              -L $DEPLOY_HOME/.config/gtk-4.0/gtk.css ]]; then
+          if [[ -L $DEPLOY_HOME/.config/gtk-4.0/gtk.css ]] ||
+             ! grep -q 'libadwaita.css' "$DEPLOY_HOME/.config/gtk-4.0/gtk.css"; then
+            continue
+          fi
+        fi
+        ;;
     esac
     dst=$DEPLOY_HOME/.config/$rel
     install -d -m 0755 "$(dirname -- "$dst")" || die "cannot create: $(dirname -- "$dst")"
     install -m 0644 -o "$DEPLOY_UID" -g "$DEPLOY_GID" "$f" "$dst" \
       || die "cannot install: $dst"
   done < <(find "$src" -type f -print0 2>/dev/null)
+
+  gtkrc=$DEPLOY_HOME/.gtkrc-2.0
+  if [[ ! -e $gtkrc && -f $SRC/etc/skel/.gtkrc-2.0 ]]; then
+    install -m 0644 -o "$DEPLOY_UID" -g "$DEPLOY_GID" \
+      "$SRC/etc/skel/.gtkrc-2.0" "$gtkrc" ||
+      die "cannot install: $gtkrc"
+  elif [[ -f $gtkrc ]] &&
+       grep -qE '^(include "/home/|gtk-theme-name="Yaru)' "$gtkrc"; then
+    # Remove the old developer-specific include and the retired Yaru names.
+    owner=$(stat -c '%u:%g' "$gtkrc")
+    mode=$(stat -c '%a' "$gtkrc")
+    sed -i -e '/^include "\/home\/.*\.gtkrc-2\.0\.mine"$/d' \
+      -e 's/^gtk-theme-name=.*/gtk-theme-name="Raleigh"/' \
+      -e 's/^gtk-icon-theme-name=.*/gtk-icon-theme-name="Adwaita"/' \
+      -e 's/^gtk-cursor-theme-name=.*/gtk-cursor-theme-name="Adwaita"/' "$gtkrc"
+    chown "$owner" "$gtkrc"
+    chmod "$mode" "$gtkrc"
+  fi
 }
 
 task_all() {
   task_scripts
   task_lang
   task_data
-  task_backgrounds
   task_core
   task_session
   task_applications
+  task_greetd
   task_system
   task_admin
   task_migrate
@@ -420,7 +459,7 @@ syntax_check || die "syntax error(s) found; nothing installed"
 (($#)) || set -- all
 for task in "$@"; do
   case $task in
-    scripts|lang|data|backgrounds|services|core|session|applications|system|admin|migrate|cleanup|config|all) "task_$task" ;;
+    scripts|lang|data|services|core|session|applications|greetd|system|admin|migrate|cleanup|config|all) "task_$task" ;;
     *) die "unknown task: $task" ;;
   esac
 done

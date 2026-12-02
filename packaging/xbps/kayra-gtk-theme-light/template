@@ -1,0 +1,16 @@
+# Template file for 'kayra-gtk-theme-light'
+pkgname=kayra-gtk-theme-light
+version=20261201
+revision=1
+short_desc="Kayra OS light GTK theme (based on adw-gtk3)"
+maintainer="Ali E.İMREK <alierkanimrek@gmail.com>"
+license="LGPL-2.1-only"
+homepage="https://kayraos.org"
+distfiles="https://raw.githubusercontent.com/alierkanimrek/Kayra/master/assets/themes/kayra-gtk-theme-light.zip"
+checksum=47d1668ce0e269141812195b09f4a9d7bb676d8951572a71f610c65b1e6dab4f
+
+do_install() {
+	vmkdir usr/share/themes
+	vcopy Kayra-light usr/share/themes
+	vlicense LICENSE-adw-gtk3
+}
