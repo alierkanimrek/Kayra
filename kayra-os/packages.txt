@@ -42,6 +42,7 @@ adwaita-qt6
 tecla
 gjs
 xkeyboard-config
+plymouth
 
 # Desktop Shell and Menus
 sway

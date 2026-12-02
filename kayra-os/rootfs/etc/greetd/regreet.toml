@@ -1,16 +1,17 @@
 [background]
-# Giriş ekranında görünmesini istediğiniz duvar kağıdının tam yolu
-path = "/usr/share/backgrounds/sway/Sway_Wallpaper_Blue_1920x1080.png"
+# Full path to the wallpaper shown on the login screen
+path = "/usr/share/backgrounds/kayra/kayra-grub-1920x1080.png"
 fit = "Cover"
 
 [GTK]
-# Tercih ettiğiniz GTK ve İkon temaları (Sistemde kurulu olmalıdır)
-theme = "Yaru-dark"
-icon_theme = "Yaru-dark"
-cursor_theme = "Yaru"
+# The GTK, icon and cursor themes must be installed on the system
+application_prefer_dark_theme = true
+theme_name = "Kayra"
+icon_theme_name = "Adwaita"
+cursor_theme_name = "Adwaita"
 font_name = "Noto Sans 11"
 
 [commands]
-# elogind aracılığıyla şifresiz ve root yetkisiz güvenli kapatma/yeniden başlatma
+# Safe shutdown/reboot without root through elogind
 reboot = [ "loginctl", "reboot" ]
 poweroff = [ "loginctl", "poweroff" ]

@@ -1,0 +1,45 @@
+/* Kayra OS greeter colors.
+ * Keep in sync with /usr/share/themes/Kayra/libadwaita/gtk.css.
+ */
+@define-color accent_bg_color #2f7fa3;
+@define-color accent_fg_color #ffffff;
+@define-color accent_color #6bb6d9;
+@define-color destructive_bg_color #c64a50;
+@define-color destructive_color #ff8a8f;
+@define-color success_bg_color #2f9a6b;
+@define-color success_color #5fd4a0;
+@define-color warning_bg_color #e3a53a;
+@define-color warning_color #f0c36a;
+@define-color error_bg_color #c64a50;
+@define-color error_color #ff8a8f;
+@define-color window_bg_color #16181c;
+@define-color window_fg_color #e8ecef;
+@define-color view_bg_color #121417;
+@define-color view_fg_color #e8ecef;
+@define-color headerbar_bg_color #1d2025;
+@define-color headerbar_fg_color #e8ecef;
+@define-color sidebar_bg_color #1a1d21;
+@define-color sidebar_backdrop_color #16181c;
+@define-color dialog_bg_color #1f2329;
+@define-color popover_bg_color #22262c;
+@define-color thumbnail_bg_color #1f2329;
+@define-color destructive_fg_color #ffffff;
+@define-color success_fg_color #ffffff;
+@define-color warning_fg_color rgba(0,0,0,0.8);
+@define-color error_fg_color #ffffff;
+@define-color headerbar_border_color rgba(255,255,255,0.08);
+@define-color headerbar_backdrop_color @window_bg_color;
+@define-color headerbar_shade_color rgba(0,0,0,0.36);
+@define-color headerbar_darker_shade_color rgba(0,0,0,0.9);
+@define-color sidebar_fg_color #e8ecef;
+@define-color sidebar_shade_color rgba(0,0,0,0.36);
+@define-color sidebar_border_color rgba(255,255,255,0.07);
+@define-color card_bg_color #1f2329;
+@define-color card_fg_color #e8ecef;
+@define-color card_shade_color rgba(0,0,0,0.36);
+@define-color dialog_fg_color #e8ecef;
+@define-color popover_fg_color #e8ecef;
+@define-color popover_shade_color rgba(0,0,0,0.25);
+@define-color shade_color rgba(0,0,0,0.25);
+@define-color scrollbar_outline_color rgba(0,0,0,0.5);
+@define-color thumbnail_fg_color #e8ecef;

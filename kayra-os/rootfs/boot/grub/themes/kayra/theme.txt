@@ -1,0 +1,4 @@
+# /boot/grub/themes/kayra/theme.txt
+desktop-image: "background.png"
++ boot_menu { left = 30%  top = 38%  width = 40%  height = 45%
+              item_color = "#9aa0a6"  selected_item_color = "#ffffff" }

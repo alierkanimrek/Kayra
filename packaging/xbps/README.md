@@ -49,13 +49,14 @@ workflow requires this release to exist before it runs.
 2. Update `version` and `checksum` in the template.
 3. Run the build script.
 
-The artwork package uses `assets/kayra-artwork.tar.gz`. Regenerate it after
-changing the files under `assets/backgrounds`, `assets/logo` or `assets/icons`:
+The artwork package uses `assets/kayra-artwork.tar.gz`. The loose source
+directories are not kept in the repository; extract the archive, edit the
+files and rebuild it:
 
 ```sh
 tmp=$(mktemp -d)
-mkdir -p "$tmp/kayra-artwork"
-cp -a assets/backgrounds assets/logo assets/icons LICENSE "$tmp/kayra-artwork/"
+tar -xzf assets/kayra-artwork.tar.gz -C "$tmp"
+# edit the files under "$tmp/kayra-artwork/"
 tar --sort=name --mtime='2026-12-01 00:00:00 UTC' \
     --owner=0 --group=0 --numeric-owner \
     -czf assets/kayra-artwork.tar.gz -C "$tmp" kayra-artwork

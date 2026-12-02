@@ -1,9 +1,9 @@
-# ReGreet ekranını tam ekran başlatır ve oturum açıldığında Sway sunucusunu kapatır
-   input type:keyboard {
-       xkb_layout "tr"
-       xkb_variant "f"
-   }
+# Start the ReGreet greeter full screen and stop the Sway server when the
+# session ends.
+input type:keyboard {
+    xkb_layout "tr"
+    xkb_variant "f"
+}
 
-
-exec "env XDG_DATA_DIRS=/etc/greetd:/usr/share regreet --log-level debug; swaymsg exit"
+exec "env XDG_DATA_DIRS=/etc/greetd:/usr/share regreet --log-level info; swaymsg exit"
 include /etc/sway/config.d/*

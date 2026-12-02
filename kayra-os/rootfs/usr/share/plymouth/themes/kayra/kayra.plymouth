@@ -1,0 +1,8 @@
+# /usr/share/plymouth/themes/kayra/kayra.plymouth
+[Plymouth Theme]
+Name=Kayra
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/kayra
+ScriptFile=/usr/share/plymouth/themes/kayra/kayra.script
