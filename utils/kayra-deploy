@@ -31,7 +31,10 @@
 #              installs the Kayra desktop entries
 #   greetd     etc/greetd/               -> /etc/greetd/            (0644)
 #              installs the ReGreet configuration and CSS
-#   system     etc/default/kayra.conf    -> /etc/default/kayra.conf  (0644)
+#   system     etc/default/kayra.conf    -> /etc/default/kayra.conf  (0644,
+#              replaced on every run)
+#              etc/kayra/kayra.conf      -> /etc/kayra/kayra.conf    (0644,
+#              created only when missing and kept afterwards)
 #   admin      create the kayra-admin group and add the deploy caller
 #   migrate    seed the locale key of every user settings.conf, remove the
 #              legacy LANG/LC_ALL lines from ~/.profile and prune obsolete
@@ -206,14 +209,80 @@ task_greetd() {
   sync_dir etc/greetd /etc/greetd 0644
 }
 
-# system installs the system wide defaults file (required_groups,
-# protected_services).
+# migrate_system_overrides <old-defaults> <new-defaults>
+# Copies changed values from an old single-file layout into the administrator
+# override file before the shipped defaults are replaced. Only keys that still
+# exist in the new defaults are migrated; unknown keys are reported and not
+# copied because they may be obsolete. Uses system_conf_set_many() from the
+# repository library so the override file is written atomically.
+#
+# This runs once, when the override file is introduced. The shipped values do
+# not change in this transition, so a difference between the old file and the
+# new defaults means an administrator edit. After the override file exists the
+# migration is skipped, so later defaults updates are not pinned.
+migrate_system_overrides() {
+  local old=$1 new=$2
+  local key old_value new_value
+  local -a pairs=()
+
+  while IFS= read -r key; do
+    [[ -n $key ]] || continue
+    grep -q "^${key}=" "$old" || continue
+    old_value=$(conf_file_value "$old" "$key")
+    new_value=$(conf_file_value "$new" "$key")
+    [[ $old_value == "$new_value" ]] && continue
+    pairs+=("$key=$old_value")
+  done < <(grep -E '^[A-Za-z_][A-Za-z0-9_]*=' "$new" |
+    cut -d= -f1 | sort -u)
+
+  while IFS= read -r key; do
+    [[ -n $key ]] || continue
+    printf 'kayra-deploy: warning: obsolete system setting not migrated: %s\n' \
+      "$key" >&2
+  done < <(comm -23 \
+    <(grep -E '^[A-Za-z_][A-Za-z0-9_]*=' "$old" | cut -d= -f1 | sort -u) \
+    <(grep -E '^[A-Za-z_][A-Za-z0-9_]*=' "$new" | cut -d= -f1 | sort -u))
+
+  ((${#pairs[@]})) || return 0
+
+  # shellcheck source=/dev/null
+  . "$SRC/usr/local/lib/kayra/settings-conf.sh" ||
+    die "cannot load settings-conf.sh for the system override migration"
+  system_conf_set_many "${pairs[@]}" ||
+    die "cannot migrate system overrides; /etc/default/kayra.conf was not replaced"
+  printf 'kayra-deploy: migrated system overrides to /etc/kayra/kayra.conf\n'
+}
+
+# system installs the shipped defaults (required_groups, protected_services)
+# and the administrator override template. The defaults file is replaced on
+# every run. The override file is created only when missing and is never
+# overwritten, so administrator changes survive.
 task_system() {
   local src=$SRC/etc/default/kayra.conf
+  local template=$SRC/etc/kayra/kayra.conf
+  local override=/etc/kayra/kayra.conf
+
   [[ -f $src ]] || return 0
   install -d -m 0755 -o root -g root /etc/default || die "cannot create: /etc/default"
+  if [[ ! -d /etc/kayra ]]; then
+    install -d -m 0755 -o root -g root /etc/kayra ||
+      die "cannot create: /etc/kayra"
+  fi
+
+  # Preserve administrator changes from the single-file layout before the
+  # shipped defaults overwrite them.
+  if [[ -f /etc/default/kayra.conf && ! -e $override ]]; then
+    migrate_system_overrides /etc/default/kayra.conf "$src"
+  fi
+
   install -m 0644 -o root -g root "$src" /etc/default/kayra.conf \
     || die "cannot install: /etc/default/kayra.conf"
+
+  if [[ ! -e $override ]]; then
+    [[ -f $template ]] || die "missing override template: $template"
+    install -m 0644 -o root -g root "$template" "$override" \
+      || die "cannot install: $override"
+  fi
 }
 
 # admin creates the fixed Kayra administrator group and adds the deploy

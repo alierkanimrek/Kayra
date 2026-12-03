@@ -68,11 +68,13 @@ EVENTS_FILE=${EVENTS_FILE:-/run/kayra-system-services/events.ndjson}
 
 # Services that must stay running. They can be started or enabled, but not
 # stopped, restarted, disabled or set to a manual boot. kayra-system-services
-# protects itself as well. The list is system wide data read from
-# /etc/default/kayra.conf (key: protected_services) with settings-conf.sh, so
-# it stays in sync with the deployed defaults. DEFAULT_PROTECTED_SERVICES is
-# only a safety fallback used when the file or the key is missing, so a broken
-# config never disables the protection.
+# protects itself as well. The list is system wide data read with
+# settings-conf.sh (key: protected_services): the administrator override
+# /etc/kayra/kayra.conf takes precedence over the shipped defaults in
+# /etc/default/kayra.conf. DEFAULT_PROTECTED_SERVICES is only a safety
+# fallback used when neither file or key exists, so a broken config never
+# disables the protection. The manager and the automatic power monitor are
+# always protected, even when an override replaces the configured list.
 DEFAULT_PROTECTED_SERVICES=(
     dbus
     greetd
@@ -83,8 +85,17 @@ DEFAULT_PROTECTED_SERVICES=(
     kayra-system-logs
     kayra-group-services
     kayra-power-services
+    kayra-power-monitor
     kayra-time-services
     kayra-package-services
+)
+
+# These services are protected even when an administrator override replaces
+# the protected_services list completely. A stale override must never leave
+# the service manager or the automatic power monitor unprotected.
+ALWAYS_PROTECTED_SERVICES=(
+    kayra-system-services
+    kayra-power-monitor
 )
 
 . /usr/local/lib/kayra/socat-link.sh
@@ -109,7 +120,7 @@ log_svc() {  # log_svc <level> <message>
 
 is_protected() {  # is_protected <service>
     local service=$1 protected
-    for protected in "${PROTECTED_SERVICES[@]}"; do
+    for protected in "${PROTECTED_SERVICES[@]}" "${ALWAYS_PROTECTED_SERVICES[@]}"; do
         [ "$protected" = "$service" ] && return 0
     done
     return 1

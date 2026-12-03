@@ -48,6 +48,7 @@ plymouth
 sway
 swaybg
 swaylock
+swayidle
 Waybar
 SwayNotificationCenter
 libnotify

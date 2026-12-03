@@ -30,6 +30,7 @@
         "custom/wifi",
         "custom/bluetooth",
         "battery",
+        "idle_inhibitor",
         "clock",
         "custom/spacer",
         "group/power-drawer"
@@ -178,14 +179,8 @@
     "battery": {
         "interval": 60,
         "states": {
-            "warning": 30,
-            "critical": 15
-        },
-        "events": {
-            "on-discharging-warning": "notify-send -u normal '{{BATTERY_EVENT_WARNING}}'",
-            "on-discharging-critical": "notify-send -u critical '{{BATTERY_EVENT_CRITICAL}}'",
-            "on-discharging": "notify-send -u normal '{{BATTERY_EVENT_DISCHARGING}}'",
-            "on-charging": "notify-send -u normal '{{BATTERY_EVENT_CHARGING}}'"
+            "warning": 20,
+            "critical": 10
         },
         "format": "{icon}",
         "format-charging": "{icon}",
@@ -198,6 +193,19 @@
         "tooltip-format": "{{BATTERY_TOOLTIP}}",
         "tooltip-format-charging": "{{BATTERY_TOOLTIP_CHARGING}}",
         "on-click": "/usr/local/bin/kayra-power-mode-menu.sh"
+    },
+
+    "idle_inhibitor": {
+        "format": "{icon}",
+        "format-icons": {
+            "activated": "\ue8f4",
+            "deactivated": "\ue8f5"
+        },
+        "start-activated": false,
+        "signal": 8,
+        "tooltip": true,
+        "tooltip-format-activated": "{{IDLE_INHIBITOR_TOOLTIP_ACTIVATED}}",
+        "tooltip-format-deactivated": "{{IDLE_INHIBITOR_TOOLTIP_DEACTIVATED}}"
     },
 
     "wireplumber": {

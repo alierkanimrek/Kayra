@@ -9,7 +9,7 @@
 # Order:
 #   1. XDG session variables and log directory
 #   2. kayra-first-login.sh (one-time settings seed and Waybar config)
-#   3. Waybar config fallback when ~/.config/waybar/config.jsonc is missing
+#   3. Waybar config build when config.jsonc is missing or older than the template
 #   4. ~/.profile (non-locale variables)
 #   5. Flatpak export paths (XDG_DATA_DIRS)
 #   6. kayra-session-env.sh (LANG, LANGUAGE, unset LC_ALL)
@@ -78,12 +78,16 @@ if [ -x /usr/local/bin/kayra-first-login.sh ]; then
     /usr/local/bin/kayra-first-login.sh || log "warning: first-login failed"
 fi
 
-# Fallback for existing users and for a failed first-login run: Waybar reads
-# ~/.config/waybar/config.jsonc, not the shipped config.template.
-if [ -x /usr/local/bin/kayra-waybar-config-builder.sh ] &&
-    [ ! -f "$HOME/.config/waybar/config.jsonc" ]; then
-    /usr/local/bin/kayra-waybar-config-builder.sh ||
-        log "warning: waybar config builder failed"
+# Build the Waybar configuration when it is missing or when the shipped
+# template is newer than the generated file. The second case makes template
+# changes (for example a new module) reach existing users at the next login.
+if [ -x /usr/local/bin/kayra-waybar-config-builder.sh ]; then
+    waybar_template="$HOME/.config/waybar/config.template"
+    waybar_config="$HOME/.config/waybar/config.jsonc"
+    if [ ! -f "$waybar_config" ] || [ "$waybar_template" -nt "$waybar_config" ]; then
+        /usr/local/bin/kayra-waybar-config-builder.sh ||
+            log "warning: waybar config builder failed"
+    fi
 fi
 
 # User profile: non-locale variables only. Disable -u while sourcing because

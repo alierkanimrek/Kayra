@@ -20,6 +20,11 @@
 #   power_call <cmd> [parm-json]
 #       Sends one request. Returns 0 when a res line was received, 1 on a
 #       transport error. Sets the globals below.
+#   power_policy
+#   power_policy_set <policy-json-object>
+#   power_policy_reset
+#       Convenience wrappers for the policy, policy-set and policy-reset
+#       commands of kayra-power-services.
 #   power_result_ok
 #       Returns 0 when the last res has ok=true.
 #
@@ -92,4 +97,17 @@ power_call() {  # power_call <cmd> [parm-json] -> 0 res received, 1 error
 power_result_ok() {
     [ -n "$POWER_RES" ] || return 1
     "$POWER_JQ" -e '.ok == true' <<<"$POWER_RES" >/dev/null 2>&1
+}
+
+power_policy() {  # read the system-wide automatic suspend policy
+    power_call policy
+}
+
+power_policy_set() {  # power_policy_set <policy-json-object>
+    local parm=${1:-'{}'}
+    power_call policy-set "$parm"
+}
+
+power_policy_reset() {  # reset the administrator overrides to the defaults
+    power_call policy-reset
 }

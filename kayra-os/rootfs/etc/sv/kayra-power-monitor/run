@@ -1,0 +1,50 @@
+#!/bin/bash
+#
+# run - runit service for the Kayra automatic suspend monitor
+#       (kayra-power-monitor).
+#
+# The monitor runs as root because it locks the active sessions and suspends
+# the machine according to the system-wide administrator policy. It reads
+# /etc/default/kayra.conf and the administrator override /etc/kayra/kayra.conf
+# through settings-conf.sh.
+#
+# The service has no job socket. The idle state comes from logind: the user
+# side (kayra-power-daemon.sh) calls "swayidle idlehint 60", and this monitor
+# follows the IdleHint property of the active graphical sessions. Fullscreen
+# windows and the manual Waybar idle inhibitor suppress the idle hint, so the
+# monitor does not suspend during presentations or fullscreen video.
+#
+# Runtime layout:
+#   /run/kayra-power-monitor/state.json   0644 root:root  status for the UI
+#
+# Used commands: install, chown, chmod, logger (via monitor.sh)
+#
+
+exec 2>&1
+
+export LC_ALL=C.UTF-8
+PATH=/usr/bin:/usr/sbin:/bin:/sbin
+umask 027
+
+RUN_DIR="/run/kayra-power-monitor"
+STATE_FILE="$RUN_DIR/state.json"
+MONITOR="/usr/local/libexec/kayra-power-monitor/monitor.sh"
+
+install -d -m 0755 -o root -g root "$RUN_DIR" || exit 1
+chown root:root "$RUN_DIR" 2>/dev/null || true
+chmod 0755 "$RUN_DIR" 2>/dev/null || true
+
+[ -e "$STATE_FILE" ] ||
+    install -m 0644 -o root -g root /dev/null "$STATE_FILE" || exit 1
+chown root:root "$STATE_FILE" 2>/dev/null || true
+chmod 0644 "$STATE_FILE" 2>/dev/null || true
+
+if [ ! -x "$MONITOR" ]; then
+    logger -t kayra-power-monitor -p user.err \
+        "Monitor not found: $MONITOR" 2>/dev/null || true
+    exit 1
+fi
+
+export STATE_FILE
+
+exec "$MONITOR"

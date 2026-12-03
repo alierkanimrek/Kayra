@@ -14,7 +14,8 @@
 #   kayra-admin           Kayra root services
 #   disk storage input
 #   usbmon socklog        root-equivalent system administration groups
-#   required_groups from /etc/default/kayra.conf
+#   required_groups from /etc/default/kayra.conf or the administrator
+#   override in /etc/kayra/kayra.conf
 #
 # wheel and the root-equivalent groups are not part of required_groups: only
 # this one-time helper grants them to the installation user.

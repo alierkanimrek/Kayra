@@ -3,8 +3,8 @@
 # kayra-system-menu.sh - Kayra OS system menu.
 #
 # Launches the different system tools from a fuzzel dmenu: appearance, language,
-# keyboard, display, date/time, printers, power mode, devices, services, startup
-# commands and the software update check.
+# keyboard, display, date/time, printers, power mode, devices, lock/suspend,
+# services, startup commands and the software update check.
 #
 # The menu labels come from the system_menu array in the language file
 # (lang/en.sh, lang/tr.sh). The icons and the commands are hard coded here and
@@ -31,6 +31,7 @@ declare -a ORDER=(
     DATETIME
     PRINTING
     DEVICES
+    LOCK_SUSPEND
     SETTINGS
     STARTUP
 )
@@ -48,6 +49,7 @@ declare -A ICONS=(
     [PRINTING]="E8AD"
     [POWER_MODE]="EA0B"
     [DEVICES]="E1B1"
+    [LOCK_SUSPEND]="F8C7"
     [SERVICES]="E726"
     [SETTINGS]="F560"
     [STARTUP]="E9A8"
@@ -109,6 +111,10 @@ case "${SELECTED#* }" in
         ;;
     "${system_menu[DEVICES]}")
         "/usr/local/bin/kayra-show-devices.sh" &
+        ;;
+    "${system_menu[LOCK_SUSPEND]}")
+        # User lock/display timeouts and the administrator suspend policy.
+        "/usr/local/bin/kayra-lock-suspend-settings.sh" &
         ;;
     "${system_menu[SERVICES]}")
         "/usr/local/bin/kayra-show-services.sh" &

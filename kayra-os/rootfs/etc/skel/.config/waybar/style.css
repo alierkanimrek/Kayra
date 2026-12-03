@@ -42,6 +42,7 @@ tooltip label {
 #window,
 #tray,
 #battery,
+#idle_inhibitor,
 #image-power-trigger,
 #custom-power-button,
 #custom-notification,
@@ -96,6 +97,7 @@ tooltip label {
 #window:hover,
 #tray:hover,
 #battery:hover,
+#idle_inhibitor:hover,
 #wireplumber:hover,
 #wireplumber.mic:hover,
 #clock:hover {
@@ -285,10 +287,20 @@ box:hover > #custom-user-info.supervisor {
 	color: @color-warning;
 }
 
+/* Presentation mode: highlight while idle inhibition is active. */
+#idle_inhibitor.activated {
+    color: @color-warning;
+}
+
+#idle_inhibitor.activated:hover {
+    color: @color-fg-hover;
+}
+
 /* Glyph-only modules use Material Symbols, while the text modules use
  * Adwaita Mono. Medium weight brings the icon stroke closer to the text
  * without changing any font size. */
 #battery,
+#idle_inhibitor,
 #wireplumber,
 #wireplumber.mic,
 #custom-notification,

@@ -4,8 +4,9 @@
 #       (kayra-power-services).
 #
 # The service owns the job socket that the user scripts use to read and set
-# the TLP power profiles. It runs as root because the automatic mode
-# ("tlp start") needs root.
+# the TLP power profiles and the system-wide automatic suspend policy. It runs
+# as root because the automatic mode ("tlp start") needs root and the policy
+# write updates the administrator override file.
 #
 # Runtime layout:
 #   /run/kayra-power-services/power.sock     0660 root:kayra-admin  job socket
