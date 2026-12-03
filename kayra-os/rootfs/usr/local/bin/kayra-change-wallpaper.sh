@@ -4,11 +4,12 @@
 #
 # Runs the gjs image picker; when an image is selected it is copied to a fixed
 # path under ~/.local/share/backgrounds and the sway background config is
-# updated, then swaybg is started with the new wallpaper.
+# updated, then the wallpaper is applied to the running session with swaymsg.
+# Sway owns the swaybg process for output backgrounds.
 #
 # Usage: kayra-change-wallpaper.sh
 #
-# Used commands: gjs, cp, mkdir, swaybg
+# Used commands: gjs, cp, mkdir, swaymsg
 #
 
 SELECTED=$(gjs -m "/usr/local/bin/kayra-image-picker.gjs" 2>/dev/null)
@@ -30,9 +31,13 @@ EXT="${FILE_PATH##*.}"
 TARGET_FILE="$TARGET_DIR/kayra_desktop.$EXT"
 cp "$FILE_PATH" "$TARGET_FILE"
 
-# Update the sway background configuration
+# Update the sway background configuration and apply it live.
 CONFIG="$HOME/.config/sway/background.conf"
-if [ -f "$CONFIG" ]; then
-    echo "exec_always swaybg -i \"$TARGET_FILE\" -m fill" > "$CONFIG"
-    swaybg -i "$TARGET_FILE" -m fill
+mkdir -p "$(dirname -- "$CONFIG")"
+printf '# Sway owns the background process; do not start swaybg here.\n' > "$CONFIG"
+printf 'output * bg "%s" fill\n' "$TARGET_FILE" >> "$CONFIG"
+
+# Sway replaces its managed swaybg client; no separate swaybg process.
+if [ -n "${SWAYSOCK:-}" ]; then
+    swaymsg output "*" bg "$TARGET_FILE" fill >/dev/null 2>&1 || true
 fi
