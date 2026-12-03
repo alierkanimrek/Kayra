@@ -178,7 +178,7 @@ cmd_menu() {
     name=$(desktop_field "$path" Name)
 
     if grep -qxF -- "$path" "$STATE" 2>/dev/null; then
-        notify_info "${MSG[NOTIFY_TITLE]}" "$(i18n_template "${MSG[MSG_ALREADY]}" APP="$name")"
+        log INFO "Pin is already on the bar: $path"
         exit 0
     fi
 
@@ -203,7 +203,7 @@ cmd_command() {
     [ -n "$cmd" ] || exit 0
 
     if grep -qxF -- "cmd:$cmd" "$STATE" 2>/dev/null; then
-        notify_info "${MSG[NOTIFY_TITLE]}" "$(i18n_template "${MSG[MSG_ALREADY]}" APP="$cmd")"
+        log INFO "Command pin is already in the list: $cmd"
         exit 0
     fi
 

@@ -57,8 +57,6 @@ fi
 
 if [[ "$OLD_TEXT" == "$NEW_TEXT" ]]; then
     log INFO "font is already $NEW_TEXT"
-    notify_info "${MSG[NOTIFY_TITLE]}" \
-        "$(i18n_template "${MSG[MSG_FONT_UNCHANGED]}" FONT="$NEW_TEXT")"
     exit 0
 fi
 

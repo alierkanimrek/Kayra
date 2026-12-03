@@ -7,7 +7,7 @@
 #
 # Usage: kayra-font-size-settings.sh
 #
-# Used libraries: i18n.sh, notify.sh, settings-conf.sh
+# Used libraries: i18n.sh, klog.sh, notify.sh, settings-conf.sh
 # Used commands: fuzzel, pkill, seq, grep, printf, awk
 
 set -euo pipefail
@@ -15,6 +15,7 @@ export LC_ALL=C.UTF-8
 
 source /usr/local/lib/kayra/i18n.sh
 declare -n MSG=i18n_FONT_SETTINGS
+source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/settings-conf.sh
 
@@ -86,8 +87,7 @@ SELECTED_SIZE="${SELECTED#"$ICON_CHECK "}"
 
 # Check if selected size is same as current
 if [[ "$SELECTED_SIZE" == "$CURRENT_SIZE" ]]; then
-    notify_info "${MSG[NOTIFY_TITLE]}" \
-        "$(i18n_template "${MSG[MSG_SIZE_SAME]}" SIZE="$SELECTED_SIZE")"
+    log INFO "Font size is already selected: $SELECTED_SIZE"
     exit 0
 fi
 

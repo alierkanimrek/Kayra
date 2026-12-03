@@ -193,8 +193,6 @@ done
 case "$EVENT" in
     duplicate)
         log INFO "Language already present: $LOCALE"
-        notify_info "${MSG[NOTIFY_TITLE]}" \
-            "$(i18n_template "${MSG[MSG_EXISTS]}" LOCALE="$LOCALE")"
         ;;
     *)
         log ERROR "Could not add language: $LOCALE (${EVENT:-no event})"

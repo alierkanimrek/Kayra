@@ -200,8 +200,7 @@ cmd_add() {
         }
         END { exit !found }
     ' "$STATE"; then
-        notify_info "${MSG[NOTIFY_TITLE]}" \
-            "$(i18n_template "${MSG[MSG_ALREADY]}" CMD="$cmd")"
+        log INFO "Startup command is already in the list: $cmd"
         return 0
     fi
 
@@ -348,7 +347,6 @@ cmd_edit() {
 
     if xdg-open "$STATE" >/dev/null 2>&1; then
         log INFO "Opened the startup list: $STATE"
-        notify_info "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_EDIT_OPENED]}"
     else
         log ERROR "Failed to open the startup list: $STATE"
         notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_EDIT_FAILED]}"

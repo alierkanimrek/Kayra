@@ -122,7 +122,6 @@ fi
 # The selection is the layout that is already active.
 if [[ -n "$CURRENT_NAME" && "$SELECTED_NAME" == "$CURRENT_NAME" ]]; then
     log INFO "The keyboard layout is already set: $SELECTED_NAME"
-    notify_info "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_UNCHANGED]}"
     exit 0
 fi
 
