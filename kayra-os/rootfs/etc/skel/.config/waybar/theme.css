@@ -1,10 +1,11 @@
 /*
  * Kayra OS - Waybar font and color theme
  *
- * The colors are GTK theme colors. Waybar is a GTK application, so it reads
+ * Most colors are GTK theme colors. Waybar is a GTK application, so it reads
  * the active GTK palette directly and follows theme changes without a
- * separate color file. The font stays in this file because the font helpers
- * update it here.
+ * separate color file. The error color is fixed to the Kayra palette so
+ * problem states keep a consistent red. The font stays in this file because
+ * the font helpers update it here.
  */
 
 /* Font */
@@ -20,5 +21,5 @@
 @define-color color-surface    @theme_base_color;
 @define-color color-fg         @theme_fg_color;
 @define-color color-fg-hover   @theme_selected_bg_color;
-@define-color color-warning    @warning_color;
-@define-color color-error      @error_color;
+@define-color color-accent     @theme_selected_bg_color;
+@define-color color-error      #ff8a8f;

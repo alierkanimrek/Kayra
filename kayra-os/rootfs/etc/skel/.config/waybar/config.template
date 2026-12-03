@@ -132,6 +132,7 @@
     "custom/removable-monitor": {
         "exec": "/usr/local/bin/kayra-removable-storage-monitor.sh",
         "return-type": "json",
+        "hide-empty-text": true,
         "restart-interval": 0,
         "tooltip": true,
         "escape": true,

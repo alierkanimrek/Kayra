@@ -10,7 +10,7 @@
 #     in ~/.config/kayra/settings.conf is not "true". The module itself always
 #     stays in the Waybar config; only its output decides whether it is visible.
 #   - Airplane ON : every rfkill radio is soft-blocked -> flight icon (E539),
-#     class "on" (colored with @color-warning by style.css).
+#     class "on" (colored with @color-accent by style.css).
 #   - Airplane OFF: airplanemode_inactive icon (E194), class "off".
 #
 # Monitoring:
