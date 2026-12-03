@@ -445,6 +445,14 @@ declare -A i18n_WAYBAR_CONFIG=(
   [BATTERY_EVENT_CHARGING]="Power Switch Charging"
 )
 
+declare -A i18n_APP_LAUNCHER=(
+  [PROMPT_SEARCH]="Search applications: "
+)
+
+declare -A i18n_CLIPBOARD_MENU=(
+  [PROMPT_SEARCH]="Search clipboard: "
+)
+
 declare -A i18n_XBPS_MANAGER=(
   [NO_DATA]="Software data not downloaded"
   [PACKAGES_PROMPT]="Packages"

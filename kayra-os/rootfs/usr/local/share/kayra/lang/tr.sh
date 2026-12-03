@@ -445,6 +445,14 @@ declare -A i18n_WAYBAR_CONFIG=(
   [BATTERY_EVENT_CHARGING]="Güç Anahtarı Şarj Oluyor"
 )
 
+declare -A i18n_APP_LAUNCHER=(
+  [PROMPT_SEARCH]="Uygulama ara: "
+)
+
+declare -A i18n_CLIPBOARD_MENU=(
+  [PROMPT_SEARCH]="Panoda ara: "
+)
+
 declare -A i18n_XBPS_MANAGER=(
   [NO_DATA]="Yazılım verileri indirilmemiş"
   [PACKAGES_PROMPT]="Paketler"

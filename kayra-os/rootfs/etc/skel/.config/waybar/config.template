@@ -141,7 +141,7 @@
 
     "custom/clipboard": {
         "format": "",
-        "on-click": "pkill fuzzel; cliphist list | fuzzel --dmenu --anchor=top-right --log-no-syslog | cliphist decode | wl-copy",
+        "on-click": "/usr/local/bin/kayra-clipboard-menu.sh",
         "on-click-right": "cliphist wipe",
         "tooltip": true,
         "tooltip-format": "{{CLIPBOARD_TOOLTIP}}"
@@ -151,7 +151,7 @@
         "format": "",
         "tooltip": true,
         "tooltip-format": "{{APP_MENU_TOOLTIP}}",
-        "on-click": "pkill fuzzel; fuzzel --anchor=top-left --log-no-syslog",
+        "on-click": "/usr/local/bin/kayra-app-launcher.sh",
         "on-click-right": "/usr/local/bin/kayra-xbps-manager.sh"
     },
 

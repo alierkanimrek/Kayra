@@ -205,8 +205,9 @@ box:hover > #custom-cups-monitor {
 #custom-notification.notification,
 #custom-notification.dnd-notification,
 #wireplumber.muted,
-#wireplumber.mic-muted,
-#custom-memory-monitor{
+#wireplumber.mic.muted,
+#wireplumber.mic.source-muted,
+#custom-memory-monitor {
     color: @color-warning;
 }
 
