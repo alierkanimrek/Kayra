@@ -83,11 +83,6 @@ active_gtk_theme() {
             head -n1)
         [ -n "$theme" ] && candidates+=("$theme")
     fi
-    if [ -f "$CONFIG_HOME/xsettingsd/xsettingsd.conf" ]; then
-        theme=$(sed -n 's/^Net\/ThemeName "\(.*\)"/\1/p' \
-            "$CONFIG_HOME/xsettingsd/xsettingsd.conf" | head -n1)
-        [ -n "$theme" ] && candidates+=("$theme")
-    fi
     if command -v gsettings >/dev/null 2>&1; then
         theme=$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null || true)
         theme=${theme#\'}

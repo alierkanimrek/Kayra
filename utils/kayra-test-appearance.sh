@@ -17,7 +17,7 @@
 # Options:
 #   --dry-run    Print the planned changes without modifying anything.
 #   --greeter    Also install regreet.toml and regreet.css (next login only).
-#   --no-reload  Do not reload Sway, Waybar, SwayNC or xsettingsd.
+#   --no-reload  Do not reload Sway, Waybar or SwayNC.
 #   --restore    Restore the files saved in the given backup directory.
 #
 # The script must be run by the desktop user, not by root directly. It uses
@@ -123,7 +123,6 @@ reload_session() {
   if command -v swaync-client >/dev/null 2>&1; then
     swaync-client -rs >/dev/null 2>&1 || true
   fi
-  pkill -HUP -x xsettingsd 2>/dev/null || true
 }
 
 restore_backup() {
@@ -151,7 +150,6 @@ user_paths=(
   .config/gtk-3.0/settings.ini
   .config/gtk-4.0/settings.ini
   .config/gtk-4.0/gtk.css
-  .config/xsettingsd/xsettingsd.conf
   .config/sway/background.conf
   .config/sway/theme-colors.conf
   .config/fuzzel/colors.ini

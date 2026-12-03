@@ -2,10 +2,9 @@
 #
 # kayra-theme-monitor.sh - Re-apply the Kayra theme when the GTK theme changes.
 #
-# Watches the GTK settings (gsettings, the gtk-3.0/gtk-4.0 settings files,
-# xsettingsd and ~/.config/kayra) and re-applies the palette when the active
-# theme or color scheme changes. Only active when auto_theme is true in
-# settings.conf.
+# Watches the GTK settings (gsettings, the gtk-3.0/gtk-4.0 settings files and
+# ~/.config/kayra) and re-applies the palette when the active theme or color
+# scheme changes. Only active when auto_theme is true in settings.conf.
 #
 # The palette is read by kayra-theme-probe.gjs and applied by
 # kayra-change-theme.sh. The monitor does not run at startup: the first
@@ -34,7 +33,6 @@ CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 WATCH_DIRS=(
     "$CONFIG_HOME/gtk-3.0"
     "$CONFIG_HOME/gtk-4.0"
-    "$CONFIG_HOME/xsettingsd"
     "$CONFIG_HOME/kayra"
 )
 
