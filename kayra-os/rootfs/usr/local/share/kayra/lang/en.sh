@@ -435,10 +435,6 @@ declare -A i18n_WAYBAR_CONFIG=(
   [IDLE_INHIBITOR_TOOLTIP_DEACTIVATED]="Presentation mode: off\nLeft click: Keep the screen awake"
   [BATTERY_TOOLTIP]="Capacity: {capacity}% ({time})"
   [BATTERY_TOOLTIP_CHARGING]="Charging: {capacity}% (Time remaining: {time})"
-  [BATTERY_EVENT_WARNING]="Low Battery"
-  [BATTERY_EVENT_CRITICAL]="Very Low Battery"
-  [BATTERY_EVENT_DISCHARGING]="Power Switch Discharging"
-  [BATTERY_EVENT_CHARGING]="Power Switch Charging"
 )
 
 declare -A i18n_APP_LAUNCHER=(

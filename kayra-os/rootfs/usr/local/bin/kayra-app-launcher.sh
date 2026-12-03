@@ -6,6 +6,10 @@
 # application list is long and variable, so the translated search prompt stays
 # visible and the height is left to fuzzel (no --minimal-lines).
 #
+# Fuzzel reads localized .desktop names (Name[<locale>]) through the
+# LC_MESSAGES locale, so LC_ALL must not be forced to C.UTF-8 for the exec:
+# the session locale provided by kayra-session-env.sh selects the names.
+#
 # Usage: kayra-app-launcher.sh [fuzzel arguments...]
 #
 # Used commands: fuzzel, pkill
@@ -19,6 +23,11 @@ declare -n MSG=i18n_APP_LAUNCHER
 
 # Close an already open fuzzel before opening the application menu.
 pkill -x fuzzel 2>/dev/null || true
+
+# The launch prompt comes from i18n; the application names come from the
+# session locale. Drop the deterministic C locale so fuzzel matches
+# Name[<language>] in the desktop entries.
+unset LC_ALL
 
 exec fuzzel --anchor=top-left --log-no-syslog \
     --prompt="${MSG[PROMPT_SEARCH]:-Search: }" "$@"

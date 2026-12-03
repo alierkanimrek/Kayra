@@ -9,7 +9,7 @@
 #
 # The swayidle timeout commands are plain user commands:
 #   lock           -> swaylock -f
-#   display off    -> swaymove output power off, resume powers on
+#   display off    -> swaymsg output * power off, resume powers on
 #   before-sleep   -> swaylock -f
 #   idlehint 60    -> lets kayra-power-monitor see that the session is idle
 #

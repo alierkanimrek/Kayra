@@ -13,12 +13,12 @@
     min-height: 0;
 }
 
-/* Karartma katmanı */
+/* Dimming layer */
 .blank-window {
     background-color: rgba(0, 0, 0, 0.4);
 }
 
-/* Kontrol merkezi paneli */
+/* Control center panel */
 window#control-center {
     background-color: @color-bg;
     border: 1px solid @color-surface;
@@ -35,7 +35,7 @@ window#control-center {
     color: @color-fg;
 }
 
-/* Başlık ve butonları */
+/* Title and its buttons */
 .widget-title {
     color: @color-fg;
     font-weight: 600;
@@ -75,7 +75,7 @@ window#control-center {
     border-radius: 999px;
 }
 
-/* Hızlı erişim düğmeleri */
+/* Quick access buttons */
 .widget-buttons-grid > flowbox > flowboxchild > button {
     color: @color-fg;
     background-color: @color-surface;
@@ -89,7 +89,7 @@ window#control-center {
     color: @color-bg;
 }
 
-/* Medya kontrol */
+/* Media control */
 .widget-mpris {
     background-color: @color-surface;
     border-radius: 8px;
@@ -101,7 +101,7 @@ window#control-center {
     color: @color-fg;
 }
 
-/* Bildirim kartları */
+/* Notification cards */
 .notification {
     background-color: @color-surface;
     border-radius: 8px;
@@ -126,7 +126,7 @@ window#control-center {
     color: @color-fg;
 }
 
-/* Kapatma düğmesi */
+/* Close button */
 .close-button {
     color: @color-fg;
     background-color: transparent;
@@ -140,7 +140,7 @@ window#control-center {
     color: @color-bg;
 }
 
-/* Eylem düğmeleri */
+/* Action buttons */
 .notification-action {
     color: @color-fg;
     background-color: @color-surface;
@@ -154,7 +154,7 @@ window#control-center {
     color: @color-bg;
 }
 
-/* Tıklanabilir alan */
+/* Clickable area */
 .notification-default-action {
     background-color: transparent;
 }

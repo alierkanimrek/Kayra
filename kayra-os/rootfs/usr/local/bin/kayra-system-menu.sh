@@ -3,8 +3,8 @@
 # kayra-system-menu.sh - Kayra OS system menu.
 #
 # Launches the different system tools from a fuzzel dmenu: appearance, language,
-# keyboard, display, date/time, printers, power mode, devices, lock/suspend,
-# services, startup commands and the software update check.
+# keyboard, display, date/time, devices, printers, power mode, lock/suspend,
+# settings, startup commands, services and the software update check.
 #
 # The menu labels come from the system_menu array in the language file
 # (lang/en.sh, lang/tr.sh). The icons and the commands are hard coded here and
@@ -20,23 +20,36 @@ source /usr/local/lib/kayra/admin.sh
 source /usr/local/lib/kayra/i18n.sh
 declare -n MSG=i18n_SYSTEM_MENU
 
-# Display order of the menu entries. Power mode, services and updates go
-# through Kayra root sockets and are only appended for kayra-admin members.
-# They stay normal menu rows; there is no separator line.
+# Display order of the menu entries. Admin-only entries keep their logical
+# position and are skipped for other users. No separator rows are used:
+# fuzzel dmenu treats every input line as a selectable entry.
 declare -a ORDER=(
     APPEARANCE_THEME
     LANGUAGE
     KEYBOARD
     DISPLAY
     DATETIME
-    PRINTING
     DEVICES
+    PRINTING
+    POWER_MODE
     LOCK_SUSPEND
     SETTINGS
     STARTUP
+    SERVICES
+    UPDATES
 )
+
+# Entries that require kayra-admin (they use Kayra root sockets).
+declare -A ADMIN_ONLY=(
+    [POWER_MODE]=1
+    [SERVICES]=1
+    [UPDATES]=1
+)
+
+# Resolve the admin state once; is_kayra_admin returns non-zero for others.
+IS_ADMIN=0
 if is_kayra_admin; then
-    ORDER+=(POWER_MODE SERVICES UPDATES)
+    IS_ADMIN=1
 fi
 
 # Material Design Nerd Font icons per menu key
@@ -65,6 +78,10 @@ fi
 # Build the icon lines
 declare -a LINES=()
 for key in "${ORDER[@]}"; do
+    if [ "${ADMIN_ONLY[$key]:-0}" -eq 1 ] && [ "$IS_ADMIN" -eq 0 ]; then
+        continue
+    fi
+
     if [ -z "${system_menu[$key]:-}" ]; then
         echo "$(i18n_template "${MSG[MSG_NO_ITEMS]}")" >&2
         exit 1

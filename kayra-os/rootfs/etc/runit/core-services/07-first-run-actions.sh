@@ -61,6 +61,11 @@ ln -s /etc/sv/bluetoothd /etc/runit/runsvdir/current
 [ -e /etc/runit/runsvdir/current/kayra-power-services ] ||
   ln -s /etc/sv/kayra-power-services /etc/runit/runsvdir/current/kayra-power-services
 
+# Kayra automatic suspend monitor (watches logind idle hints, writes
+# /run/kayra-power-monitor/state.json for the lock & suspend menu)
+[ -e /etc/runit/runsvdir/current/kayra-power-monitor ] ||
+  ln -s /etc/sv/kayra-power-monitor /etc/runit/runsvdir/current/kayra-power-monitor
+
 # Kayra group management service (user scripts talk to it through /run/kayra-group-services)
 [ -e /etc/runit/runsvdir/current/kayra-group-services ] ||
   ln -s /etc/sv/kayra-group-services /etc/runit/runsvdir/current/kayra-group-services

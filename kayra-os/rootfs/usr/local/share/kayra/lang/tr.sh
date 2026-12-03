@@ -435,10 +435,6 @@ declare -A i18n_WAYBAR_CONFIG=(
   [IDLE_INHIBITOR_TOOLTIP_DEACTIVATED]="Sunum modu: kapalı\nSol tık: Ekranı uyanık tut"
   [BATTERY_TOOLTIP]="Kapasite: {capacity}% ({time})"
   [BATTERY_TOOLTIP_CHARGING]="Şarj Oluyor: {capacity}% (Dolmaya kalan: {time})"
-  [BATTERY_EVENT_WARNING]="Düşük Pil"
-  [BATTERY_EVENT_CRITICAL]="Çok Düşük Pil"
-  [BATTERY_EVENT_DISCHARGING]="Güç Anahtarı Boşalıyor"
-  [BATTERY_EVENT_CHARGING]="Güç Anahtarı Şarj Oluyor"
 )
 
 declare -A i18n_APP_LAUNCHER=(

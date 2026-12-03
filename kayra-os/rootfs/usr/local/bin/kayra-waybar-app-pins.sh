@@ -71,12 +71,46 @@ trap cleanup EXIT
 
 # --- Helpers -------------------------------------------------------------
 
+# locale_score <locale>
+# Rank a .desktop key locale suffix against the interface language. A key
+# without a suffix (default) scores 0, the exact language scores highest, and
+# a language-country/modifier variant still counts as a match.
+locale_score_awk='
+    function locale_score(loc) {
+        if (loc == "") return 0
+        if (lang == "") return -1
+        if (loc == lang) return 3
+        if (index(loc, lang "_") == 1) return 2
+        if (index(loc, lang "@") == 1) return 1
+        return -1
+    }
+'
+
 # desktop_field <file> <key>
-# Print the value of <key> inside the [Desktop Entry] group of a .desktop file.
+# Print the best value of <key> inside the [Desktop Entry] group of a .desktop
+# file: the localized <key>[<lang>] variant when present, else <key>.
 desktop_field() {
-    awk -v key="$2" '
+    awk -v key="$2" -v lang="$I18N_LANG_CODE" "$locale_score_awk"'
+        BEGIN { best = -1 }
         /^\[/ { in_de = ($0 == "[Desktop Entry]"); next }
-        in_de && index($0, key "=") == 1 { print substr($0, length(key) + 2); exit }
+        !in_de { next }
+        {
+            eq = index($0, "=")
+            if (eq == 0) next
+            k = substr($0, 1, eq - 1)
+            loc = ""
+            if (substr(k, length(k)) == "]") {
+                b = index(k, "[")
+                if (b > 0) {
+                    loc = substr(k, b + 1, length(k) - b - 1)
+                    k = substr(k, 1, b - 1)
+                }
+            }
+            if (k != key) next
+            s = locale_score(loc)
+            if (s > best) { best = s; value = substr($0, eq + 1) }
+        }
+        END { print value }
     ' "$1"
 }
 
@@ -108,7 +142,7 @@ list_desktops() {
         $(printf '%s' "${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" | tr ':' '\n'))
     mapfile -t files < <(find "${dirs[@]}" -maxdepth 1 \( -type f -o -type l \) -name '*.desktop' 2>/dev/null)
     [ "${#files[@]}" -gt 0 ] || return 0
-    awk '
+    awk -v lang="$I18N_LANG_CODE" "$locale_score_awk"'
         function flush() {
             if (have_de && name != "" && exec != "" && type == "Application" &&
                 nodisplay != "true" && hidden != "true") {
@@ -122,10 +156,32 @@ list_desktops() {
         FNR == 1 {
             if (NR > 1) flush()
             file = FILENAME
-            in_de = 0; have_de = 0; name = ""; icon = ""; exec = ""; type = ""; nodisplay = ""; hidden = ""
+            in_de = 0; have_de = 0; name = ""; name_score = -1
+            icon = ""; exec = ""; type = ""; nodisplay = ""; hidden = ""
         }
         /^\[/ { in_de = ($0 == "[Desktop Entry]"); if (in_de) have_de = 1; next }
-        in_de && /^Name=/      { if (name == "") name = substr($0, 6) }
+        in_de {
+            if ($0 ~ /^Name(=|\[)/) {
+                eq = index($0, "=")
+                if (eq == 0) next
+                k = substr($0, 1, eq - 1)
+                loc = ""
+                if (substr(k, length(k)) == "]") {
+                    b = index(k, "[")
+                    if (b > 0) {
+                        loc = substr(k, b + 1, length(k) - b - 1)
+                        k = substr(k, 1, b - 1)
+                    }
+                }
+                if (k == "Name") {
+                    s = locale_score(loc)
+                    if (s > name_score) {
+                        name_score = s
+                        name = substr($0, eq + 1)
+                    }
+                }
+            }
+        }
         in_de && /^Icon=/      { if (icon == "") icon = substr($0, 6) }
         in_de && /^Exec=/      { if (exec == "") exec = substr($0, 6) }
         in_de && /^Type=/      { type = substr($0, 6) }

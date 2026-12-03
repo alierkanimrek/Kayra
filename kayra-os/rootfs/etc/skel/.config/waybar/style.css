@@ -13,7 +13,7 @@
 }
 
 
-/* Bar zemini */
+/* Bar background */
 window#waybar {
     background-color: @color-bg;
     color: @color-fg;
@@ -33,8 +33,8 @@ tooltip label {
     color: @color-fg;
 }
 
-/* ---------------- Ortak Modül Tabanı ---------------- */
-/* Tüm ikon/modüllerin ortak özelliği: transparan arkaplan + ön plan rengi */
+/* ---------------- Common module base ---------------- */
+/* Shared by all icons/modules: transparent background + foreground color */
 #workspaces,
 #mode,
 #scratchpad,
@@ -73,22 +73,23 @@ tooltip label {
 }
 
 /* ------------------------------------------------------------------
- * Ortak Hover — her modül/ikon fare üzerine gelince @color-fg-hover
+ * Common hover — every module/icon turns @color-fg-hover on mouse over
  * ------------------------------------------------------------------
- * Waybar (0.16 / GTK3) her modülü bir GtkEventBox içine koyar ve fare
- * girişinde PRELIGHT durumunu event_box_.get_child() widget'ına uygular
- * (src/AModule.cpp : handleMouseEnter). GTK3'te PRELIGHT çocuklara YAYILMAZ.
+ * Waybar (0.16 / GTK3) wraps every module in a GtkEventBox and applies
+ * the PRELIGHT state to the event_box_.get_child() widget on mouse enter
+ * (src/AModule.cpp : handleMouseEnter). In GTK3, PRELIGHT does NOT
+ * propagate to children.
  *
- *   - ALabel tabanlı modüller (clock, battery, wireplumber, mode, window,
- *     scratchpad ...): isim doğrudan prelight alan label üzerindedir, bu
- *     yüzden "#id:hover" çalışır.
- *   - custom/… (yıldız) modülleri: isim label'a taşınır ama prelight üstteki GtkBox'a
- *     uygulanır; bu yüzden "#custom-id:hover" label'ı eşleştirmez. Hover'ı
- *     üstteki kutuya bağlayıp etiketi onun çocuğu olarak seçiyoruz:
- *     "box:hover > #custom-id".
+ *   - ALabel-based modules (clock, battery, wireplumber, mode, window,
+ *     scratchpad ...): the name is directly on the label that receives
+ *     prelight, so "#id:hover" works.
+ *   - custom/… (star) modules: the name is moved to the label but prelight
+ *     is applied to the GtkBox above it; therefore "#custom-id:hover" does
+ *     not match the label. We bind hover to the box above and select the
+ *     label as its child: "box:hover > #custom-id".
  */
 
-/* ALabel tabanlı (native) modüller */
+/* ALabel-based (native) modules */
 #workspaces:hover,
 #workspaces button:hover,
 #mode:hover,
@@ -103,7 +104,7 @@ tooltip label {
     color: @color-fg-hover;
 }
 
-/* custom/… (yıldız) modülleri */
+/* custom/… (star) modules */
 #custom-power-button:hover,
 box:hover > #custom-power-button,
 #custom-notification:hover,
@@ -143,7 +144,7 @@ box:hover > #custom-cups-monitor {
     color: @color-fg-hover;
 }
 
-/* ---------------- Power Drawer Grubu ---------------- */
+/* ---------------- Power Drawer group ---------------- */
 #group-power-drawer {
 
 }
@@ -172,12 +173,12 @@ box:hover > #custom-cups-monitor {
     border-radius: 15px 15px 0px 0px;
 }
 
-/* Pasif workspace hover */
+/* Inactive workspace hover */
 #workspaces button:hover {
     color: @color-fg-hover;
 }
 
-/* Aktif workspace: ayırt edilmesi için renkler ters çevrilir (ekstra renk eklemez) */
+/* Active workspace: colors are inverted to distinguish it (adds no extra color) */
 #workspaces button.focused,
 #workspaces button.focused:hover {
     color: @color-bg;
@@ -194,14 +195,14 @@ box:hover > #custom-cups-monitor {
 #tray {
 }
 
-/* SwayNC Bildirim Modülü */
+/* SwayNC notification module */
 #custom-notification {
 }
 
-/* ---------------- Durum Renkleri ----------------
- * normal  : @color-fg, hover'da @color-fg-hover
- * accent  : kapalı / devre dışı / aktif (sorun değil)
- * problem : hata, sorun veya dikkat gerektiren durum (sabit kırmızı)
+/* ---------------- Status colors ----------------
+ * normal  : @color-fg, @color-fg-hover on hover
+ * accent  : off / disabled / active (not a problem)
+ * problem : error, problem or a state that needs attention (fixed red)
  */
 
 /* Accent: off / disabled / active */
@@ -230,7 +231,7 @@ box:hover > #custom-cups-monitor {
     color: @color-error;
 }
 
-/* plane_mode_icon kapalıyken modül boş kalır ve yer kaplamaz */
+/* When plane_mode_icon is off the module stays empty and takes no space */
 #custom-airplane.hidden,
 #custom-connection-warning.hidden,
 #custom-wifi.hidden,
@@ -272,10 +273,11 @@ box:hover > #custom-cups-monitor {
     font-weight: 500;
 }
 
-/* ---------------- Uygulama Sabitleme Grubu ---------------- */
-/* image#app-pin-N modülleri: boş slot (empty) sıfır genişlikte kaybolur.
-   Gövde boşluğu (4px) grup içine uygulanmadığından, üst düzey modüllerle
-   aynı etkiyi (3+4+3=10px) yakalamak için kenar boşluğu 5px kullanılır. */
+/* ---------------- App pinning group ---------------- */
+/* image#app-pin-N modules: an empty slot (empty) collapses to zero width.
+   Since the body padding (4px) is not applied inside the group, a 5px
+   margin is used to match the same effect as top-level modules
+   (3+4+3=10px). */
 #image {
 	padding: 0;
 	margin: 0 5px;

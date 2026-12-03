@@ -22,6 +22,7 @@
         "custom/removable-monitor",
         "custom/clipboard",        
         "tray",
+        "idle_inhibitor",
         "wireplumber",
         "wireplumber#mic",
         "custom/network",
@@ -30,7 +31,6 @@
         "custom/wifi",
         "custom/bluetooth",
         "battery",
-        "idle_inhibitor",
         "clock",
         "custom/spacer",
         "group/power-drawer"
