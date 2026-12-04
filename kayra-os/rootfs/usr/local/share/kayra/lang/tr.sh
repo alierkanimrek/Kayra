@@ -209,6 +209,7 @@ declare -A i18n_SETTINGS_MENU=(
   [LABEL_auto_update]="Güncellemeleri Takip Et"
   [LABEL_auto_download]="Güncellemeleri Arka Planda İndir"
   [LABEL_plane_mode_icon]="Uçak Modu Simgesi"
+  [LABEL_hide_setup_items]="İlk Kurulum Ayarlarını Gizle"
   [NOTIFY_TITLE]="Sistem Ayarları"
   [MSG_TOGGLED]="{LABEL}: {STATE}"
   [STATE_ON]="etkin"

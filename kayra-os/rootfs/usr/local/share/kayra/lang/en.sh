@@ -209,6 +209,7 @@ declare -A i18n_SETTINGS_MENU=(
   [LABEL_auto_update]="Track Updates"
   [LABEL_auto_download]="Download Updates in Background"
   [LABEL_plane_mode_icon]="Airplane Mode Icon"
+  [LABEL_hide_setup_items]="Hide Initial Setup Items"
   [NOTIFY_TITLE]="System Settings"
   [MSG_TOGGLED]="{LABEL}: {STATE}"
   [STATE_ON]="enabled"

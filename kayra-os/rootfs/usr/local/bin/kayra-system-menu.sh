@@ -7,6 +7,10 @@
 # power mode, lock/suspend, settings, startup commands, services and the
 # software update check.
 #
+# The initial setup entries (APPEARANCE_THEME, LANGUAGE, KEYBOARD, TOUCH_MOUSE,
+# DISPLAY, DATETIME) can be hidden with the hide_setup_items setting; the
+# Settings entry always stays visible so the setting can be turned off again.
+#
 # The menu labels come from the system_menu array in the language file
 # (lang/en.sh, lang/tr.sh). The icons and the commands are hard coded here and
 # are matched to the labels by their key (APPEARANCE_THEME, LANGUAGE, ...).
@@ -49,10 +53,28 @@ declare -A ADMIN_ONLY=(
     [UPDATES]=1
 )
 
+# Initial setup entries, hidden when hide_setup_items is true. They are set once
+# during installation and rarely changed afterwards.
+declare -A SETUP_ONLY=(
+    [APPEARANCE_THEME]=1
+    [LANGUAGE]=1
+    [KEYBOARD]=1
+    [TOUCH_MOUSE]=1
+    [DISPLAY]=1
+    [DATETIME]=1
+)
+
 # Resolve the admin state once; is_kayra_admin returns non-zero for others.
 IS_ADMIN=0
 if is_kayra_admin; then
     IS_ADMIN=1
+fi
+
+# Hide the initial setup entries when the user enabled the setting. A missing
+# key (older settings.conf) means false, so the full menu stays visible.
+HIDE_SETUP=0
+if [ "$(conf_get hide_setup_items | head -n1)" = "true" ]; then
+    HIDE_SETUP=1
 fi
 
 # Material Design Nerd Font icons per menu key
@@ -84,6 +106,10 @@ fi
 declare -a LINES=()
 for key in "${ORDER[@]}"; do
     if [ "${ADMIN_ONLY[$key]:-0}" -eq 1 ] && [ "$IS_ADMIN" -eq 0 ]; then
+        continue
+    fi
+
+    if [ "$HIDE_SETUP" -eq 1 ] && [ "${SETUP_ONLY[$key]:-0}" -eq 1 ]; then
         continue
     fi
 

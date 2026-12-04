@@ -7,15 +7,16 @@
 # false = radio_button_unchecked, same glyphs as removable-menu.sh).
 # Selecting an entry toggles the value (true <-> false) and saves it.
 #
-# Currently: automatic theme switching and the airplane mode icon for every
-# user; automatic package update checks and opt-in background downloads for
-# kayra-admin members.
+# Currently: automatic theme switching, the airplane mode icon and hiding the
+# initial setup entries from the system menu for every user; automatic package
+# update checks and opt-in background downloads for kayra-admin members.
 #
 # Add a user setting to USER_SETTING_KEYS or an admin-only setting to
 # ADMIN_SETTING_KEYS, and its translated label as [LABEL_<key>] in
 # i18n_SETTINGS_MENU (lang/en.sh, lang/tr.sh).
 #
-# Used commands: fuzzel, pkill, grep, sed, printf, notify-send (via notify.sh)
+# Used commands: fuzzel, pkill, grep, sed, awk, printf,
+#                notify-send (via notify.sh)
 #
 
 set -euo pipefail
@@ -44,6 +45,7 @@ source /usr/local/lib/kayra/notify.sh
 USER_SETTING_KEYS=(
     auto_theme
     plane_mode_icon
+    hide_setup_items
 )
 
 # Admin-only: these settings drive kayra-package-services, whose socket is
@@ -143,8 +145,11 @@ fi
 # Close any open fuzzel menu before showing a new one
 pkill -x fuzzel 2>/dev/null || true
 
+# Window width of the longest menu entry (icon counted as 3 characters)
+MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+
 # --- Show the menu ------------------------------------------------
-SELECTED=$(printf '%s\n' "${MENU_LINES[@]}" | fuzzel --dmenu --log-no-syslog --hide-prompt "$@") || true
+SELECTED=$(printf '%s\n' "${MENU_LINES[@]}" | fuzzel --dmenu --log-no-syslog --width="$MAX_WIDTH" --hide-prompt "$@") || true
 
 [ -z "$SELECTED" ] && exit 0
 
@@ -164,22 +169,26 @@ NEW_VALUE=$(setting_toggle "$TARGET_KEY")
 
 log INFO "Setting $TARGET_KEY toggled to $NEW_VALUE"
 
-TARGET_LABEL="${MSG[LABEL_${TARGET_KEY}]:-${SETTING_LABELS[$TARGET_KEY]:-$TARGET_KEY}}"
+# hide_setup_items only changes the next system menu; the menu itself shows
+# the result, so no notification is needed for this setting.
+if [ "$TARGET_KEY" != "hide_setup_items" ]; then
+    TARGET_LABEL="${MSG[LABEL_${TARGET_KEY}]:-${SETTING_LABELS[$TARGET_KEY]:-$TARGET_KEY}}"
 
-STATE_LABEL="${MSG[STATE_ON]}"
-[ "$NEW_VALUE" = "false" ] && STATE_LABEL="${MSG[STATE_OFF]}"
+    STATE_LABEL="${MSG[STATE_ON]}"
+    [ "$NEW_VALUE" = "false" ] && STATE_LABEL="${MSG[STATE_OFF]}"
 
-# The notification is sent in the background, the menu script does not wait
-# for the user. The undo button switches the setting back.
-(
-    ACTION=$(notify_action "${MSG[NOTIFY_TITLE]}" \
-        "$(i18n_template "${MSG[MSG_TOGGLED]}" LABEL="$TARGET_LABEL" STATE="$STATE_LABEL")" \
-        "undo=${MSG[ACTION_UNDO]}")
+    # The notification is sent in the background, the menu script does not wait
+    # for the user. The undo button switches the setting back.
+    (
+        ACTION=$(notify_action "${MSG[NOTIFY_TITLE]}" \
+            "$(i18n_template "${MSG[MSG_TOGGLED]}" LABEL="$TARGET_LABEL" STATE="$STATE_LABEL")" \
+            "undo=${MSG[ACTION_UNDO]}")
 
-    if [ "$ACTION" = "undo" ]; then
-        setting_toggle "$TARGET_KEY" >/dev/null
-        log INFO "Setting $TARGET_KEY toggled back by the user"
-    fi
-) &
+        if [ "$ACTION" = "undo" ]; then
+            setting_toggle "$TARGET_KEY" >/dev/null
+            log INFO "Setting $TARGET_KEY toggled back by the user"
+        fi
+    ) &
+fi
 
 exit 0
