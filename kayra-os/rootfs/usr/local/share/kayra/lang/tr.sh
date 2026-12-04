@@ -5,6 +5,7 @@ declare -A user_menu=(
   [ADD_TO_GROUP]="Gruba ekle"
   [REMOVE_FROM_GROUP]="Gruptan çıkar"
   [CHANGE_PASSWORD]="Şifreyi değiştir"
+  [ENV_VARS]="Ortam Değişkenleri"
   [HOME_USAGE]="Ev Dizini Kullanımı"
 )
 
@@ -84,6 +85,29 @@ declare -A i18n_GROUP_MANAGEMENT=(
 declare -A i18n_USER_MENU=(
   [NOTIFY_TITLE]="Kullanıcı Menüsü"
   [MSG_SCRIPT_MISSING]="Menü komutu bulunamadı: {SCRIPT}"
+)
+
+declare -A i18n_ENV_SETTINGS=(
+  [NOTIFY_TITLE]="Ortam Değişkenleri"
+  [MENU_PROMPT]="Ortam değişkenlerinde ara"
+  [ACTION_ADD]="Değişken ekle..."
+  [ACTION_EDIT]="Düzenle"
+  [ACTION_DELETE]="Sil"
+  [ACTION_BACK]="Geri"
+  [ACTION_CANCEL]="Vazgeç"
+  [ACTION_CONFIRM]="Devam et"
+  [PROMPT_NAME]="Değişken adı> "
+  [PROMPT_VALUE]="{NAME} için değer> "
+  [MSG_INVALID_NAME]="Geçersiz değişken adı: {NAME}. Harf, rakam ve alt çizgi kullanın; ilk karakter rakam olmamalı."
+  [MSG_RESERVED_NAME]="'{NAME}' oturum tarafından yönetiliyor ve burada değiştirilemez."
+  [MSG_DUPLICATE]="'{NAME}' zaten tanımlı."
+  [MSG_INVALID_VALUE]="Değer tek satır olmalı ve en fazla {LIMIT} karakter olmalı."
+  [MSG_CONFIRM_PATH]="PATH değiştirilirse oturumdaki komutlar bozulabilir. Devam edilsin mi?"
+  [MSG_SAVED]="'{NAME}' ortam değişkeni kaydedildi."
+  [MSG_MANUAL_OVERRIDE]="Kayra bloğu dışındaki mevcut '{NAME}' tanımının üzerine yazılacak."
+  [MSG_DELETED]="'{NAME}' ortam değişkeni silindi."
+  [MSG_WRITE_FAILED]="Ortam değişkenleri kaydedilemedi."
+  [MSG_RELOGIN_REQUIRED]="Değişikliğin tüm uygulamalarda geçerli olması için oturumu kapatıp yeniden açın."
 )
 
 declare -A i18n_CONNECTION_CHECK=(

@@ -5,6 +5,7 @@ declare -A user_menu=(
   [ADD_TO_GROUP]="Add to Group"
   [REMOVE_FROM_GROUP]="Remove from Group"
   [CHANGE_PASSWORD]="Change Password"
+  [ENV_VARS]="Environment Variables"
   [HOME_USAGE]="Home Directory Usage"
 )
 
@@ -84,6 +85,29 @@ declare -A i18n_GROUP_MANAGEMENT=(
 declare -A i18n_USER_MENU=(
   [NOTIFY_TITLE]="User Menu"
   [MSG_SCRIPT_MISSING]="Menu command not found: {SCRIPT}"
+)
+
+declare -A i18n_ENV_SETTINGS=(
+  [NOTIFY_TITLE]="Environment Variables"
+  [MENU_PROMPT]="Search environment variables"
+  [ACTION_ADD]="Add Variable..."
+  [ACTION_EDIT]="Edit"
+  [ACTION_DELETE]="Delete"
+  [ACTION_BACK]="Back"
+  [ACTION_CANCEL]="Cancel"
+  [ACTION_CONFIRM]="Continue"
+  [PROMPT_NAME]="Variable name> "
+  [PROMPT_VALUE]="Value for {NAME}> "
+  [MSG_INVALID_NAME]="Invalid variable name: {NAME}. Use letters, digits and underscores; the first character must not be a digit."
+  [MSG_RESERVED_NAME]="'{NAME}' is managed by the session and cannot be changed here."
+  [MSG_DUPLICATE]="'{NAME}' is already defined."
+  [MSG_INVALID_VALUE]="The value must be a single line and at most {LIMIT} characters."
+  [MSG_CONFIRM_PATH]="Changing PATH can break commands in the session. Continue?"
+  [MSG_SAVED]="Environment variable '{NAME}' saved."
+  [MSG_MANUAL_OVERRIDE]="The existing definition of '{NAME}' outside the Kayra block will be overridden."
+  [MSG_DELETED]="Environment variable '{NAME}' deleted."
+  [MSG_WRITE_FAILED]="Could not save the environment variables."
+  [MSG_RELOGIN_REQUIRED]="Log out and sign in again for the change to take effect in all applications."
 )
 
 declare -A i18n_CONNECTION_CHECK=(

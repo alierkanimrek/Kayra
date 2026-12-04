@@ -1,0 +1,564 @@
+#!/usr/bin/env bash
+#
+# kayra-env-settings.sh - Manage the per-user environment variables.
+#
+# The variables are stored as JSON in ~/.config/kayra/env.json. A shell file,
+# ~/.config/kayra/env.sh, is generated from it and sourced by ~/.profile, so
+# the values are available to the graphical session and to login shells.
+# Only the marked block below is added to ~/.profile; the rest of the file is
+# left untouched:
+#
+#   # >>> kayra-env >>>
+#   if [ -r "$HOME/.config/kayra/env.sh" ]; then . "$HOME/.config/kayra/env.sh"; fi
+#   # <<< kayra-env <<<
+#
+# Changes take effect at the next login. Values are never written to the log.
+#
+# Usage: kayra-env-settings.sh [fuzzel parameters...]
+#
+# Used commands: fuzzel, pkill, jq, awk, mktemp, chmod, stat, sh, swaymsg,
+#                dbus-update-activation-environment
+# Used libraries: i18n.sh, klog.sh, notify.sh
+#
+set -uo pipefail
+export LC_ALL=C.UTF-8
+
+source /usr/local/lib/kayra/i18n.sh
+declare -n MSG=i18n_ENV_SETTINGS
+
+source /usr/local/lib/kayra/klog.sh
+source /usr/local/lib/kayra/notify.sh
+
+CONFIG_DIR="$HOME/.config/kayra"
+ENV_FILE="$CONFIG_DIR/env.json"
+ENV_SHELL="$CONFIG_DIR/env.sh"
+PROFILE="$HOME/.profile"
+BLOCK_BEGIN="# >>> kayra-env >>>"
+BLOCK_END="# <<< kayra-env <<<"
+SOURCE_LINE='if [ -r "$HOME/.config/kayra/env.sh" ]; then . "$HOME/.config/kayra/env.sh"; fi'
+MAX_NAME_LENGTH=128
+MAX_VALUE_LENGTH=4096
+
+readonly CONFIG_DIR ENV_FILE ENV_SHELL PROFILE BLOCK_BEGIN BLOCK_END \
+    SOURCE_LINE MAX_NAME_LENGTH MAX_VALUE_LENGTH
+
+ICON_VAR=$(printf '%b' '\U0000E86D')
+ICON_ADD=$(printf '%b' '\U0000E145')
+ICON_EDIT=$(printf '%b' '\U0000E3C9')
+ICON_DELETE=$(printf '%b' '\U0000E872')
+ICON_BACK=$(printf '%b' '\U0000E5C4')
+ICON_CONFIRM=$(printf '%b' '\U0000E5CA')
+
+FUZZEL_ARGS=("$@")
+MENU_RESULT=""
+ASK_RESULT=""
+ASK_CANCELLED=0
+
+width_of() {
+    printf '%s\n' "$@" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }'
+}
+
+show_short_menu() {
+    local -a lines=("$@")
+    local width out rc
+
+    [[ ${#lines[@]} -gt 0 ]] || return 1
+    width=$(width_of "${lines[@]}")
+
+    pkill -x fuzzel 2>/dev/null || true
+    out=$(printf '%s\n' "${lines[@]}" |
+        fuzzel --dmenu --anchor=top-right --log-no-syslog \
+            --minimal-lines --lines="${#lines[@]}" --width="$width" \
+             "${FUZZEL_ARGS[@]}" 2>/dev/null)
+    rc=$?
+
+    if (( rc != 0 )) || [[ -z $out ]]; then
+        MENU_RESULT=""
+        return 1
+    fi
+
+    MENU_RESULT=$out
+    return 0
+}
+
+show_search_menu() {
+    local prompt=$1
+    shift
+    local -a lines=("$@")
+    local width out rc
+
+    [[ ${#lines[@]} -gt 0 ]] || return 1
+    width=$(width_of "${lines[@]}" "$prompt")
+
+    pkill -x fuzzel 2>/dev/null || true
+    out=$(printf '%s\n' "${lines[@]}" |
+        fuzzel --dmenu --anchor=top-right --log-no-syslog \
+            --width="$width" --prompt="$prompt" "${FUZZEL_ARGS[@]}" 2>/dev/null)
+    rc=$?
+
+    if (( rc != 0 )) || [[ -z $out ]]; then
+        MENU_RESULT=""
+        return 1
+    fi
+
+    MENU_RESULT=$out
+    return 0
+}
+
+# ask_text <prompt> [initial-value] [fill-width]
+# Sets ASK_RESULT and ASK_CANCELLED. An empty answer is not a cancellation.
+# The initial value is passed with --search and as the single dmenu entry, so
+# it is editable input and not a non-editable placeholder. Long values are
+# capped to the width of the focused output; the font size is never changed.
+# fill-width=1 makes the input use the whole available width.
+ask_text() {
+    local prompt=$1
+    local initial=${2:-}
+    local fill_width=${3:-0}
+    local -a args=(--dmenu --anchor=top-right --prompt="$prompt"
+        --log-no-syslog --lines=0)
+    local out rc width screen_px max_cols char_px
+
+    width=$(printf '%s\n' "$prompt" "$initial" |
+        awk '{ n = length($0) + 6; if (n > m) m = n } END { if (m < 40) m = 40; print m }')
+
+    # A nominal monospace character width is enough for the window cap. The
+    # configured font is not read and no font override is passed to Fuzzel.
+    char_px=10
+    screen_px=1280
+    if command -v swaymsg >/dev/null 2>&1; then
+        local geometry
+        geometry=$(swaymsg -t get_outputs -r 2>/dev/null |
+            jq -r '([.[] | select(.focused)][0] // .[0]) | .rect.width' 2>/dev/null)
+        [[ $geometry =~ ^[0-9]+$ ]] && screen_px=$geometry
+    fi
+
+    # Keep a margin for the Fuzzel padding. Use only 80% of the calculated
+    # columns, because the real glyph width may be larger than the nominal
+    # character width.
+    max_cols=$(awk -v w="$screen_px" -v c="$char_px" \
+        'BEGIN { n = int(((w - 80) / c) * 0.8); if (n < 20) n = 20; print n }')
+
+    if (( fill_width )) || (( width > max_cols )); then
+        width=$max_cols
+    fi
+
+    args+=(--width="$width")
+    [[ -n $initial ]] && args+=(--search="$initial")
+
+    pkill -x fuzzel 2>/dev/null || true
+    out=$(printf '%s\n' "$initial" | fuzzel "${args[@]}" "${FUZZEL_ARGS[@]}" 2>/dev/null)
+    rc=$?
+
+    ASK_RESULT=$out
+    if (( rc != 0 )); then
+        ASK_CANCELLED=1
+    else
+        ASK_CANCELLED=0
+    fi
+}
+
+trim() {
+    local value=$1
+    value="${value#"${value%%[![:space:]]*}"}"
+    value="${value%"${value##*[![:space:]]}"}"
+    printf '%s' "$value"
+}
+
+ensure_config_dir() {
+    [[ -d $CONFIG_DIR ]] || mkdir -p -- "$CONFIG_DIR" || return 1
+}
+
+# state_valid <file>
+# Rejects malformed JSON, invalid names and values that the shell file cannot
+# represent on a single line.
+state_valid() {
+    local file=$1
+
+    jq -e '
+        .version == 1 and
+        (.vars | type == "object") and
+        ([.vars | to_entries[] |
+            ((.key | type) == "string") and
+            (.key | test("^[A-Za-z_][A-Za-z0-9_]*$")) and
+            ((.key | length) <= 128) and
+            ((.value | type) == "string") and
+            ((.value | test("[\\n\\r]")) | not) and
+            ((.value | contains("\u0000")) | not) and
+            ((.value | length) <= 4096)
+        ] | all)
+    ' "$file" >/dev/null 2>&1
+}
+
+# valid_name <name>
+# Returns 0 when the name is usable, 2 for an invalid name and 3 for a name
+# that is owned by the session.
+valid_name() {
+    local name=$1
+
+    (( ${#name} <= MAX_NAME_LENGTH )) || return 2
+    [[ $name =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || return 2
+
+    case "$name" in
+        LANG|LANGUAGE|LC_ALL|HOME|USER|LOGNAME|SHELL)
+            return 3
+            ;;
+        DBUS_SESSION_BUS_ADDRESS|WAYLAND_DISPLAY|DISPLAY|SWAYSOCK|I3SOCK|XDG_*)
+            return 3
+            ;;
+    esac
+
+    return 0
+}
+
+valid_value() {
+    local value=$1
+
+    (( ${#value} <= MAX_VALUE_LENGTH )) || return 1
+    case "$value" in
+        *$'\n'*|*$'\r'*) return 1 ;;
+    esac
+    return 0
+}
+
+var_exists() {
+    local name=$1
+
+    [[ -f $ENV_FILE ]] && jq -e --arg n "$name" '.vars | has($n)' \
+        "$ENV_FILE" >/dev/null 2>&1
+}
+
+# profile_has_manual_definition <name>
+# Returns 0 when ~/.profile defines the variable outside the Kayra block.
+profile_has_manual_definition() {
+    local name=$1
+
+    [[ -f $PROFILE ]] || return 1
+    awk -v begin="$BLOCK_BEGIN" -v end="$BLOCK_END" -v name="$name" '
+        $0 == begin { skip = 1; next }
+        $0 == end { skip = 0; next }
+        !skip {
+            line = $0
+            sub(/^[[:space:]]*(export[[:space:]]+)?/, "", line)
+            if (index(line, name "=") == 1) {
+                found = 1
+                exit
+            }
+        }
+        END { exit (found ? 0 : 1) }
+    ' "$PROFILE"
+}
+
+# apply_dbus <name> <value>
+# Makes the value visible to newly activated D-Bus services. Existing
+# processes keep their old environment until the next login.
+apply_dbus() {
+    local name=$1 value=$2
+
+    command -v dbus-update-activation-environment >/dev/null 2>&1 || return 0
+    dbus-update-activation-environment --systemd "$name=$value" \
+        >/dev/null 2>&1 || true
+}
+
+# commit_state <state-file>
+# Generates env.sh and updates the marked block in ~/.profile, then installs
+# the new JSON state. Every generated file is validated before it replaces the
+# live file.
+commit_state() {
+    local state=$1
+    local env_tmp="" profile_tmp="" mode=""
+
+    state_valid "$state" || return 1
+    ensure_config_dir || return 1
+
+    env_tmp=$(mktemp "$CONFIG_DIR/.env.sh.XXXXXX") || return 1
+    if ! {
+        printf '%s\n' '# Generated by kayra-env-settings.sh; do not edit.'
+        jq -r '.vars | to_entries | sort_by(.key)[] |
+            "export \(.key)=\(.value | @sh)"' "$state"
+    } >"$env_tmp"; then
+        rm -f -- "$env_tmp"
+        return 1
+    fi
+    chmod 0600 -- "$env_tmp" 2>/dev/null || {
+        rm -f -- "$env_tmp"
+        return 1
+    }
+    if ! sh -n "$env_tmp" 2>/dev/null; then
+        rm -f -- "$env_tmp"
+        return 1
+    fi
+
+    profile_tmp=$(mktemp "$HOME/.profile.XXXXXX") || {
+        rm -f -- "$env_tmp"
+        return 1
+    }
+
+    if [[ -f $PROFILE ]]; then
+        if ! awk -v begin="$BLOCK_BEGIN" -v end="$BLOCK_END" \
+            -v line="$SOURCE_LINE" '
+                $0 == begin { skip = 1; next }
+                $0 == end { skip = 0; next }
+                !skip { print }
+                END {
+                    print begin
+                    print line
+                    print end
+                }
+            ' "$PROFILE" >"$profile_tmp"; then
+            rm -f -- "$env_tmp" "$profile_tmp"
+            return 1
+        fi
+        mode=$(stat -c '%a' "$PROFILE" 2>/dev/null) || mode=""
+        [[ -n $mode ]] && chmod "$mode" -- "$profile_tmp" 2>/dev/null || true
+    else
+        if ! printf '%s\n' "$BLOCK_BEGIN" "$SOURCE_LINE" "$BLOCK_END" \
+            >"$profile_tmp"; then
+            rm -f -- "$env_tmp" "$profile_tmp"
+            return 1
+        fi
+        chmod 0644 -- "$profile_tmp" 2>/dev/null || true
+    fi
+
+    if ! sh -n "$profile_tmp" 2>/dev/null; then
+        rm -f -- "$env_tmp" "$profile_tmp"
+        return 1
+    fi
+
+    mv -f -- "$state" "$ENV_FILE" || return 1
+    mv -f -- "$env_tmp" "$ENV_SHELL" || {
+        rm -f -- "$env_tmp" "$profile_tmp"
+        return 1
+    }
+    mv -f -- "$profile_tmp" "$PROFILE" || {
+        rm -f -- "$profile_tmp"
+        return 1
+    }
+    return 0
+}
+
+save_var() {
+    local name=$1 value=$2 state
+
+    if ! valid_name "$name" || ! valid_value "$value"; then
+        notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_WRITE_FAILED]}"
+        return 1
+    fi
+
+    ensure_config_dir || {
+        notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_WRITE_FAILED]}"
+        return 1
+    }
+
+    state=$(mktemp "$CONFIG_DIR/.env.json.XXXXXX") || {
+        notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_WRITE_FAILED]}"
+        return 1
+    }
+
+    if [[ -f $ENV_FILE ]]; then
+        if ! jq --arg n "$name" --arg v "$value" '.vars[$n] = $v' \
+            "$ENV_FILE" >"$state"; then
+            rm -f -- "$state"
+            notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_WRITE_FAILED]}"
+            return 1
+        fi
+    else
+        if ! jq -n --arg n "$name" --arg v "$value" \
+            '{version:1, vars:{}} | .vars[$n] = $v' >"$state"; then
+            rm -f -- "$state"
+            notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_WRITE_FAILED]}"
+            return 1
+        fi
+    fi
+    chmod 0600 -- "$state" 2>/dev/null || true
+
+    if ! commit_state "$state"; then
+        rm -f -- "$state"
+        notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_WRITE_FAILED]}"
+        return 1
+    fi
+
+    apply_dbus "$name" "$value"
+    log INFO "Saved environment variable: $name"
+
+    local body
+    body=$(i18n_template "${MSG[MSG_SAVED]}" NAME="$name")
+    if profile_has_manual_definition "$name"; then
+        body+=$'\n'"$(i18n_template "${MSG[MSG_MANUAL_OVERRIDE]}" NAME="$name")"
+    fi
+    body+=$'\n'"${MSG[MSG_RELOGIN_REQUIRED]}"
+
+    notify_ok "${MSG[NOTIFY_TITLE]}" "$body"
+    return 0
+}
+
+delete_var() {
+    local name=$1 state
+
+    ensure_config_dir || {
+        notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_WRITE_FAILED]}"
+        return 1
+    }
+
+    state=$(mktemp "$CONFIG_DIR/.env.json.XXXXXX") || {
+        notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_WRITE_FAILED]}"
+        return 1
+    }
+
+    if ! jq --arg n "$name" 'del(.vars[$n])' "$ENV_FILE" >"$state"; then
+        rm -f -- "$state"
+        notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_WRITE_FAILED]}"
+        return 1
+    fi
+    chmod 0600 -- "$state" 2>/dev/null || true
+
+    if ! commit_state "$state"; then
+        rm -f -- "$state"
+        notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_WRITE_FAILED]}"
+        return 1
+    fi
+
+    log INFO "Deleted environment variable: $name"
+    notify_ok "${MSG[NOTIFY_TITLE]}" \
+        "$(i18n_template "${MSG[MSG_DELETED]}" NAME="$name")"$'\n'"${MSG[MSG_RELOGIN_REQUIRED]}"
+    return 0
+}
+
+confirm_path_change() {
+    local -a lines=(
+        "$ICON_CONFIRM ${MSG[ACTION_CONFIRM]}"
+        "$ICON_BACK ${MSG[ACTION_CANCEL]}"
+    )
+
+    show_search_menu "${MSG[MSG_CONFIRM_PATH]}" "${lines[@]}" || return 1
+    [[ ${MENU_RESULT#* } == "${MSG[ACTION_CONFIRM]}" ]]
+}
+
+add_var() {
+    local name value current
+
+    ask_text "${MSG[PROMPT_NAME]}"
+    (( ASK_CANCELLED )) && return 0
+
+    name=$(trim "$ASK_RESULT")
+    [[ -n $name ]] || return 0
+
+    valid_name "$name"
+    case $? in
+        2)
+            notify_error "${MSG[NOTIFY_TITLE]}" \
+                "$(i18n_template "${MSG[MSG_INVALID_NAME]}" NAME="$name")"
+            return 0
+            ;;
+        3)
+            notify_error "${MSG[NOTIFY_TITLE]}" \
+                "$(i18n_template "${MSG[MSG_RESERVED_NAME]}" NAME="$name")"
+            return 0
+            ;;
+    esac
+
+    if var_exists "$name"; then
+        notify_error "${MSG[NOTIFY_TITLE]}" \
+            "$(i18n_template "${MSG[MSG_DUPLICATE]}" NAME="$name")"
+        return 0
+    fi
+
+    [[ $name == PATH ]] && { confirm_path_change || return 0; }
+
+    current=""
+    [[ -v $name ]] && current=${!name}
+
+    ask_text "$(i18n_template "${MSG[PROMPT_VALUE]}" NAME="$name")" "$current" 1
+    (( ASK_CANCELLED )) && return 0
+    value=$ASK_RESULT
+
+    if ! valid_value "$value"; then
+        notify_error "${MSG[NOTIFY_TITLE]}" \
+            "$(i18n_template "${MSG[MSG_INVALID_VALUE]}" LIMIT="$MAX_VALUE_LENGTH")"
+        return 0
+    fi
+
+    save_var "$name" "$value"
+}
+
+edit_var() {
+    local name=$1 value
+
+    value=$(jq -r --arg n "$name" '.vars[$n]' "$ENV_FILE" 2>/dev/null)
+
+    ask_text "$(i18n_template "${MSG[PROMPT_VALUE]}" NAME="$name")" "$value" 1
+    (( ASK_CANCELLED )) && return 0
+    value=$ASK_RESULT
+
+    if ! valid_value "$value"; then
+        notify_error "${MSG[NOTIFY_TITLE]}" \
+            "$(i18n_template "${MSG[MSG_INVALID_VALUE]}" LIMIT="$MAX_VALUE_LENGTH")"
+        return 0
+    fi
+
+    save_var "$name" "$value"
+}
+
+delete_action() {
+    local name=$1
+    local -a lines=(
+        "$ICON_DELETE ${MSG[ACTION_DELETE]}"
+        "$ICON_BACK ${MSG[ACTION_CANCEL]}"
+    )
+
+    show_short_menu "${lines[@]}" || return 0
+    [[ ${MENU_RESULT#* } == "${MSG[ACTION_DELETE]}" ]] || return 0
+
+    delete_var "$name"
+}
+
+var_action() {
+    local name=$1
+    local -a lines=(
+        "$ICON_EDIT ${MSG[ACTION_EDIT]}"
+        "$ICON_DELETE ${MSG[ACTION_DELETE]}"
+        "$ICON_BACK ${MSG[ACTION_BACK]}"
+    )
+
+    show_short_menu "${lines[@]}" || return 0
+
+    case "${MENU_RESULT#* }" in
+        "${MSG[ACTION_EDIT]}") edit_var "$name" ;;
+        "${MSG[ACTION_DELETE]}") delete_action "$name" ;;
+    esac
+}
+
+main_menu() {
+    local selected label entry name
+    local -a lines=("$ICON_ADD ${MSG[ACTION_ADD]}")
+
+    if [[ -f $ENV_FILE ]]; then
+        if ! state_valid "$ENV_FILE"; then
+            log ERROR "Invalid environment variable file: $ENV_FILE"
+            notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_WRITE_FAILED]}"
+            return 1
+        fi
+
+        while IFS= read -r name; do
+            [[ -n $name ]] || continue
+            entry=$(jq -r --arg n "$name" '.vars[$n]' "$ENV_FILE" 2>/dev/null)
+            lines+=("$ICON_VAR $name=$entry")
+        done < <(jq -r '.vars | keys[]' "$ENV_FILE" 2>/dev/null)
+    fi
+
+    show_search_menu "${MSG[MENU_PROMPT]}" "${lines[@]}" || return 0
+    selected=$MENU_RESULT
+    label=${selected#* }
+
+    case "$label" in
+        "${MSG[ACTION_ADD]}")
+            add_var
+            ;;
+        *)
+            name=${label%%=*}
+            var_exists "$name" && var_action "$name"
+            ;;
+    esac
+}
+
+main_menu

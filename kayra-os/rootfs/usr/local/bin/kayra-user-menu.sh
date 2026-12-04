@@ -25,6 +25,7 @@ source /usr/local/lib/kayra/notify.sh
 # appended after the user entries; there is no separator line.
 declare -a ORDER=(
     CHANGE_PASSWORD
+    ENV_VARS
     HOME_USAGE
 )
 if is_kayra_admin; then
@@ -36,6 +37,7 @@ declare -A ICONS=(
     [ADD_TO_GROUP]="E7F0"
     [REMOVE_FROM_GROUP]="E7AD"
     [CHANGE_PASSWORD]="E73C"
+    [ENV_VARS]="E86D"
     [HOME_USAGE]="E88A"
 )
 
@@ -69,6 +71,9 @@ case "$SELECTED_LABEL" in
         ;;
     "${user_menu[CHANGE_PASSWORD]}")
         TARGET_SCRIPT="/usr/local/bin/kayra-change-passwd.sh"
+        ;;
+    "${user_menu[ENV_VARS]}")
+        TARGET_SCRIPT="/usr/local/bin/kayra-env-settings.sh"
         ;;
     "${user_menu[HOME_USAGE]}")
         TARGET_SCRIPT="/usr/local/bin/kayra-home-usage.sh"
