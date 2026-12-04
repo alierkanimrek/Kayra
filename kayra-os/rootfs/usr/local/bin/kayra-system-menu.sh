@@ -3,9 +3,9 @@
 # kayra-system-menu.sh - Kayra OS system menu.
 #
 # Launches the different system tools from a fuzzel dmenu: appearance, language,
-# keyboard settings, display, date/time, devices, printers, power mode,
-# lock/suspend, settings, startup commands, services and the software update
-# check.
+# keyboard settings, touch and mouse, display, date/time, devices, printers,
+# power mode, lock/suspend, settings, startup commands, services and the
+# software update check.
 #
 # The menu labels come from the system_menu array in the language file
 # (lang/en.sh, lang/tr.sh). The icons and the commands are hard coded here and
@@ -28,6 +28,7 @@ declare -a ORDER=(
     APPEARANCE_THEME
     LANGUAGE
     KEYBOARD
+    TOUCH_MOUSE
     KEYBINDINGS
     DISPLAY
     DATETIME
@@ -59,6 +60,7 @@ declare -A ICONS=(
     [APPEARANCE_THEME]="E40A"
     [LANGUAGE]="E894"
     [KEYBOARD]="E312"
+    [TOUCH_MOUSE]="E8B8"
     [KEYBINDINGS]="E312"
     [DISPLAY]="E30C"
     [DATETIME]="E8B5"
@@ -114,6 +116,9 @@ case "${SELECTED#* }" in
     "${system_menu[KEYBOARD]}")
         # Keyboard submenu: layout plus repeat, XKB options and NumLock.
         "/usr/local/bin/kayra-keyboard-menu.sh" &
+        ;;
+    "${system_menu[TOUCH_MOUSE]}")
+        "/usr/local/bin/kayra-input-settings.sh" &
         ;;
     "${system_menu[KEYBINDINGS]}")
         "/usr/local/bin/kayra-keybinding-settings.sh" ui &

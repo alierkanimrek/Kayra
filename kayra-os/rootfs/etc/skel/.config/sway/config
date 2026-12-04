@@ -63,6 +63,13 @@ for_window [class=".*"] inhibit_idle fullscreen
 # Keyboard input settings
 include ~/.config/sway/input-keyboard.conf
 #
+# Touchpad, mouse and touchscreen settings. The per-device file comes last and
+# overrides the type blocks for a selected device.
+include ~/.config/sway/input-touchpad.conf
+include ~/.config/sway/input-pointer.conf
+include ~/.config/sway/input-touch.conf
+include ~/.config/sway/input-devices.conf
+#
 # You can also configure each device individually.
 # Read `man 5 sway-input` for more information about this section.
 

@@ -325,6 +325,7 @@ set_conf_file_value() {
 # replaces files, so the original owner and mode are restored afterwards.
 task_migrate() {
   local home profile conf owner mode old_lang lang locale sys_lang changed
+  local sway_conf inc line
   local registry=$SRC/usr/local/share/kayra/lang/languages.tsv
   local -A REG_LOCALE=()
 
@@ -358,6 +359,26 @@ task_migrate() {
         chmod "$mode" "$profile"
         printf 'kayra-deploy: removed legacy locale lines from %s\n' "$profile"
       fi
+    fi
+
+    sway_conf=$home/.config/sway/config
+    if [[ -f $sway_conf ]]; then
+      for inc in input-touchpad.conf input-pointer.conf input-touch.conf input-devices.conf; do
+        if [[ ! -e $home/.config/sway/$inc &&
+              -f $SRC/etc/skel/.config/sway/$inc ]]; then
+          install -m 0644 "$SRC/etc/skel/.config/sway/$inc" \
+            "$home/.config/sway/$inc" ||
+            die "cannot seed: $home/.config/sway/$inc"
+          chown --reference="$sway_conf" "$home/.config/sway/$inc" ||
+            die "cannot chown: $home/.config/sway/$inc"
+          printf 'kayra-deploy: seeded %s for %s\n' "$inc" "$home"
+        fi
+        line="include ~/.config/sway/$inc"
+        grep -qxF -- "$line" "$sway_conf" && continue
+        printf '\n%s\n' "$line" >>"$sway_conf" ||
+          die "cannot update: $sway_conf"
+        printf 'kayra-deploy: added %s include to %s\n' "$inc" "$sway_conf"
+      done
     fi
 
     [[ -f $conf ]] || continue
@@ -454,6 +475,10 @@ task_config() {
     rel=${f#"$src/"}
     case $rel in
       kayra/settings.conf|kayra/app-pins.list|kayra/autostart.list|kayra/.firstlogin|waybar/config) continue ;;
+      sway/input-touchpad.conf|sway/input-pointer.conf|sway/input-touch.conf|sway/input-devices.conf)
+        # Keep the user's input settings and only seed a missing fragment.
+        [[ -e $DEPLOY_HOME/.config/$rel ]] && continue
+        ;;
       gtk-4.0/gtk.css)
         # Keep a user or nwg-look managed file. Replace only the old broken
         # seed that imported files which do not exist in ~/.config/gtk-4.0.
