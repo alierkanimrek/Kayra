@@ -8,9 +8,9 @@
 # automatic suspend under the system-wide administrator policy.
 #
 # The swayidle timeout commands are plain user commands:
-#   lock           -> swaylock -f
+#   lock           -> kayra-lock.sh
 #   display off    -> swaymsg output * power off, resume powers on
-#   before-sleep   -> swaylock -f
+#   before-sleep   -> kayra-lock.sh
 #   idlehint 60    -> lets kayra-power-monitor see that the session is idle
 #
 # The daemon watches settings.conf and the system-wide battery thresholds and
@@ -26,10 +26,11 @@
 #
 # Dependencies:
 #   - swayidle, swaylock, sway, jq (base packages)
+#   - kayra-lock.sh wraps swaylock for the lock and sleep commands
 #
 # Used libraries: single-instance.sh, settings-conf.sh, i18n.sh, klog.sh,
 #                notify.sh
-# Used commands: swayidle, swaylock, swaymsg, date, id, sleep, mkdir,
+# Used commands: swayidle, kayra-lock.sh, swaymsg, date, id, sleep, mkdir,
 #                cat, awk, sed, printf
 #
 
@@ -151,7 +152,7 @@ build_swayidle_args() {
 
     SWAYIDLE_ARGS=(
         -w
-        timeout "$lock_seconds" 'swaylock -f'
+        timeout "$lock_seconds" '/usr/local/bin/kayra-lock.sh'
     )
     if (( display_seconds > 0 )); then
         SWAYIDLE_ARGS+=(
@@ -161,8 +162,8 @@ build_swayidle_args() {
     fi
     SWAYIDLE_ARGS+=(
         idlehint 60
-        before-sleep 'swaylock -f'
-        lock 'swaylock -f'
+        before-sleep '/usr/local/bin/kayra-lock.sh'
+        lock '/usr/local/bin/kayra-lock.sh'
         after-resume 'swaymsg "output * power on"'
     )
 }

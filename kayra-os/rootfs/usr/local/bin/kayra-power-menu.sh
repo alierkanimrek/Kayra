@@ -5,9 +5,9 @@
 # Opens a fuzzel menu with the options: Shutdown, Reboot, Suspend, Logout, Lock.
 #   Shutdown -> loginctl poweroff
 #   Reboot   -> loginctl reboot
-#   Suspend  -> swaylock -f && loginctl suspend
+#   Suspend  -> kayra-lock.sh && loginctl suspend
 #   Logout   -> loginctl terminate-user $USER
-#   Lock     -> swaylock -f
+#   Lock     -> kayra-lock.sh
 #
 # Shutdown, Reboot, Suspend and Logout commands are executed through a control layer.
 # The control layer runs the registered checks one by one; a check that does
@@ -16,7 +16,7 @@
 # (the shared lock from kayra-xbps-lock.sh is held).
 #
 # Used commands: flock, fuzzel, loginctl, notify-send, id, date, pkill, printf,
-#                swaylock
+#                kayra-lock.sh
 
 export LC_ALL=C.UTF-8
 
@@ -115,10 +115,10 @@ run_action() {
             ;;
         Suspend)
             control_layer "$action" || return 0
-            # swaylock -f returns only after the session is locked, so the
+            # kayra-lock.sh returns only after the session is locked, so the
             # system never suspends while the screen is still visible.
-            log INFO "Executing suspend: swaylock -f && loginctl suspend"
-            swaylock -f && loginctl suspend
+            log INFO "Executing suspend: kayra-lock.sh && loginctl suspend"
+            /usr/local/bin/kayra-lock.sh && loginctl suspend
             ;;
         Logout)
             control_layer "$action" || return 0
@@ -127,8 +127,8 @@ run_action() {
             ;;
         Lock)
             # Lock is not guarded by the control layer.
-            log INFO "Executing lock: swaylock -f"
-            swaylock -f
+            log INFO "Executing lock: kayra-lock.sh"
+            /usr/local/bin/kayra-lock.sh
             ;;
         *)
             log WARN "Unknown power action: $action"
