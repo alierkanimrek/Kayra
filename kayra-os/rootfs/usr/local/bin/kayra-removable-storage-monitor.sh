@@ -27,6 +27,7 @@ single_instance
 
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/i18n.sh
+source /usr/local/lib/kayra/keybindings.sh
 declare -n MSG=I18N_REMOVABLE_STORAGE_MONITOR
 
 # Material Symbols codepoints used by the module and its notifications.
@@ -56,10 +57,11 @@ emit() {
     jq -c --arg icon "$ICON_STORAGE" \
           --arg tip_empty "${MSG[TOOLTIP_EMPTY]}" \
           --arg tip_present "${MSG[TOOLTIP_PRESENT]}" \
-          --arg tip_hint "${MSG[TOOLTIP_RIGHT_CLICK_INFO]}" '
+          --arg tip_hint "${MSG[TOOLTIP_RIGHT_CLICK_INFO]}" \
+          --arg tip_shortcut "$(keybind_tooltip REMOVABLE_MENU)" '
         [.[]] | sort_by(.path) as $d
         | if ($d | length) == 0
-          then {text: "", tooltip: $tip_empty, class: "empty"}
+          then {text: "", tooltip: ($tip_empty + "\n" + $tip_shortcut), class: "empty"}
           else {
               text: $icon,
               class: "present",
@@ -67,7 +69,7 @@ emit() {
                   "\(.type)  \(.label // "-")  \(.fstype // "-")  \(.size)  \(
                       [.mountpoints[]? | select(.)] | join(",")
                       | if . == "" then "-" else . end)"
-                  ) | join("\n")) + "\n\n" + $tip_hint)
+                  ) | join("\n")) + "\n\n" + $tip_hint + "\n" + $tip_shortcut)
           } end' <<<"$1"
 }
 

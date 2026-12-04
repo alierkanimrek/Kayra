@@ -1,0 +1,265 @@
+{
+  "version": 1,
+  "actions": [
+    {
+      "id": "APP_MENU",
+      "type": "tool",
+      "name_ref": "i18n_APP_LAUNCHER:NOTIFY_TITLE",
+      "default": "Mod4+d",
+      "locked": false,
+      "admin": false,
+      "waybar": true,
+      "command": "exec /usr/local/bin/kayra-app-launcher.sh"
+    },
+    {
+      "id": "SYSTEM_MENU",
+      "type": "tool",
+      "name_ref": "i18n_SYSTEM_MENU:NOTIFY_TITLE",
+      "default": "Mod4+Shift+s",
+      "locked": false,
+      "admin": false,
+      "waybar": true,
+      "command": "exec /usr/local/bin/kayra-system-menu.sh"
+    },
+    {
+      "id": "USER_MENU",
+      "type": "tool",
+      "name_ref": "i18n_USER_MENU:NOTIFY_TITLE",
+      "default": "Mod4+Shift+u",
+      "locked": false,
+      "admin": false,
+      "waybar": true,
+      "command": "exec /usr/local/bin/kayra-user-menu.sh"
+    },
+    {
+      "id": "POWER_MENU",
+      "type": "tool",
+      "name_ref": "i18n_POWER_MENU:NOTIFY_TITLE",
+      "default": "Mod4+Shift+p",
+      "locked": false,
+      "admin": false,
+      "waybar": true,
+      "command": "exec /usr/local/bin/kayra-power-menu.sh"
+    },
+    {
+      "id": "CLIPBOARD_MENU",
+      "type": "tool",
+      "name_ref": "i18n_CLIPBOARD_MENU:NOTIFY_TITLE",
+      "default": "Mod4+Shift+v",
+      "locked": false,
+      "admin": false,
+      "waybar": true,
+      "command": "exec /usr/local/bin/kayra-clipboard-menu.sh"
+    },
+    {
+      "id": "CONTROL_CENTER",
+      "type": "tool",
+      "name_ref": "i18n_WAYBAR_CONFIG:NOTIFICATION_TOOLTIP",
+      "default": "Mod4+Shift+n",
+      "locked": false,
+      "admin": false,
+      "waybar": true,
+      "command": "exec swaync-client -t -sw"
+    },
+    {
+      "id": "POWER_MODE_MENU",
+      "type": "tool",
+      "name_ref": "i18n_POWER_MODE_MENU:NOTIFY_TITLE",
+      "default": "Mod4+Shift+b",
+      "locked": false,
+      "admin": true,
+      "waybar": true,
+      "command": "exec /usr/local/bin/kayra-power-mode-menu.sh"
+    },
+    {
+      "id": "KEYBINDING_SETTINGS",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:TITLE",
+      "default": "Mod4+Shift+F1",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/local/bin/kayra-keybinding-settings.sh ui"
+    },
+    {
+      "id": "TERMINAL",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:TERMINAL",
+      "default": "Mod4+Return",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec alacritty"
+    },
+    {
+      "id": "FILE_MANAGER",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:FILE_MANAGER",
+      "default": "Mod4+Shift+Return",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec xdg-open \"$HOME\""
+    },
+    {
+      "id": "BROWSER",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:BROWSER",
+      "default": "Mod4+Control+Return",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec sh -c 'b=$(xdg-settings get default-web-browser); [ -n \"$b\" ] && exec gtk-launch \"$b\"'"
+    },
+    {
+      "id": "PRESENTATION_MODE",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:PRESENTATION_MODE",
+      "default": "Mod4+Shift+i",
+      "locked": false,
+      "admin": false,
+      "waybar": true,
+      "command": "exec \"pkill -SIGRTMIN+8 -x waybar 2>/dev/null || true\""
+    },
+    {
+      "id": "SCREENSHOT",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:SCREENSHOT",
+      "default": "Print",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec grim"
+    },
+    {
+      "id": "CLIPBOARD_CLEAR",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:CLIPBOARD_CLEAR",
+      "default": "",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec cliphist wipe"
+    },
+    {
+      "id": "DISPLAY_SETTINGS",
+      "type": "tool",
+      "name_ref": "i18n_DISPLAY_SETTINGS:NOTIFY_TITLE",
+      "default": "Mod4+Shift+d",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/local/bin/kayra-display-settings.sh"
+    },
+    {
+      "id": "REMOVABLE_MENU",
+      "type": "tool",
+      "name_ref": "I18N_REMOVABLE_MENU:TITLE",
+      "default": "Mod4+Shift+m",
+      "locked": false,
+      "admin": false,
+      "waybar": true,
+      "command": "exec /usr/local/bin/kayra-removable-menu.sh"
+    },
+    {
+      "id": "VOLUME_MUTE",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:VOLUME_MUTE",
+      "default": "XF86AudioMute",
+      "locked": true,
+      "admin": false,
+      "waybar": false,
+      "command": "exec pactl set-sink-mute @DEFAULT_SINK@ toggle"
+    },
+    {
+      "id": "VOLUME_DOWN",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:VOLUME_DOWN",
+      "default": "XF86AudioLowerVolume",
+      "locked": true,
+      "admin": false,
+      "waybar": false,
+      "command": "exec pactl set-sink-volume @DEFAULT_SINK@ -5%"
+    },
+    {
+      "id": "VOLUME_UP",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:VOLUME_UP",
+      "default": "XF86AudioRaiseVolume",
+      "locked": true,
+      "admin": false,
+      "waybar": false,
+      "command": "exec pactl set-sink-volume @DEFAULT_SINK@ +5%"
+    },
+    {
+      "id": "MIC_MUTE",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:MIC_MUTE",
+      "default": "XF86AudioMicMute",
+      "locked": true,
+      "admin": false,
+      "waybar": false,
+      "command": "exec pactl set-source-mute @DEFAULT_SOURCE@ toggle"
+    },
+    {
+      "id": "MEDIA_PLAY",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:MEDIA_PLAY",
+      "default": "XF86AudioPlay",
+      "locked": true,
+      "admin": false,
+      "waybar": false,
+      "command": "exec playerctl play-pause"
+    },
+    {
+      "id": "MEDIA_PREV",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:MEDIA_PREV",
+      "default": "XF86AudioPrev",
+      "locked": true,
+      "admin": false,
+      "waybar": false,
+      "command": "exec playerctl previous"
+    },
+    {
+      "id": "MEDIA_NEXT",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:MEDIA_NEXT",
+      "default": "XF86AudioNext",
+      "locked": true,
+      "admin": false,
+      "waybar": false,
+      "command": "exec playerctl next"
+    },
+    {
+      "id": "MEDIA_STOP",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:MEDIA_STOP",
+      "default": "XF86AudioStop",
+      "locked": true,
+      "admin": false,
+      "waybar": false,
+      "command": "exec playerctl stop"
+    },
+    {
+      "id": "BRIGHTNESS_DOWN",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:BRIGHTNESS_DOWN",
+      "default": "XF86MonBrightnessDown",
+      "locked": true,
+      "admin": false,
+      "waybar": false,
+      "command": "exec \"brightnessctl set 2%- && gjs -m /usr/local/bin/kayra-backlight-image.gjs\""
+    },
+    {
+      "id": "BRIGHTNESS_UP",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:BRIGHTNESS_UP",
+      "default": "XF86MonBrightnessUp",
+      "locked": true,
+      "admin": false,
+      "waybar": false,
+      "command": "exec \"brightnessctl set 2%+ && gjs -m /usr/local/bin/kayra-backlight-image.gjs\""
+    }
+  ]
+}

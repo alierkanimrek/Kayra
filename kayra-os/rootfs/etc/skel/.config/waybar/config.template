@@ -61,12 +61,14 @@
 
     "custom/power-button": {
         "format": "", // power
-        "tooltip": false,
+        "tooltip": true,
+        "tooltip-format": "{{POWER_MENU_TOOLTIP}}\n{{KEYBIND:POWER_MENU}}",
         "on-click": "/usr/local/bin/kayra-power-menu.sh"
     },
 
     "custom/notification": {
-        "tooltip": false,
+        "tooltip": true,
+        "tooltip-format": "{{NOTIFICATION_TOOLTIP}}\n{{KEYBIND:CONTROL_CENTER}}",
         "format": "{icon}",
         "format-icons": {
             "notification": "",
@@ -145,27 +147,29 @@
         "on-click": "/usr/local/bin/kayra-clipboard-menu.sh",
         "on-click-right": "cliphist wipe",
         "tooltip": true,
-        "tooltip-format": "{{CLIPBOARD_TOOLTIP}}"
+        "tooltip-format": "{{CLIPBOARD_TOOLTIP}}\n{{KEYBIND:CLIPBOARD_MENU}}"
     },
 
     "custom/app-menu": {
         "format": "",
         "tooltip": true,
-        "tooltip-format": "{{APP_MENU_TOOLTIP}}",
+        "tooltip-format": "{{APP_MENU_TOOLTIP}}\n{{KEYBIND:APP_MENU}}",
         "on-click": "/usr/local/bin/kayra-app-launcher.sh",
         "on-click-right": "/usr/local/bin/kayra-xbps-manager.sh"
     },
 
     "custom/user-info": {
         "format": "\ue853",
-        "tooltip": false,
+        "tooltip": true,
+        "tooltip-format": "{{USER_MENU_TOOLTIP}}\n{{KEYBIND:USER_MENU}}",
         "on-click": "/usr/local/bin/kayra-user-menu.sh",
         "escape": false
     },
 
     "custom/system-info": {
         "format": "\ue8b8",
-        "tooltip": false,
+        "tooltip": true,
+        "tooltip-format": "{{SYSTEM_MENU_TOOLTIP}}\n{{KEYBIND:SYSTEM_MENU}}",
         "on-click": "/usr/local/bin/kayra-system-menu.sh",
         "escape": false
     },
@@ -191,8 +195,8 @@
         },
         "max-length": 25,
         "tooltip": true,
-        "tooltip-format": "{{BATTERY_TOOLTIP}}",
-        "tooltip-format-charging": "{{BATTERY_TOOLTIP_CHARGING}}",
+        "tooltip-format": "{{BATTERY_TOOLTIP}}\n{{KEYBIND:POWER_MODE_MENU}}",
+        "tooltip-format-charging": "{{BATTERY_TOOLTIP_CHARGING}}\n{{KEYBIND:POWER_MODE_MENU}}",
         "on-click": "/usr/local/bin/kayra-power-mode-menu.sh"
     },
 
@@ -205,8 +209,8 @@
         "start-activated": false,
         "signal": 8,
         "tooltip": true,
-        "tooltip-format-activated": "{{IDLE_INHIBITOR_TOOLTIP_ACTIVATED}}",
-        "tooltip-format-deactivated": "{{IDLE_INHIBITOR_TOOLTIP_DEACTIVATED}}"
+        "tooltip-format-activated": "{{IDLE_INHIBITOR_TOOLTIP_ACTIVATED}}\n{{KEYBIND:PRESENTATION_MODE}}",
+        "tooltip-format-deactivated": "{{IDLE_INHIBITOR_TOOLTIP_DEACTIVATED}}\n{{KEYBIND:PRESENTATION_MODE}}"
     },
 
     "wireplumber": {

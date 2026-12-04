@@ -23,6 +23,7 @@ declare -A system_menu=(
   [SETTINGS]="Ayarlar"
   [STARTUP]="Açılış Komutları"
   [UPDATES]="Güncellemeleri Kontrol Et"
+  [KEYBINDINGS]="Klavye Kısayolları"
 )
 
 # Appearance menu labels (icons and commands are defined in appearance-settings.sh)
@@ -214,6 +215,7 @@ declare -A i18n_LOCK_SUSPEND=(
 )
 
 declare -A i18n_SYSTEM_MENU=(
+  [NOTIFY_TITLE]="Sistem Menüsü"
   [MSG_NO_ITEMS]="Öğe bulunamadı"
 )
 
@@ -410,7 +412,8 @@ declare -A I18N_REMOVABLE_STORAGE_MONITOR=(
 )
 
 declare -A I18N_REMOVABLE_MENU=(
-  [MENU_TITLE]="Depolava"
+  [MENU_TITLE]="Depolama"
+  [TITLE]="Çıkarılabilir Diskler"
   [NO_PARTITIONS]="Çıkarılabilir bölüm yok"
   [MOUNT_FAILED]="Bağlama başarısız"
   [MOUNT_FAILED_MSG]="{DEVICE}"
@@ -435,13 +438,19 @@ declare -A i18n_WAYBAR_CONFIG=(
   [IDLE_INHIBITOR_TOOLTIP_DEACTIVATED]="Sunum modu: kapalı\nSol tık: Ekranı uyanık tut"
   [BATTERY_TOOLTIP]="Kapasite: {capacity}% ({time})"
   [BATTERY_TOOLTIP_CHARGING]="Şarj Oluyor: {capacity}% (Dolmaya kalan: {time})"
+  [SYSTEM_MENU_TOOLTIP]="Sistem Menüsü"
+  [USER_MENU_TOOLTIP]="Kullanıcı Menüsü"
+  [POWER_MENU_TOOLTIP]="Güç Menüsü"
+  [NOTIFICATION_TOOLTIP]="Bildirim Merkezi"
 )
 
 declare -A i18n_APP_LAUNCHER=(
+  [NOTIFY_TITLE]="Uygulama Menüsü"
   [PROMPT_SEARCH]="Uygulama ara: "
 )
 
 declare -A i18n_CLIPBOARD_MENU=(
+  [NOTIFY_TITLE]="Pano Menüsü"
   [PROMPT_SEARCH]="Panoda ara: "
 )
 
@@ -667,4 +676,62 @@ declare -A i18n_FLATPAK_SETUP=(
   [ACTION_CANCEL]="Şimdi değil"
   [ACTION_OPEN]="Aç"
   [ACTION_CLOSE]="Kapat"
+)
+
+# Klavye kısayolu yönetimi (kayra-keybinding-settings.sh)
+declare -A i18n_KEYBINDINGS=(
+  [NOTIFY_TITLE]="Klavye Kısayolları"
+  [TITLE]="Klavye Kısayolları"
+  [TOOLTIP_SHORTCUT]="Kısayol: {SHORTCUT}"
+  [TOOLTIP_NONE]="Kısayol: atanmamış"
+  [ACTION_APPLY]="Değişiklikleri Uygula"
+  [ACTION_APPLY_COUNT]="Değişiklikleri Uygula ({COUNT})"
+  [ACTION_DISCARD]="Değişiklikleri Sil"
+  [ACTION_ADD_KEY]="Kısayol Ekle"
+  [ACTION_EDIT_SHORTCUTS]="Kısayolları Düzenle"
+  [ACTION_ADD_APP_SHORTCUT]="Uygulamaya Kısayol Ekle"
+  [ACTION_ADD_COMMAND]="Komut yaz..."
+  [ACTION_CHANGE_KEY]="Kısayolu Değiştir"
+  [ACTION_REMOVE_KEY]="Kısayolu Sil"
+  [ACTION_EDIT_NAME]="Adı Düzenle"
+  [ACTION_EDIT_COMMAND]="Komutu Düzenle"
+  [ACTION_DELETE]="Sil"
+  [ACTION_BACK]="Geri"
+  [PROMPT_KEY]="Tuş seç: "
+  [PROMPT_SHORTCUT]="Kısayol (örn. Mod4+Shift+s): "
+  [PROMPT_APPLICATION]="Uygulama veya araç seç: "
+  [PROMPT_EDIT]="Kısayol seç: "
+  [PROMPT_NAME]="Ad: "
+  [PROMPT_COMMAND]="Komut: "
+  [MSG_NO_FREE_KEYS]="Bu değiştirici için boş tuş kalmadı."
+  [MSG_CONFLICT]="Bu kısayol zaten kullanımda."
+  [MSG_INVALID]="Geçersiz kısayol."
+  [MSG_READ_FAILED]="Kısayol verisi okunamadı."
+  [MSG_WRITE_FAILED]="Kısayol verisi yazılamadı."
+  [MSG_DRAFT_CORRUPT]="Bekleyen değişiklik dosyası geçersiz."
+  [MSG_APPLY_FAILED]="Değişiklikler uygulanamadı."
+  [MSG_APPLIED]="Klavye kısayolları uygulandı."
+  [MSG_DISCARDED]="Bekleyen değişiklikler silindi."
+  [MSG_ASSIGNED]="{NAME}: {SHORTCUT}"
+  [MSG_REMOVED]="Kısayol kaldırıldı."
+  [MSG_UPDATED]="Kayıt güncellendi."
+  [MSG_DELETED]="Kayıt silindi."
+  [MSG_NO_ASSIGNED]="Atanmış kısayol yok."
+  [MSG_NO_CHANGES]="Uygulanacak değişiklik yok."
+  [TERMINAL]="Terminal"
+  [FILE_MANAGER]="Dosya Gezgini"
+  [BROWSER]="Varsayılan Tarayıcı"
+  [PRESENTATION_MODE]="Sunum Modu"
+  [SCREENSHOT]="Ekran Görüntüsü"
+  [CLIPBOARD_CLEAR]="Panoyu Temizle"
+  [VOLUME_MUTE]="Sesi Sustur"
+  [VOLUME_DOWN]="Ses Kıs"
+  [VOLUME_UP]="Ses Aç"
+  [MIC_MUTE]="Mikrofonu Sustur"
+  [MEDIA_PLAY]="Oynat/Duraklat"
+  [MEDIA_PREV]="Önceki Parça"
+  [MEDIA_NEXT]="Sonraki Parça"
+  [MEDIA_STOP]="Durdur"
+  [BRIGHTNESS_DOWN]="Parlaklığı Azalt"
+  [BRIGHTNESS_UP]="Parlaklığı Artır"
 )

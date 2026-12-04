@@ -39,6 +39,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/i18n.sh
 declare -n MSG=i18n_WAYBAR_CONFIG
+source /usr/local/lib/kayra/keybindings.sh
 
 CONFIG_DIR="$HOME/.config/waybar"
 TEMPLATE="$CONFIG_DIR/config.template"
@@ -64,6 +65,7 @@ mkdir -p "$CONFIG_DIR" || {
 # grep prints every {{NAME}} marker of the template, sed removes the braces
 # and sort removes the duplicates.
 PLACEHOLDERS=$(grep -o '{{[A-Za-z0-9_]*}}' "$TEMPLATE" | sed 's/[{}]//g' | sort -u)
+KEYBIND_PLACEHOLDERS=$(grep -o '{{KEYBIND:[A-Za-z0-9_]*}}' "$TEMPLATE" | sort -u)
 
 if [[ -z "$PLACEHOLDERS" ]]; then
     log WARN "The template has no placeholders: $TEMPLATE"
@@ -104,6 +106,18 @@ for ph in $PLACEHOLDERS; do
     printf 's|{{%s}}|%s|g\n' "$ph" "$value" >> "$SED_FILE"
 done
 
+# Resolve shortcut markers: {{KEYBIND:ACTION_ID}} -> localized tooltip line.
+for ph in $KEYBIND_PLACEHOLDERS; do
+    id=${ph#\{\{KEYBIND:}
+    id=${id%\}\}}
+    value=$(keybind_tooltip "$id")
+    value=${value//$'\n'/ }
+    value=${value//\\/\\\\}
+    value=${value//&/\\&}
+    value=${value//|/\\|}
+    printf 's|{{KEYBIND:%s}}|%s|g\n' "$id" "$value" >> "$SED_FILE"
+done
+
 # --- Build the config ----------------------------------------------------
 # The sed script replaces every known marker with its text. Markers without
 # a translation are kept as they are.
@@ -122,7 +136,7 @@ if [[ ! -s "$TMP_OUT" ]]; then
 fi
 
 # Markers that are still in the output have no translation.
-LEFT_OVER=$(grep -o '{{[A-Za-z0-9_]*}}' "$TMP_OUT" | sort -u | tr '\n' ' ')
+LEFT_OVER=$(grep -oE '{{([A-Za-z0-9_]+|KEYBIND:[A-Za-z0-9_]+)}}' "$TMP_OUT" | sort -u | tr '\n' ' ')
 if [[ -n "$LEFT_OVER" ]]; then
     log WARN "Untranslated markers in the config: $LEFT_OVER"
 fi

@@ -27,6 +27,7 @@ declare -a ORDER=(
     APPEARANCE_THEME
     LANGUAGE
     KEYBOARD
+    KEYBINDINGS
     DISPLAY
     DATETIME
     DEVICES
@@ -57,6 +58,7 @@ declare -A ICONS=(
     [APPEARANCE_THEME]="E40A"
     [LANGUAGE]="E894"
     [KEYBOARD]="E312"
+    [KEYBINDINGS]="E312"
     [DISPLAY]="E30C"
     [DATETIME]="E8B5"
     [PRINTING]="E8AD"
@@ -110,6 +112,9 @@ case "${SELECTED#* }" in
         ;;
     "${system_menu[KEYBOARD]}")
         "/usr/local/bin/kayra-keyboard-settings.sh" &
+        ;;
+    "${system_menu[KEYBINDINGS]}")
+        "/usr/local/bin/kayra-keybinding-settings.sh" ui &
         ;;
     "${system_menu[DISPLAY]}")
         "/usr/local/bin/kayra-display-settings.sh" &

@@ -23,6 +23,7 @@ declare -A system_menu=(
   [SETTINGS]="Settings"
   [STARTUP]="Startup Commands"
   [UPDATES]="Check for Updates"
+  [KEYBINDINGS]="Keyboard Shortcuts"
 )
 
 # Appearance menu labels (icons and commands are defined in appearance-settings.sh)
@@ -214,6 +215,7 @@ declare -A i18n_LOCK_SUSPEND=(
 )
 
 declare -A i18n_SYSTEM_MENU=(
+  [NOTIFY_TITLE]="System Menu"
   [MSG_NO_ITEMS]="No items found"
 )
 
@@ -411,6 +413,7 @@ declare -A I18N_REMOVABLE_STORAGE_MONITOR=(
 
 declare -A I18N_REMOVABLE_MENU=(
   [MENU_TITLE]="Storage"
+  [TITLE]="Removable Disks"
   [NO_PARTITIONS]="No removable partitions"
   [MOUNT_FAILED]="Mount failed"
   [MOUNT_FAILED_MSG]="{DEVICE}"
@@ -435,13 +438,19 @@ declare -A i18n_WAYBAR_CONFIG=(
   [IDLE_INHIBITOR_TOOLTIP_DEACTIVATED]="Presentation mode: off\nLeft click: Keep the screen awake"
   [BATTERY_TOOLTIP]="Capacity: {capacity}% ({time})"
   [BATTERY_TOOLTIP_CHARGING]="Charging: {capacity}% (Time remaining: {time})"
+  [SYSTEM_MENU_TOOLTIP]="System Menu"
+  [USER_MENU_TOOLTIP]="User Menu"
+  [POWER_MENU_TOOLTIP]="Power Menu"
+  [NOTIFICATION_TOOLTIP]="Notification Center"
 )
 
 declare -A i18n_APP_LAUNCHER=(
+  [NOTIFY_TITLE]="Application Menu"
   [PROMPT_SEARCH]="Search applications: "
 )
 
 declare -A i18n_CLIPBOARD_MENU=(
+  [NOTIFY_TITLE]="Clipboard Menu"
   [PROMPT_SEARCH]="Search clipboard: "
 )
 
@@ -667,4 +676,62 @@ declare -A i18n_FLATPAK_SETUP=(
   [ACTION_CANCEL]="Not now"
   [ACTION_OPEN]="Open"
   [ACTION_CLOSE]="Close"
+)
+
+# Keyboard shortcut manager (kayra-keybinding-settings.sh)
+declare -A i18n_KEYBINDINGS=(
+  [NOTIFY_TITLE]="Keyboard Shortcuts"
+  [TITLE]="Keyboard Shortcuts"
+  [TOOLTIP_SHORTCUT]="Shortcut: {SHORTCUT}"
+  [TOOLTIP_NONE]="Shortcut: not assigned"
+  [ACTION_APPLY]="Apply Changes"
+  [ACTION_APPLY_COUNT]="Apply Changes ({COUNT})"
+  [ACTION_DISCARD]="Discard Changes"
+  [ACTION_ADD_KEY]="Add Shortcut"
+  [ACTION_EDIT_SHORTCUTS]="Edit Shortcuts"
+  [ACTION_ADD_APP_SHORTCUT]="Add Shortcut to Application"
+  [ACTION_ADD_COMMAND]="Write a command..."
+  [ACTION_CHANGE_KEY]="Change Shortcut"
+  [ACTION_REMOVE_KEY]="Remove Shortcut"
+  [ACTION_EDIT_NAME]="Edit Name"
+  [ACTION_EDIT_COMMAND]="Edit Command"
+  [ACTION_DELETE]="Delete"
+  [ACTION_BACK]="Back"
+  [PROMPT_KEY]="Select a key: "
+  [PROMPT_SHORTCUT]="Shortcut (e.g. Mod4+Shift+s): "
+  [PROMPT_APPLICATION]="Select an application or tool: "
+  [PROMPT_EDIT]="Select a shortcut: "
+  [PROMPT_NAME]="Name: "
+  [PROMPT_COMMAND]="Command: "
+  [MSG_NO_FREE_KEYS]="No free key is available for this modifier."
+  [MSG_CONFLICT]="This shortcut is already in use."
+  [MSG_INVALID]="Invalid shortcut."
+  [MSG_READ_FAILED]="The shortcut data could not be read."
+  [MSG_WRITE_FAILED]="The shortcut data could not be written."
+  [MSG_DRAFT_CORRUPT]="The pending change file is invalid."
+  [MSG_APPLY_FAILED]="The changes could not be applied."
+  [MSG_APPLIED]="Keyboard shortcuts applied."
+  [MSG_DISCARDED]="Pending changes discarded."
+  [MSG_ASSIGNED]="{NAME}: {SHORTCUT}"
+  [MSG_REMOVED]="Shortcut removed."
+  [MSG_UPDATED]="Entry updated."
+  [MSG_DELETED]="Entry deleted."
+  [MSG_NO_ASSIGNED]="No shortcut is assigned."
+  [MSG_NO_CHANGES]="There is nothing to apply."
+  [TERMINAL]="Terminal"
+  [FILE_MANAGER]="File Manager"
+  [BROWSER]="Default Browser"
+  [PRESENTATION_MODE]="Presentation Mode"
+  [SCREENSHOT]="Screenshot"
+  [CLIPBOARD_CLEAR]="Clear Clipboard"
+  [VOLUME_MUTE]="Mute"
+  [VOLUME_DOWN]="Volume Down"
+  [VOLUME_UP]="Volume Up"
+  [MIC_MUTE]="Mute Microphone"
+  [MEDIA_PLAY]="Play/Pause"
+  [MEDIA_PREV]="Previous Track"
+  [MEDIA_NEXT]="Next Track"
+  [MEDIA_STOP]="Stop"
+  [BRIGHTNESS_DOWN]="Brightness Down"
+  [BRIGHTNESS_UP]="Brightness Up"
 )
