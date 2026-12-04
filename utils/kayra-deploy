@@ -36,9 +36,10 @@
 #              etc/kayra/kayra.conf      -> /etc/kayra/kayra.conf    (0644,
 #              created only when missing and kept afterwards)
 #   admin      create the kayra-admin group and add the deploy caller
-#   migrate    seed the locale key of every user settings.conf, remove the
-#              legacy LANG/LC_ALL lines from ~/.profile and prune obsolete
-#              keys, keeping owner and mode
+#   migrate    seed the locale key of every user settings.conf, ensure the
+#              managed sway fragments (input-*, output.conf, layout.conf) are
+#              present and included, remove the legacy LANG/LC_ALL lines from
+#              ~/.profile and prune obsolete keys, keeping owner and mode
 #   cleanup    remove the retired Kayra helpers, the kayra-check-groups line,
 #              the old greetd session wrapper/desktop and the old wallpaper
 #   config     etc/skel/.config/         -> $HOME/.config/          (0644, user owned)
@@ -363,7 +364,7 @@ task_migrate() {
 
     sway_conf=$home/.config/sway/config
     if [[ -f $sway_conf ]]; then
-      for inc in input-touchpad.conf input-pointer.conf input-touch.conf input-devices.conf output.conf; do
+      for inc in input-touchpad.conf input-pointer.conf input-touch.conf input-devices.conf output.conf layout.conf; do
         if [[ ! -e $home/.config/sway/$inc &&
               -f $SRC/etc/skel/.config/sway/$inc ]]; then
           install -m 0644 "$SRC/etc/skel/.config/sway/$inc" \
@@ -475,8 +476,9 @@ task_config() {
     rel=${f#"$src/"}
     case $rel in
       kayra/settings.conf|kayra/app-pins.list|kayra/autostart.list|kayra/.firstlogin|waybar/config) continue ;;
-      sway/input-touchpad.conf|sway/input-pointer.conf|sway/input-touch.conf|sway/input-devices.conf|sway/output.conf)
-        # Keep the user's input and display settings and only seed a missing fragment.
+      sway/input-touchpad.conf|sway/input-pointer.conf|sway/input-touch.conf|sway/input-devices.conf|sway/output.conf|sway/layout.conf)
+        # Keep the user's input, display and window layout settings and only
+        # seed a missing fragment.
         [[ -e $DEPLOY_HOME/.config/$rel ]] && continue
         ;;
       gtk-4.0/gtk.css)

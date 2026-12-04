@@ -175,7 +175,8 @@ include ~/.config/sway/input-devices.conf
     # Move focus to the parent container
     bindsym $mod+a focus parent
 
-    workspace_layout tabbed
+    # Window layout defaults are managed by kayra-window-layout-settings.sh
+    # and live in ~/.config/sway/layout.conf (included below).
 
 #
 # Scratchpad:
@@ -246,6 +247,9 @@ include /etc/sway/config.d/*
 # Managed display settings (resolution, scale, disabled outputs).
 # Kept after the system includes so a choice from the display menu wins.
 include ~/.config/sway/output.conf
+
+# Managed window layout settings (gaps, borders, focus, titlebar).
+include ~/.config/sway/layout.conf
 
 # Polkit authentication agent
 exec /usr/libexec/polkit-gnome-authentication-agent-1
