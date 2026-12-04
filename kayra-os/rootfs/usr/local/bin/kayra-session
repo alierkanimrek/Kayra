@@ -9,11 +9,12 @@
 # Order:
 #   1. XDG session variables and log directory
 #   2. kayra-first-login.sh (one-time settings seed and Waybar config)
-#   3. Waybar config build when config.jsonc is missing or older than the template
-#   4. ~/.profile (non-locale variables)
-#   5. Flatpak export paths (XDG_DATA_DIRS)
-#   6. kayra-session-env.sh (LANG, LANGUAGE, unset LC_ALL)
-#   7. the compositor, on the existing session bus or in dbus-run-session
+#   3. keyboard layout seed from /etc/greetd/sway-config
+#   4. Waybar config build when config.jsonc is missing or older than the template
+#   5. ~/.profile (non-locale variables)
+#   6. Flatpak export paths (XDG_DATA_DIRS)
+#   7. kayra-session-env.sh (LANG, LANGUAGE, unset LC_ALL)
+#   8. the compositor, on the existing session bus or in dbus-run-session
 #
 # Logs:
 #   ~/.local/var/log/kayra-session.log   this launcher
@@ -76,6 +77,13 @@ log "starting (compositor=${KAYRA_COMPOSITOR:-sway})"
 # manager.
 if [ -x /usr/local/bin/kayra-first-login.sh ]; then
     /usr/local/bin/kayra-first-login.sh || log "warning: first-login failed"
+fi
+
+# Seed the keyboard layout from the greeter configuration when the user has
+# no layout yet. This runs before the compositor so sway starts with a keymap.
+if [ -x /usr/local/bin/kayra-seed-keyboard-layout.sh ]; then
+    /usr/local/bin/kayra-seed-keyboard-layout.sh ||
+        log "warning: keyboard layout seed failed"
 fi
 
 # Build the Waybar configuration when it is missing or when the shipped

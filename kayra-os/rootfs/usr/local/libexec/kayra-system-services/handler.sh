@@ -88,6 +88,7 @@ DEFAULT_PROTECTED_SERVICES=(
     kayra-power-monitor
     kayra-time-services
     kayra-package-services
+    kayra-keyboard-services
 )
 
 # These services are protected even when an administrator override replaces

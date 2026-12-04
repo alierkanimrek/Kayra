@@ -35,6 +35,32 @@ declare -A appearance_menu=(
   [WALLPAPER]="Wallpaper"
 )
 
+# Keyboard menu labels (icons and commands are defined in keyboard-menu.sh)
+declare -A keyboard_menu=(
+  [LAYOUT]="Keyboard Layout"
+  [REPEAT_DELAY]="Key Repeat Delay"
+  [REPEAT_RATE]="Key Repeat Rate"
+  [XKB_OPTIONS]="XKB Options"
+  [NUMLOCK]="NumLock at Startup"
+  [APPLY_SYSTEM]="Apply Layout to System"
+)
+
+# Common XKB options shown in the keyboard menu
+declare -A keyboard_xkb_options=(
+  [caps:escape]="Caps Lock as Escape"
+  [caps:swapescape]="Swap Escape and Caps Lock"
+  [ctrl:nocaps]="Caps Lock as Ctrl"
+  [ctrl:swapcaps]="Swap Ctrl and Caps Lock"
+  [grp:alt_shift_toggle]="Switch layout with Alt+Shift"
+  [grp:win_space_toggle]="Switch layout with Super+Space"
+  [grp:ctrl_shift_toggle]="Switch layout with Ctrl+Shift"
+  [compose:ralt]="Right Alt as Compose"
+  [compose:menu]="Menu key as Compose"
+  [lv3:ralt_switch]="Right Alt as AltGr"
+  [terminate:ctrl_alt_bksp]="Terminate X with Ctrl+Alt+Backspace"
+  [shift:both_capslock]="Both Shift keys toggle Caps Lock"
+)
+
 declare -A i18n_HOME_USAGE=(
   [NOTIFY_TITLE]="Home directory size"
   [NOTIFY_MSG]="{HOME} directory uses {USAGE} of storage."
@@ -424,6 +450,34 @@ declare -A i18n_KEYBOARD_SETTINGS=(
   [ERROR_SELECTION_NOT_FOUND]="Selection not found in the keyboard database"
   [ERROR_CONFIG_NOT_FOUND]="Keyboard config file not found"
   [ERROR_NO_SELECTION]="No keyboard layout was given"
+)
+
+declare -A i18n_KEYBOARD_MENU=(
+  [NOTIFY_TITLE]="Keyboard"
+  [ITEM_FORMAT]="{LABEL}: {VALUE}"
+  [VALUE_MS]="{VALUE} ms"
+  [VALUE_PER_SECOND]="{VALUE}/s"
+  [VALUE_ON]="on"
+  [VALUE_OFF]="off"
+  [VALUE_NONE]="none"
+  [VALUE_CUSTOM]="custom"
+  [PROMPT_REPEAT_DELAY]="Key repeat delay"
+  [PROMPT_REPEAT_RATE]="Key repeat rate"
+  [PROMPT_NUMLOCK]="NumLock at startup"
+  [PROMPT_XKB_OPTIONS]="Search XKB options: "
+  [ACTION_ADD_CUSTOM]="Add custom option..."
+  [PROMPT_CUSTOM_XKB]="Custom XKB option (comma separated): "
+  [MSG_INVALID_XKB_OPTION]="Invalid XKB option: {VALUE}"
+  [ACTION_APPLY]="Apply"
+  [ACTION_CLEAR]="Clear all options"
+  [MSG_SAVED]="{LABEL}: {VALUE}"
+  [MSG_FAILED]="Could not save the keyboard setting"
+  [MSG_CONFIG_NOT_FOUND]="Keyboard config file not found"
+  [MSG_RELOAD_FAILED]="The setting was saved, but Sway could not be reloaded"
+  [MSG_SYSTEM_APPLIED]="Layout applied to the system: {LAYOUT}"
+  [MSG_SYSTEM_FAILED]="Could not apply the layout to the system"
+  [MSG_NO_LAYOUT]="No keyboard layout is configured"
+  [MSG_SERVICE_DOWN]="Keyboard service is not running"
 )
 
 declare -A I18N_REMOVABLE_STORAGE_MONITOR=(

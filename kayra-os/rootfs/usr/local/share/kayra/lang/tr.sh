@@ -35,6 +35,32 @@ declare -A appearance_menu=(
   [WALLPAPER]="Duvar Kağıdı"
 )
 
+# Keyboard menu labels (icons and commands are defined in keyboard-menu.sh)
+declare -A keyboard_menu=(
+  [LAYOUT]="Klavye Düzeni"
+  [REPEAT_DELAY]="Tuş Tekrar Gecikmesi"
+  [REPEAT_RATE]="Tuş Tekrar Hızı"
+  [XKB_OPTIONS]="XKB Seçenekleri"
+  [NUMLOCK]="Açılışta NumLock"
+  [APPLY_SYSTEM]="Düzeni Sisteme Uygula"
+)
+
+# Common XKB options shown in the keyboard menu
+declare -A keyboard_xkb_options=(
+  [caps:escape]="Caps Lock'u Escape yap"
+  [caps:swapescape]="Escape ve Caps Lock yer değiştir"
+  [ctrl:nocaps]="Caps Lock'u Ctrl yap"
+  [ctrl:swapcaps]="Ctrl ve Caps Lock yer değiştir"
+  [grp:alt_shift_toggle]="Alt+Shift ile düzen değiştir"
+  [grp:win_space_toggle]="Super+Space ile düzen değiştir"
+  [grp:ctrl_shift_toggle]="Ctrl+Shift ile düzen değiştir"
+  [compose:ralt]="Sağ Alt'ı Compose yap"
+  [compose:menu]="Menü tuşunu Compose yap"
+  [lv3:ralt_switch]="Sağ Alt'ı AltGr yap"
+  [terminate:ctrl_alt_bksp]="Ctrl+Alt+Backspace ile X'i sonlandır"
+  [shift:both_capslock]="İki Shift tuşu Caps Lock'u değiştir"
+)
+
 declare -A i18n_HOME_USAGE=(
   [NOTIFY_TITLE]="Ev dizini boyutu"
   [NOTIFY_MSG]="{HOME} Dizini {USAGE} yer kaplıyor."
@@ -424,6 +450,34 @@ declare -A i18n_KEYBOARD_SETTINGS=(
   [ERROR_SELECTION_NOT_FOUND]="Seçim klavye veritabanında bulunamadı"
   [ERROR_CONFIG_NOT_FOUND]="Klavye yapılandırma dosyası bulunamadı"
   [ERROR_NO_SELECTION]="Klavye düzeni verilmedi"
+)
+
+declare -A i18n_KEYBOARD_MENU=(
+  [NOTIFY_TITLE]="Klavye"
+  [ITEM_FORMAT]="{LABEL}: {VALUE}"
+  [VALUE_MS]="{VALUE} ms"
+  [VALUE_PER_SECOND]="{VALUE}/sn"
+  [VALUE_ON]="açık"
+  [VALUE_OFF]="kapalı"
+  [VALUE_NONE]="yok"
+  [VALUE_CUSTOM]="özel"
+  [PROMPT_REPEAT_DELAY]="Tuş tekrar gecikmesi"
+  [PROMPT_REPEAT_RATE]="Tuş tekrar hızı"
+  [PROMPT_NUMLOCK]="Açılışta NumLock"
+  [PROMPT_XKB_OPTIONS]="XKB seçeneklerinde ara: "
+  [ACTION_ADD_CUSTOM]="Özel seçenek ekle..."
+  [PROMPT_CUSTOM_XKB]="Özel XKB seçeneği (virgülle ayrılmış): "
+  [MSG_INVALID_XKB_OPTION]="Geçersiz XKB seçeneği: {VALUE}"
+  [ACTION_APPLY]="Uygula"
+  [ACTION_CLEAR]="Tüm seçenekleri temizle"
+  [MSG_SAVED]="{LABEL}: {VALUE}"
+  [MSG_FAILED]="Klavye ayarı kaydedilemedi"
+  [MSG_CONFIG_NOT_FOUND]="Klavye yapılandırma dosyası bulunamadı"
+  [MSG_RELOAD_FAILED]="Ayar kaydedildi, ancak Sway yeniden yüklenemedi"
+  [MSG_SYSTEM_APPLIED]="Düzen sisteme uygulandı: {LAYOUT}"
+  [MSG_SYSTEM_FAILED]="Düzen sisteme uygulanamadı"
+  [MSG_NO_LAYOUT]="Yapılandırılmış klavye düzeni yok"
+  [MSG_SERVICE_DOWN]="Klavye servisi çalışmıyor"
 )
 
 declare -A I18N_REMOVABLE_STORAGE_MONITOR=(
