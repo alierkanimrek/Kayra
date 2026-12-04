@@ -363,7 +363,7 @@ task_migrate() {
 
     sway_conf=$home/.config/sway/config
     if [[ -f $sway_conf ]]; then
-      for inc in input-touchpad.conf input-pointer.conf input-touch.conf input-devices.conf; do
+      for inc in input-touchpad.conf input-pointer.conf input-touch.conf input-devices.conf output.conf; do
         if [[ ! -e $home/.config/sway/$inc &&
               -f $SRC/etc/skel/.config/sway/$inc ]]; then
           install -m 0644 "$SRC/etc/skel/.config/sway/$inc" \
@@ -475,8 +475,8 @@ task_config() {
     rel=${f#"$src/"}
     case $rel in
       kayra/settings.conf|kayra/app-pins.list|kayra/autostart.list|kayra/.firstlogin|waybar/config) continue ;;
-      sway/input-touchpad.conf|sway/input-pointer.conf|sway/input-touch.conf|sway/input-devices.conf)
-        # Keep the user's input settings and only seed a missing fragment.
+      sway/input-touchpad.conf|sway/input-pointer.conf|sway/input-touch.conf|sway/input-devices.conf|sway/output.conf)
+        # Keep the user's input and display settings and only seed a missing fragment.
         [[ -e $DEPLOY_HOME/.config/$rel ]] && continue
         ;;
       gtk-4.0/gtk.css)

@@ -243,6 +243,10 @@ bindsym $mod+r mode "resize"
 
 include /etc/sway/config.d/*
 
+# Managed display settings (resolution, scale, disabled outputs).
+# Kept after the system includes so a choice from the display menu wins.
+include ~/.config/sway/output.conf
+
 # Polkit authentication agent
 exec /usr/libexec/polkit-gnome-authentication-agent-1
 

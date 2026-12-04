@@ -304,10 +304,15 @@ declare -A i18n_DISPLAY_SETTINGS=(
   [MSG_NO_SWAY]="Could not read the display information."
   [MSG_NO_OUTPUTS]="No display outputs found."
   [MSG_OUTPUT_INFO]="{MODE} @{REFRESH}Hz  x{SCALE}"
+  [PROMPT_OUTPUT]="Select a display"
+  [PROMPT_ACTION]="Select an action"
   [RESOLUTION]="Resolution"
   [SCALE]="Scale"
+  [ENABLE]="Enable"
   [DISABLE]="Disable"
-  [MSG_APPLIED]="Display updated: {NAME}"
+  [STATE_DISABLED]="(disabled)"
+  [MSG_APPLIED]="Display updated and saved: {NAME}"
+  [MSG_SAVE_FAILED]="Display updated but could not be saved: {NAME}"
   [MSG_FAILED]="Failed to update display: {NAME}"
 )
 

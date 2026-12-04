@@ -304,10 +304,15 @@ declare -A i18n_DISPLAY_SETTINGS=(
   [MSG_NO_SWAY]="Ekran bilgisi okunamadı."
   [MSG_NO_OUTPUTS]="Ekran çıkışı bulunamadı."
   [MSG_OUTPUT_INFO]="{MODE} @{REFRESH}Hz  x{SCALE}"
+  [PROMPT_OUTPUT]="Ekran seçin"
+  [PROMPT_ACTION]="İşlem seçin"
   [RESOLUTION]="Çözünürlük"
   [SCALE]="Ölçek"
+  [ENABLE]="Etkinleştir"
   [DISABLE]="Devre dışı bırak"
-  [MSG_APPLIED]="Ekran güncellendi: {NAME}"
+  [STATE_DISABLED]="(devre dışı)"
+  [MSG_APPLIED]="Ekran güncellendi ve kaydedildi: {NAME}"
+  [MSG_SAVE_FAILED]="Ekran güncellendi ancak kaydedilemedi: {NAME}"
   [MSG_FAILED]="Ekran güncellenemedi: {NAME}"
 )
 
