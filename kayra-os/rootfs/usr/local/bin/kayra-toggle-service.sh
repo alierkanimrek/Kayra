@@ -26,9 +26,9 @@
 #     turns the terminal event into a notification. No separate monitor runs.
 #
 # Protected services are reported by the service manager in the list response.
-# A running protected service never opens the action menu; the user gets a
-# translated information notification instead. The service enforces the same
-# rule on its own.
+# They open the normal action menu: stop, restart, disable and boot-off are
+# omitted, while Details and the log console remain available. The service
+# enforces the same rule on its own.
 #
 # The socket is only reachable for members of the fixed kayra-admin group. A
 # regular user exits silently before any request is sent. If an admin cannot
@@ -553,15 +553,6 @@ fi
 
 [ -n "$PROTECTED" ] || PROTECTED="false"
 [ -n "$BOOT" ] || BOOT="auto"
-
-# A running protected service must not be stopped or restarted. The manager
-# enforces the same rule, this only avoids a menu that cannot work.
-if [ "$STATE" = "running" ] && [ "$PROTECTED" = "true" ]; then
-    log WARN "Service $SERVICE is protected, it can not be stopped or restarted"
-    notify_info "$(msg_text NOTIFY_TITLE 'Services')" \
-        "$(msg_service MSG_PROTECTED 'Service {SERVICE} can not be stopped')"
-    exit 0
-fi
 
 build_menu
 ACTION=$(choose_action) || exit 0
