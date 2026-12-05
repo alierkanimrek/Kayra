@@ -4,8 +4,9 @@
 #
 # Opens the "Window Layout" submenu of the system menu. It edits the managed
 # sway fragment ~/.config/sway/layout.conf and applies each change to the
-# running session. The rows cover gaps, borders, focus and mouse behaviour,
-# workspace layout and titlebar metrics.
+# running session. The menu is shown again after each change; Esc closes it.
+# The rows cover gaps, borders, focus and mouse behaviour, workspace layout
+# and titlebar metrics.
 #
 # Usage: kayra-window-layout-settings.sh [fuzzel parameters...]
 #
@@ -151,7 +152,7 @@ pick_from_list() {
     pkill -x fuzzel 2>/dev/null || true
     selected=$(printf '%s\n' "${lines[@]}" |
         fuzzel --dmenu --anchor=top-right --log-no-syslog --minimal-lines \
-            --width="$max_width" --prompt="$prompt") || return 1
+            --width="$max_width" --hide-prompt) || return 1
     [ -z "$selected" ] && return 1
 
     idx=-1
@@ -295,112 +296,114 @@ if ! layout_conf_ensure_include; then
     log WARN "Could not add the layout.conf include to the sway config"
 fi
 
-# Build the main menu.
-declare -a MENU_LINES=()
-declare -a MENU_KEYS=()
-for key in "${ORDER[@]}"; do
-    if [ "$key" = "RESET" ]; then
-        MENU_LINES+=("$ICON_RESET ${MSG[ITEM_RESET]}")
-        MENU_KEYS+=("RESET")
+while :; do
+    # Build the main menu.
+    declare -a MENU_LINES=()
+    declare -a MENU_KEYS=()
+    for key in "${ORDER[@]}"; do
+        if [ "$key" = "RESET" ]; then
+            MENU_LINES+=("$ICON_RESET ${MSG[ITEM_RESET]}")
+            MENU_KEYS+=("RESET")
+            continue
+        fi
+        conf_key="${key,,}"
+        label="${MSG[LABEL_$key]:-$key}"
+        value=$(layout_value_label "$conf_key")
+        MENU_LINES+=("$ICON_VALUE $(i18n_template "${MSG[ITEM_FORMAT]:-{LABEL}: {VALUE}}" \
+            LABEL="$label" VALUE="$value")")
+        MENU_KEYS+=("$conf_key")
+    done
+
+    if [ "${#MENU_LINES[@]}" -eq 0 ]; then
+        log ERROR "Window layout menu has no entries"
+        notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_NO_ITEMS]:-No items found}"
+        exit 1
+    fi
+
+    pkill -x fuzzel 2>/dev/null || true
+
+    MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" |
+        awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+    (( MAX_WIDTH > MAX_MENU_WIDTH )) && MAX_WIDTH=$MAX_MENU_WIDTH
+
+    SELECTED=$(printf '%s\n' "${MENU_LINES[@]}" |
+        fuzzel --dmenu --anchor=top-right --log-no-syslog --minimal-lines \
+            --lines="${#MENU_LINES[@]}" --width="$MAX_WIDTH" --hide-prompt "$@") || break
+    [ -z "$SELECTED" ] && break
+
+    SELECTED_INDEX=-1
+    for i in "${!MENU_LINES[@]}"; do
+        if [ "${MENU_LINES[$i]}" = "$SELECTED" ]; then
+            SELECTED_INDEX=$i
+            break
+        fi
+    done
+    [ "$SELECTED_INDEX" -lt 0 ] && break
+
+    KEY="${MENU_KEYS[$SELECTED_INDEX]}"
+    [ -n "$KEY" ] || break
+
+    # --- Reset -----------------------------------------------------------
+    if [ "$KEY" = "RESET" ]; then
+        ACTION=$(notify_action "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_CONFIRM_RESET]}" \
+            "reset=${MSG[BUTTON_RESET]}" "cancel=${MSG[BUTTON_CANCEL]}")
+
+        if [ "$ACTION" = "reset" ]; then
+            layout_conf_reset
+            rc=$?
+            if [ "$rc" -eq 0 ]; then
+                log INFO "Window layout settings reset"
+                notify_ok "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_RESET_DONE]}"
+            elif [ "$rc" -eq 2 ]; then
+                log WARN "Window layout settings reset but sway reload failed"
+                notify_warn "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_RELOAD_FAILED]}"
+            else
+                log ERROR "Could not reset window layout settings"
+                notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_FAILED]}"
+            fi
+        fi
         continue
     fi
-    conf_key="${key,,}"
-    label="${MSG[LABEL_$key]:-$key}"
-    value=$(layout_value_label "$conf_key")
-    MENU_LINES+=("$ICON_VALUE $(i18n_template "${MSG[ITEM_FORMAT]:-{LABEL}: {VALUE}}" \
-        LABEL="$label" VALUE="$value")")
-    MENU_KEYS+=("$conf_key")
-done
 
-if [ "${#MENU_LINES[@]}" -eq 0 ]; then
-    log ERROR "Window layout menu has no entries"
-    notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_NO_ITEMS]:-No items found}"
-    exit 1
-fi
+    # --- Change one setting ----------------------------------------------
+    CURRENT=$(layout_conf_get "$KEY" 2>/dev/null) ||
+        CURRENT=$(layout_conf_default "$KEY")
 
-pkill -x fuzzel 2>/dev/null || true
+    NEW_VALUE=$(choose_layout_value "$KEY") || break
+    [ -n "$NEW_VALUE" ] || break
+    [ "$NEW_VALUE" = "$CURRENT" ] && continue
 
-MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" |
-    awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
-(( MAX_WIDTH > MAX_MENU_WIDTH )) && MAX_WIDTH=$MAX_MENU_WIDTH
+    if ! layout_conf_valid_value "$KEY" "$NEW_VALUE"; then
+        log ERROR "Invalid window layout value: key=$KEY value=$NEW_VALUE"
+        notify_error "${MSG[NOTIFY_TITLE]}" \
+            "$(i18n_template "${MSG[MSG_INVALID_VALUE]}" VALUE="$NEW_VALUE")"
+        continue
+    fi
 
-SELECTED=$(printf '%s\n' "${MENU_LINES[@]}" |
-    fuzzel --dmenu --anchor=top-right --log-no-syslog --minimal-lines \
-        --lines="${#MENU_LINES[@]}" --width="$MAX_WIDTH" --hide-prompt "$@") || true
-[ -z "$SELECTED" ] && exit 0
+    if ! layout_conf_check_titlebar "$KEY" "$NEW_VALUE"; then
+        log ERROR "Window layout value conflicts with the titlebar setting: key=$KEY value=$NEW_VALUE"
+        notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_TITLEBAR_CONFLICT]}"
+        continue
+    fi
 
-SELECTED_INDEX=-1
-for i in "${!MENU_LINES[@]}"; do
-    if [ "${MENU_LINES[$i]}" = "$SELECTED" ]; then
-        SELECTED_INDEX=$i
-        break
+    layout_conf_write "$KEY" "$NEW_VALUE"
+    rc=$?
+
+    LABEL=$(label_for_conf_key "$KEY")
+    VALUE_DISPLAY=$(layout_value_label "$KEY")
+
+    if [ "$rc" -eq 0 ]; then
+        log INFO "Window layout setting changed: key=$KEY value=$NEW_VALUE"
+        notify_ok "${MSG[NOTIFY_TITLE]}" \
+            "$(i18n_template "${MSG[MSG_SAVED]}" LABEL="$LABEL" VALUE="$VALUE_DISPLAY")"
+    elif [ "$rc" -eq 2 ]; then
+        log WARN "Window layout setting saved but not applied live: key=$KEY"
+        notify_warn "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_RELOAD_FAILED]}"
+    else
+        log ERROR "Could not save window layout setting: key=$KEY value=$NEW_VALUE"
+        notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_FAILED]}"
+        exit 1
     fi
 done
-[ "$SELECTED_INDEX" -lt 0 ] && exit 0
-
-KEY="${MENU_KEYS[$SELECTED_INDEX]}"
-[ -n "$KEY" ] || exit 0
-
-# --- Reset ---------------------------------------------------------------
-if [ "$KEY" = "RESET" ]; then
-    ACTION=$(notify_action "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_CONFIRM_RESET]}" \
-        "reset=${MSG[BUTTON_RESET]}" "cancel=${MSG[BUTTON_CANCEL]}")
-
-    if [ "$ACTION" = "reset" ]; then
-        layout_conf_reset
-        rc=$?
-        if [ "$rc" -eq 0 ]; then
-            log INFO "Window layout settings reset"
-            notify_ok "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_RESET_DONE]}"
-        elif [ "$rc" -eq 2 ]; then
-            log WARN "Window layout settings reset but sway reload failed"
-            notify_warn "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_RELOAD_FAILED]}"
-        else
-            log ERROR "Could not reset window layout settings"
-            notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_FAILED]}"
-        fi
-    fi
-    exit 0
-fi
-
-# --- Change one setting --------------------------------------------------
-CURRENT=$(layout_conf_get "$KEY" 2>/dev/null) ||
-    CURRENT=$(layout_conf_default "$KEY")
-
-NEW_VALUE=$(choose_layout_value "$KEY") || exit 0
-[ -n "$NEW_VALUE" ] || exit 0
-[ "$NEW_VALUE" = "$CURRENT" ] && exit 0
-
-if ! layout_conf_valid_value "$KEY" "$NEW_VALUE"; then
-    log ERROR "Invalid window layout value: key=$KEY value=$NEW_VALUE"
-    notify_error "${MSG[NOTIFY_TITLE]}" \
-        "$(i18n_template "${MSG[MSG_INVALID_VALUE]}" VALUE="$NEW_VALUE")"
-    exit 1
-fi
-
-if ! layout_conf_check_titlebar "$KEY" "$NEW_VALUE"; then
-    log ERROR "Window layout value conflicts with the titlebar setting: key=$KEY value=$NEW_VALUE"
-    notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_TITLEBAR_CONFLICT]}"
-    exit 1
-fi
-
-layout_conf_write "$KEY" "$NEW_VALUE"
-rc=$?
-
-LABEL=$(label_for_conf_key "$KEY")
-VALUE_DISPLAY=$(layout_value_label "$KEY")
-
-if [ "$rc" -eq 0 ]; then
-    log INFO "Window layout setting changed: key=$KEY value=$NEW_VALUE"
-    notify_ok "${MSG[NOTIFY_TITLE]}" \
-        "$(i18n_template "${MSG[MSG_SAVED]}" LABEL="$LABEL" VALUE="$VALUE_DISPLAY")"
-elif [ "$rc" -eq 2 ]; then
-    log WARN "Window layout setting saved but not applied live: key=$KEY"
-    notify_warn "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_RELOAD_FAILED]}"
-else
-    log ERROR "Could not save window layout setting: key=$KEY value=$NEW_VALUE"
-    notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_FAILED]}"
-    exit 1
-fi
 
 exit 0

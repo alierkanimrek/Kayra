@@ -383,7 +383,7 @@ choose_value() {  # choose_value <prompt> <current> <value...>
 
     selected=$(printf '%s\n' "${lines[@]}" |
         fuzzel --dmenu --anchor=top-right --log-no-syslog --minimal-lines \
-            --width="$max_width" --prompt="$prompt") || return 1
+            --width="$max_width" --hide-prompt) || return 1
 
     [[ -z $selected ]] && return 1
     selected="${selected#"$ICON_CHECK "}"

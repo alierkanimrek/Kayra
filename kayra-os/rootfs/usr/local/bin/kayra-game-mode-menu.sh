@@ -87,8 +87,8 @@ done
 pkill -x fuzzel 2>/dev/null || true
 MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
 SELECTED=$(printf '%s\n' "${MENU_LINES[@]}" \
-    | fuzzel --dmenu --log-no-syslog --minimal-lines \
-        --prompt="${MSG[PROMPT]} " --width="$MAX_WIDTH") || true
+    | fuzzel --dmenu --log-no-syslog --minimal-lines --hide-prompt \
+        --width="$MAX_WIDTH") || true
 [ -z "$SELECTED" ] && exit 0
 
 PROFILE=${MENU_MAP[$SELECTED]:-}

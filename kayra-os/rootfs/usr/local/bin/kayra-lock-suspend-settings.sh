@@ -2,10 +2,13 @@
 #
 # kayra-lock-suspend-settings.sh - Lock and suspend settings for Kayra OS.
 #
-# Opens one fuzzel menu with the user and system power settings:
+# Opens a fuzzel menu with the user and system power settings:
 #   user   lock timeout, screen-off timeout
 #   system automatic suspend (battery/AC), battery warning thresholds
 #   status current automatic suspend state from kayra-power-monitor
+#
+# The menu is shown again after each change. Esc in the main menu or in a
+# value submenu closes the script.
 #
 # User values are written to ~/.config/kayra/settings.conf. System values are
 # written through the admin-only kayra-power-services job socket, which stores
@@ -248,7 +251,7 @@ choose_value() {  # choose_value <prompt> <current> <value...>
     local selected
     selected=$(printf '%s\n' "${lines[@]}" |
         fuzzel --dmenu --anchor=top-right --log-no-syslog --minimal-lines \
-            --width="$max_width" --prompt="$prompt") || return 1
+            --width="$max_width" --hide-prompt) || return 1
 
     [ -z "$selected" ] && return 1
     selected="${selected#"$ICON_CHECK "}"
@@ -347,121 +350,123 @@ reset_system() {
     return 1
 }
 
-read_user_settings
-read_system_settings
-read_monitor_state
-build_menu
+while :; do
+    read_user_settings
+    read_system_settings
+    read_monitor_state
+    build_menu
 
-MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" |
-    awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+    MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" |
+        awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
 
-pkill -x fuzzel 2>/dev/null || true
+    pkill -x fuzzel 2>/dev/null || true
 
-SELECTED=$(printf '%s\n' "${MENU_LINES[@]}" |
-    fuzzel --dmenu --anchor=top-right --log-no-syslog --minimal-lines \
-        --width="$MAX_WIDTH" --hide-prompt "$@") || true
+    SELECTED=$(printf '%s\n' "${MENU_LINES[@]}" |
+        fuzzel --dmenu --anchor=top-right --log-no-syslog --minimal-lines \
+            --width="$MAX_WIDTH" --hide-prompt "$@") || break
 
-[ -z "$SELECTED" ] && exit 0
+    [ -z "$SELECTED" ] && break
 
-SELECTED_INDEX=-1
-for i in "${!MENU_LINES[@]}"; do
-    if [ "${MENU_LINES[$i]}" = "$SELECTED" ]; then
-        SELECTED_INDEX=$i
-        break
-    fi
+    SELECTED_INDEX=-1
+    for i in "${!MENU_LINES[@]}"; do
+        if [ "${MENU_LINES[$i]}" = "$SELECTED" ]; then
+            SELECTED_INDEX=$i
+            break
+        fi
+    done
+
+    (( SELECTED_INDEX < 0 )) && break
+    SELECTED_ID="${MENU_IDS[$SELECTED_INDEX]}"
+    [ -n "$SELECTED_ID" ] || break
+
+    case "$SELECTED_ID" in
+        LOCK)
+            value=$(choose_value "${MSG[PROMPT_LOCK]}" "$LOCK_MIN" \
+                1 2 5 10 15 20 30 45 60 90 120) || break
+            [[ -z $value ]] && break
+            if (( DISPLAY_MIN > 0 && value > DISPLAY_MIN )); then
+                notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_INVALID_ORDER]}"
+                continue
+            fi
+            save_user idle_lock_minutes NAME_LOCK "$value" minutes || exit 1
+            ;;
+        DISPLAY)
+            value=$(choose_value "${MSG[PROMPT_DISPLAY]}" "$DISPLAY_MIN" \
+                0 1 2 5 10 15 20 30 45 60 90 120) || break
+            [[ -z $value ]] && break
+            if (( value > 0 && value < LOCK_MIN )); then
+                notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_INVALID_ORDER]}"
+                continue
+            fi
+            save_user idle_display_minutes NAME_DISPLAY "$value" minutes || exit 1
+            ;;
+        SUSPEND_BATTERY|SUSPEND_AC|BATTERY_LOW|BATTERY_CRITICAL)
+            if ! is_kayra_admin; then
+                notify_warn "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_NOT_ADMIN]}"
+                continue
+            fi
+
+            case "$SELECTED_ID" in
+                SUSPEND_BATTERY)
+                    value=$(choose_value "${MSG[PROMPT_SUSPEND_BATTERY]}" "$SUSPEND_BATTERY_MIN" \
+                        0 5 10 15 20 30 45 60 90 120 180 240) || break
+                    [[ -z $value ]] && break
+                    [[ $value == "$SUSPEND_BATTERY_MIN" ]] && continue
+                    SUSPEND_BATTERY_MIN=$value
+                    ;;
+                SUSPEND_AC)
+                    value=$(choose_value "${MSG[PROMPT_SUSPEND_AC]}" "$SUSPEND_AC_MIN" \
+                        0 5 10 15 20 30 45 60 90 120 180 240) || break
+                    [[ -z $value ]] && break
+                    [[ $value == "$SUSPEND_AC_MIN" ]] && continue
+                    SUSPEND_AC_MIN=$value
+                    ;;
+                BATTERY_LOW)
+                    value=$(choose_value "${MSG[PROMPT_BATTERY_LOW]}" "$LOW_PERCENT" \
+                        5 10 15 20 25 30 40 50) || break
+                    [[ -z $value ]] && break
+                    [[ $value == "$LOW_PERCENT" ]] && continue
+                    if (( value <= CRITICAL_PERCENT )); then
+                        notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_INVALID_CRITICAL]}"
+                        continue
+                    fi
+                    LOW_PERCENT=$value
+                    ;;
+                BATTERY_CRITICAL)
+                    value=$(choose_value "${MSG[PROMPT_BATTERY_CRITICAL]}" "$CRITICAL_PERCENT" \
+                        5 10 15 20 25 30) || break
+                    [[ -z $value ]] && break
+                    [[ $value == "$CRITICAL_PERCENT" ]] && continue
+                    if (( value >= LOW_PERCENT )); then
+                        notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_INVALID_CRITICAL]}"
+                        continue
+                    fi
+                    CRITICAL_PERCENT=$value
+                    ;;
+            esac
+            save_system || exit 1
+            ;;
+        STATUS)
+            detail=$(i18n_template "${MSG[MSG_STATUS_DETAIL]}" \
+                STATE="$(state_label)" \
+                THRESHOLD="$(format_minutes "$MONITOR_THRESHOLD")" \
+                REASON="$(reason_label "$MONITOR_REASON")")
+            notify_info "${MSG[NOTIFY_TITLE]}" "$detail"
+            ;;
+        RESET_USER)
+            if [[ ! -f $CONFIG_FILE ]]; then
+                notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_NO_SETTINGS]}"
+                exit 1
+            fi
+            conf_set idle_lock_minutes 5
+            conf_set idle_display_minutes 10
+            notify_ok "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_RESET_USER]}"
+            log INFO "User lock and screen settings reset"
+            ;;
+        RESET_SYSTEM)
+            reset_system || exit 1
+            ;;
+    esac
 done
-
-(( SELECTED_INDEX < 0 )) && exit 0
-SELECTED_ID="${MENU_IDS[$SELECTED_INDEX]}"
-[ -n "$SELECTED_ID" ] || exit 0
-
-case "$SELECTED_ID" in
-    LOCK)
-        value=$(choose_value "${MSG[PROMPT_LOCK]}" "$LOCK_MIN" \
-            1 2 5 10 15 20 30 45 60 90 120) || exit 0
-        [[ -z $value ]] && exit 0
-        if (( DISPLAY_MIN > 0 && value > DISPLAY_MIN )); then
-            notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_INVALID_ORDER]}"
-            exit 1
-        fi
-        save_user idle_lock_minutes NAME_LOCK "$value" minutes || exit 1
-        ;;
-    DISPLAY)
-        value=$(choose_value "${MSG[PROMPT_DISPLAY]}" "$DISPLAY_MIN" \
-            0 1 2 5 10 15 20 30 45 60 90 120) || exit 0
-        [[ -z $value ]] && exit 0
-        if (( value > 0 && value < LOCK_MIN )); then
-            notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_INVALID_ORDER]}"
-            exit 1
-        fi
-        save_user idle_display_minutes NAME_DISPLAY "$value" minutes || exit 1
-        ;;
-    SUSPEND_BATTERY|SUSPEND_AC|BATTERY_LOW|BATTERY_CRITICAL)
-        if ! is_kayra_admin; then
-            notify_warn "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_NOT_ADMIN]}"
-            exit 0
-        fi
-
-        case "$SELECTED_ID" in
-            SUSPEND_BATTERY)
-                value=$(choose_value "${MSG[PROMPT_SUSPEND_BATTERY]}" "$SUSPEND_BATTERY_MIN" \
-                    0 5 10 15 20 30 45 60 90 120 180 240) || exit 0
-                [[ -z $value ]] && exit 0
-                [[ $value == "$SUSPEND_BATTERY_MIN" ]] && exit 0
-                SUSPEND_BATTERY_MIN=$value
-                ;;
-            SUSPEND_AC)
-                value=$(choose_value "${MSG[PROMPT_SUSPEND_AC]}" "$SUSPEND_AC_MIN" \
-                    0 5 10 15 20 30 45 60 90 120 180 240) || exit 0
-                [[ -z $value ]] && exit 0
-                [[ $value == "$SUSPEND_AC_MIN" ]] && exit 0
-                SUSPEND_AC_MIN=$value
-                ;;
-            BATTERY_LOW)
-                value=$(choose_value "${MSG[PROMPT_BATTERY_LOW]}" "$LOW_PERCENT" \
-                    5 10 15 20 25 30 40 50) || exit 0
-                [[ -z $value ]] && exit 0
-                [[ $value == "$LOW_PERCENT" ]] && exit 0
-                if (( value <= CRITICAL_PERCENT )); then
-                    notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_INVALID_CRITICAL]}"
-                    exit 1
-                fi
-                LOW_PERCENT=$value
-                ;;
-            BATTERY_CRITICAL)
-                value=$(choose_value "${MSG[PROMPT_BATTERY_CRITICAL]}" "$CRITICAL_PERCENT" \
-                    5 10 15 20 25 30) || exit 0
-                [[ -z $value ]] && exit 0
-                [[ $value == "$CRITICAL_PERCENT" ]] && exit 0
-                if (( value >= LOW_PERCENT )); then
-                    notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_INVALID_CRITICAL]}"
-                    exit 1
-                fi
-                CRITICAL_PERCENT=$value
-                ;;
-        esac
-        save_system || exit 1
-        ;;
-    STATUS)
-        detail=$(i18n_template "${MSG[MSG_STATUS_DETAIL]}" \
-            STATE="$(state_label)" \
-            THRESHOLD="$(format_minutes "$MONITOR_THRESHOLD")" \
-            REASON="$(reason_label "$MONITOR_REASON")")
-        notify_info "${MSG[NOTIFY_TITLE]}" "$detail"
-        ;;
-    RESET_USER)
-        if [[ ! -f $CONFIG_FILE ]]; then
-            notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_NO_SETTINGS]}"
-            exit 1
-        fi
-        conf_set idle_lock_minutes 5
-        conf_set idle_display_minutes 10
-        notify_ok "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_RESET_USER]}"
-        log INFO "User lock and screen settings reset"
-        ;;
-    RESET_SYSTEM)
-        reset_system || exit 1
-        ;;
-esac
 
 exit 0

@@ -4,8 +4,9 @@
 #
 # Opens a fuzzel menu with the touchpad settings. Selecting a row applies one
 # change, writes it to ~/.config/sway/input-touchpad.conf and reloads sway.
-# Supported values are read from the running sway session, so settings that
-# the device does not offer are not shown.
+# The menu is shown again after each change; Esc closes it. Supported values
+# are read from the running sway session, so settings that the device does not
+# offer are not shown.
 #
 # Part of the "Touch & Mouse" menu (kayra-input-settings.sh).
 #

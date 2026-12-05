@@ -12,10 +12,11 @@
 #
 # scope: touchpad, pointer, touch, device:<identifier>
 #
-# Every selected row applies one change and exits; reopen the menu for the
-# next change. Boolean rows toggle, choice rows open a second fuzzel menu.
-# The values are always written as the English tokens sway expects, while the
-# labels and the notification text come from i18n_INPUT_SETTINGS.
+# The menu is shown again after each change; Esc in the menu or in a value
+# submenu closes the calling script. Boolean rows toggle immediately, choice
+# rows open a second fuzzel menu. The values are always written as the English
+# tokens sway expects, while the labels and the notification text come from
+# i18n_INPUT_SETTINGS.
 #
 # Used commands: fuzzel, pkill, awk, printf, jq (through input-conf.sh)
 #
@@ -145,8 +146,7 @@ input_menu_pick() {
 
     selected=$(printf '%s\n' "${lines[@]}" |
         fuzzel --dmenu --anchor=top-right --log-no-syslog \
-            --prompt="${MSG[PROMPT_VALUE]:-Select: }" \
-            --width="$max_width") || true
+            --hide-prompt --width="$max_width") || true
     [ -z "$selected" ] && return 3
 
     idx=-1
@@ -170,7 +170,7 @@ input_menu_run() {
     local scope="$1" title_key="$2"
     shift 2
     local -a keys=("$@")
-    local key value label line_value selected idx max_width
+    local key value label line_value selected idx max_width rc
     local -a lines=() menu_keys=() _values=()
 
     if ! input_conf_scope_exists "$scope"; then
@@ -179,76 +179,80 @@ input_menu_run() {
         return 1
     fi
 
-    for key in "${keys[@]}"; do
-        mapfile -t _values < <(input_menu_values "$scope" "$key" 2>/dev/null || true)
-        [ "${#_values[@]}" -eq 0 ] && continue
+    while :; do
+        lines=()
+        menu_keys=()
+        _values=()
 
-        value=$(input_menu_current "$scope" "$key")
-        label=$(input_menu_label "$key")
-        line_value=$(input_menu_value_label "$key" "$value")
-        [ -n "$line_value" ] || line_value="${MSG[VALUE_DEFAULT]:-Default}"
+        for key in "${keys[@]}"; do
+            mapfile -t _values < <(input_menu_values "$scope" "$key" 2>/dev/null || true)
+            [ "${#_values[@]}" -eq 0 ] && continue
 
-        if input_menu_is_boolean "$key"; then
-            if [ "$value" = "enabled" ]; then
-                lines+=("$INPUT_MENU_ICON_ON $label: $line_value")
+            value=$(input_menu_current "$scope" "$key")
+            label=$(input_menu_label "$key")
+            line_value=$(input_menu_value_label "$key" "$value")
+            [ -n "$line_value" ] || line_value="${MSG[VALUE_DEFAULT]:-Default}"
+
+            if input_menu_is_boolean "$key"; then
+                if [ "$value" = "enabled" ]; then
+                    lines+=("$INPUT_MENU_ICON_ON $label: $line_value")
+                else
+                    lines+=("$INPUT_MENU_ICON_OFF $label: $line_value")
+                fi
             else
-                lines+=("$INPUT_MENU_ICON_OFF $label: $line_value")
+                lines+=("$INPUT_MENU_ICON_VALUE $label: $line_value")
             fi
+            menu_keys+=("$key")
+        done
+
+        if [ "${#lines[@]}" -eq 0 ]; then
+            log WARN "No configurable input settings for scope: $scope"
+            notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_NO_ITEMS]:-No items found}"
+            return 1
+        fi
+
+        pkill -x fuzzel 2>/dev/null || true
+        max_width=$(printf '%s\n' "${lines[@]}" |
+            awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+
+        selected=$(printf '%s\n' "${lines[@]}" |
+            fuzzel --dmenu --anchor=top-right --log-no-syslog \
+                --prompt="${MSG[$title_key]:-} " \
+                --width="$max_width") || true
+        [ -z "$selected" ] && return 0
+
+        idx=-1
+        for i in "${!lines[@]}"; do
+            if [ "${lines[$i]}" = "$selected" ]; then
+                idx=$i
+                break
+            fi
+        done
+        [ "$idx" -lt 0 ] && return 0
+
+        key="${menu_keys[$idx]}"
+        label=$(input_menu_label "$key")
+
+        INPUT_MENU_NEW_VALUE=""
+        input_menu_pick "$scope" "$key"
+        rc=$?
+
+        if [ "$rc" -eq 3 ]; then
+            return 0
+        elif [ "$rc" -eq 0 ]; then
+            line_value=$(input_menu_value_label "$key" "$INPUT_MENU_NEW_VALUE")
+            log INFO "Input setting changed: scope=$scope key=$key value=$INPUT_MENU_NEW_VALUE"
+            notify_ok "${MSG[NOTIFY_TITLE]}" \
+                "$(i18n_template "${MSG[MSG_SAVED]:-{LABEL}: {VALUE}}" \
+                    LABEL="$label" VALUE="$line_value")"
+        elif [ "$rc" -eq 2 ]; then
+            log WARN "Input setting saved but sway reload failed: scope=$scope key=$key"
+            notify_warn "${MSG[NOTIFY_TITLE]}" \
+                "${MSG[MSG_RELOAD_FAILED]:-The setting was saved, but sway could not be reloaded}"
         else
-            lines+=("$INPUT_MENU_ICON_VALUE $label: $line_value")
-        fi
-        menu_keys+=("$key")
-    done
-
-    if [ "${#lines[@]}" -eq 0 ]; then
-        log WARN "No configurable input settings for scope: $scope"
-        notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_NO_ITEMS]:-No items found}"
-        return 1
-    fi
-
-    pkill -x fuzzel 2>/dev/null || true
-    max_width=$(printf '%s\n' "${lines[@]}" |
-        awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
-
-    selected=$(printf '%s\n' "${lines[@]}" |
-        fuzzel --dmenu --anchor=top-right --log-no-syslog \
-            --prompt="${MSG[$title_key]:-} " \
-            --width="$max_width") || true
-    [ -z "$selected" ] && return 0
-
-    idx=-1
-    for i in "${!lines[@]}"; do
-        if [ "${lines[$i]}" = "$selected" ]; then
-            idx=$i
-            break
+            log ERROR "Could not save input setting: scope=$scope key=$key"
+            notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_FAILED]:-Could not save the setting}"
+            return 1
         fi
     done
-    [ "$idx" -lt 0 ] && return 0
-
-    key="${menu_keys[$idx]}"
-    label=$(input_menu_label "$key")
-
-    INPUT_MENU_NEW_VALUE=""
-    input_menu_pick "$scope" "$key"
-    local rc=$?
-
-    if [ "$rc" -eq 3 ]; then
-        return 0
-    elif [ "$rc" -eq 0 ]; then
-        line_value=$(input_menu_value_label "$key" "$INPUT_MENU_NEW_VALUE")
-        log INFO "Input setting changed: scope=$scope key=$key value=$INPUT_MENU_NEW_VALUE"
-        notify_ok "${MSG[NOTIFY_TITLE]}" \
-            "$(i18n_template "${MSG[MSG_SAVED]:-{LABEL}: {VALUE}}" \
-                LABEL="$label" VALUE="$line_value")"
-    elif [ "$rc" -eq 2 ]; then
-        log WARN "Input setting saved but sway reload failed: scope=$scope key=$key"
-        notify_warn "${MSG[NOTIFY_TITLE]}" \
-            "${MSG[MSG_RELOAD_FAILED]:-The setting was saved, but sway could not be reloaded}"
-    else
-        log ERROR "Could not save input setting: scope=$scope key=$key"
-        notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_FAILED]:-Could not save the setting}"
-        return 1
-    fi
-
-    return 0
 }

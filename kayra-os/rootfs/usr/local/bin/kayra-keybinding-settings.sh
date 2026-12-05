@@ -143,7 +143,8 @@ show_confirm_menu() {
     local out rc
     out=$(printf '%s\n' "${lines[@]}" |
         fuzzel --dmenu --anchor=top-right --log-no-syslog \
-            --minimal-lines --lines="${#lines[@]}" --width="$width" --prompt="$prompt")
+            --minimal-lines --lines="${#lines[@]}" --width="$width" \
+            --mesg="$prompt" --hide-prompt)
     rc=$?
     if (( rc != 0 )) || [[ -z $out ]]; then
         CANCELLED=1

@@ -185,7 +185,7 @@ MAX_WIDTH=$(printf '%s\n' "${ACTIONS[@]}" |
 ACTION=$(printf '%s\n' "${ACTIONS[@]}" |
     fuzzel --dmenu --anchor=top-right --log-no-syslog \
         --minimal-lines --lines="${#ACTIONS[@]}" --width="$MAX_WIDTH" \
-        --prompt="${MSG[PROMPT_ACTION]:-Select an action: }") || true
+        --hide-prompt) || true
 [ -z "$ACTION" ] && exit 0
 
 case "$ACTION" in

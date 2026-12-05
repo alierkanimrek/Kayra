@@ -4,7 +4,8 @@
 #
 # Opens a fuzzel menu with the touchscreen settings. Selecting a row applies
 # one change, writes it to ~/.config/sway/input-touch.conf and reloads sway.
-# The output list comes from the running sway session.
+# The menu is shown again after each change; Esc closes it. The output list
+# comes from the running sway session.
 #
 # Part of the "Touch & Mouse" menu (kayra-input-settings.sh).
 #

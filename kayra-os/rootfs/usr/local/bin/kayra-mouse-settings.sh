@@ -4,7 +4,8 @@
 #
 # Opens a fuzzel menu with the pointer settings. Selecting a row applies one
 # change, writes it to ~/.config/sway/input-pointer.conf and reloads sway.
-# Supported values are read from the running sway session.
+# The menu is shown again after each change; Esc closes it. Supported values
+# are read from the running sway session.
 #
 # Part of the "Touch & Mouse" menu (kayra-input-settings.sh).
 #
