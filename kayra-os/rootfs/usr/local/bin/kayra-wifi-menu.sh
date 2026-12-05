@@ -155,7 +155,7 @@ choose_security() {
         "${MSG[SECURITY_PROTECTED]}" \
         "${MSG[SECURITY_ENTERPRISE]}" \
         | fuzzel --dmenu --anchor=top-right --log-no-syslog --minimal-lines --hide-prompt \
-            --prompt="${MSG[PROMPT_SECURITY]}" --width=42)
+            --width=42)
     printf '%s\n' "$selection"
 }
 
@@ -441,7 +441,7 @@ manage_saved() {
             pkill -x fuzzel 2>/dev/null || true
             selection=$(printf '%s\n' "${MSG[ACTION_FORGET]}" "${MSG[ACTION_CANCEL]}" \
                 | fuzzel --dmenu --anchor=top-right --log-no-syslog --minimal-lines --hide-prompt \
-                    --prompt="${MSG[PROMPT_FORGET]}" --width=42)
+                    --mesg="${MSG[PROMPT_FORGET]}" --width=42)
 
             if [[ "$selection" == "${MSG[ACTION_FORGET]}" ]]; then
                 if net_wifi_forget "$profile" >/dev/null 2>&1; then

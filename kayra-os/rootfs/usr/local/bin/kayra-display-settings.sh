@@ -253,7 +253,7 @@ pkill -x fuzzel 2>/dev/null || true
 MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
 SELECTED=$(printf '%s\n' "${LINES[@]}" \
     | fuzzel --dmenu --anchor=top-right --log-no-syslog \
-        --prompt="${MSG[PROMPT_OUTPUT]} " --width="$MAX_WIDTH" "$@") || true
+        --hide-prompt --width="$MAX_WIDTH" "$@") || true
 [ -z "$SELECTED" ] && exit 0
 
 # The output name is the first field after the icon.
@@ -290,7 +290,7 @@ pkill -x fuzzel 2>/dev/null || true
 MAX_WIDTH=$(printf '%s\n' "${ACTIONS[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
 CHOICE=$(printf '%s\n' "${ACTIONS[@]}" \
     | fuzzel --dmenu --anchor=top-right --log-no-syslog \
-        --prompt="${MSG[PROMPT_ACTION]} " --width="$MAX_WIDTH" "$@") || true
+        --hide-prompt --width="$MAX_WIDTH" "$@") || true
 [ -z "$CHOICE" ] && exit 0
 
 # --- Apply ---------------------------------------------------------------

@@ -27,7 +27,7 @@ source /usr/local/lib/kayra/input-menu.sh
 
 input_conf_ensure
 
-input_menu_run touchpad TITLE_TOUCHPAD \
+input_menu_run touchpad \
     tap \
     tap_button_map \
     natural_scroll \

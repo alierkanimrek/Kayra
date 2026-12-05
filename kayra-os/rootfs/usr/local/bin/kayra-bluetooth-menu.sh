@@ -142,7 +142,7 @@ MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n >
 pkill -x fuzzel 2>/dev/null || true
 selection=$(printf '%s\n' "${menu_lines[@]}" \
     | fuzzel --dmenu --anchor=top-right --log-no-syslog --minimal-lines --hide-prompt \
-        --placeholder="${MSG[PROMPT_SELECT]}" --prompt="${MSG[PROMPT_LABEL]}" \
+        --placeholder="${MSG[PROMPT_SELECT]}" \
         --width="$MAX_WIDTH")
 
 if [[ -z "$selection" ]]; then

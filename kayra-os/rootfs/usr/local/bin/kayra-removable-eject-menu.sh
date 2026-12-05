@@ -45,7 +45,7 @@ MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n >
 pkill -x fuzzel 2>/dev/null || true
 sel=$(printf '%s\n' "${LINES[@]}" | fuzzel --dmenu --anchor=top-right --log-no-syslog \
         --minimal-lines --lines="${#LINES[@]}" --width="$MAX_WIDTH" \
-        --prompt="${MSG[EJECT_TITLE]}: ") || exit 0
+        --hide-prompt) || exit 0
 disk=$(awk '{print $1}' <<<"$sel")
 [ -n "$disk" ] || exit 0
 

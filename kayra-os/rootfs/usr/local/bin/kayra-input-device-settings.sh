@@ -138,8 +138,7 @@ MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" |
 
 SELECTED=$(printf '%s\n' "${LINES[@]}" |
     fuzzel --dmenu --anchor=top-right --log-no-syslog \
-        --prompt="${MSG[PROMPT_DEVICE]:-Select a device: }" \
-        --width="$MAX_WIDTH") || true
+        --hide-prompt --width="$MAX_WIDTH") || true
 [ -z "$SELECTED" ] && exit 0
 
 SELECTED_INDEX=-1
@@ -191,7 +190,7 @@ ACTION=$(printf '%s\n' "${ACTIONS[@]}" |
 case "$ACTION" in
     "${MSG[ITEM_EDIT]:-Edit settings}")
         mapfile -t KEYS < <(device_keys "$DEVICE_TYPE")
-        input_menu_run "device:$DEVICE_ID" TITLE_DEVICE "${KEYS[@]}"
+        input_menu_run "device:$DEVICE_ID" "${KEYS[@]}"
         ;;
     "${MSG[ITEM_RESET_DEVICE]:-Reset this device}")
         CONFIRM=$(notify_action "${MSG[NOTIFY_TITLE]}" \

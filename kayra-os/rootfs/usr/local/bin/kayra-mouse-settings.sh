@@ -26,7 +26,7 @@ source /usr/local/lib/kayra/input-menu.sh
 
 input_conf_ensure
 
-input_menu_run pointer TITLE_MOUSE \
+input_menu_run pointer \
     natural_scroll \
     left_handed \
     middle_emulation \

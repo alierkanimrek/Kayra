@@ -26,7 +26,7 @@ source /usr/local/lib/kayra/input-menu.sh
 
 input_conf_ensure
 
-input_menu_run touch TITLE_TOUCHSCREEN \
+input_menu_run touch \
     map_to_output \
     rotation_angle \
     events

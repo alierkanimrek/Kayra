@@ -140,8 +140,7 @@ fi
 pkill -x fuzzel 2>/dev/null || true
 
 SELECTED=$(printf '%s\n' "${MENU_LINES[@]}" | fuzzel --dmenu --log-no-syslog --hide-prompt \
-    --width 60 --lines 20 --mesg="${MSG[MSG_MESG]:-Modules}" \
-    --prompt="${MSG[PROMPT_MODULE]:-Module: }") || true
+    --width 60 --lines 20 --mesg="${MSG[MSG_MESG]:-Modules}") || true
 
 [ -z "$SELECTED" ] && exit 0
 

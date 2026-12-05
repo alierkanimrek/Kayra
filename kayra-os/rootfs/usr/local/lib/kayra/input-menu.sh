@@ -8,7 +8,7 @@
 #
 # Usage in a script:
 #   declare -n MSG=i18n_INPUT_SETTINGS
-#   input_menu_run <scope> <title-key> <key> [key ...]
+#   input_menu_run <scope> <key> [key ...]
 #
 # scope: touchpad, pointer, touch, device:<identifier>
 #
@@ -165,10 +165,10 @@ input_menu_pick() {
     return "$rc"
 }
 
-# input_menu_run <scope> <title-key> <key> [key ...]
+# input_menu_run <scope> <key> [key ...]
 input_menu_run() {
-    local scope="$1" title_key="$2"
-    shift 2
+    local scope="$1"
+    shift
     local -a keys=("$@")
     local key value label line_value selected idx max_width rc
     local -a lines=() menu_keys=() _values=()
@@ -217,8 +217,7 @@ input_menu_run() {
 
         selected=$(printf '%s\n' "${lines[@]}" |
             fuzzel --dmenu --anchor=top-right --log-no-syslog \
-                --prompt="${MSG[$title_key]:-} " \
-                --width="$max_width") || true
+                --hide-prompt --width="$max_width") || true
         [ -z "$selected" ] && return 0
 
         idx=-1
