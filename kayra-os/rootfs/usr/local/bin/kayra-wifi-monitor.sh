@@ -3,22 +3,29 @@
 # Wi-Fi Monitor - Waybar status producer for the "custom/wifi" module.
 #
 # Commands used:
-#   bash, nmcli, ip, awk, jq, sleep, mkdir, rm
+#   bash, nmcli, ip, awk, jq, date, sleep, mkdir, rm
 #
 # Behavior:
+#   - NetworkManager not running: warning icon and "blocked" class.
 #   - No Wi-Fi device: empty output with the "hidden" class.
-#   - Wi-Fi device present but not connected: warning icon and "disconnected" class.
-#   - Connected: signal-strength icon and "connected" class. The tooltip contains
-#     the device name, SSID, IPv4 address, and signal strength.
+#   - Wi-Fi radio off: warning icon and "off" class.
+#   - Wi-Fi blocked by rfkill: warning icon and "blocked" class.
+#   - Device present but not connected: warning icon and "disconnected" class.
+#   - Connected: signal-strength icon, "connected" class. A limited or captive
+#     portal connection uses "limited" or "portal" so the user can see that the
+#     link is up but the internet is not usable.
+#   - While the Wi-Fi menu is scanning, a sync icon and the "busy" class show
+#     that the menu is working; the flag expires after 30 seconds.
 #
 # Monitoring:
-#   - "ip monitor link address" triggers an immediate refresh after link or
-#     address changes.
+#   - "ip monitor link address" refreshes after link or address changes.
+#   - "nmcli monitor" refreshes after NetworkManager connection changes.
 #   - A periodic refresh runs every 15 seconds because signal-strength changes
-#     do not always produce a link or address event.
+#     do not always produce a link, address or connection event.
 #
-# Dependencies: nmcli (NetworkManager), jq, iproute2 (ip monitor), awk.
+# Dependencies: NetworkManager (nmcli), jq, iproute2 (ip monitor), awk.
 
+set -uo pipefail
 export LC_ALL=C.UTF-8
 
 source /usr/local/lib/kayra/single-instance.sh
@@ -26,6 +33,7 @@ single_instance
 
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/i18n.sh
+source /usr/local/lib/kayra/network.sh
 declare -n MSG=i18n_WIFI_MONITOR
 
 # Material Symbols codepoints used by the Waybar module.
@@ -34,13 +42,16 @@ ICON_L1=$(printf '%b' '\U0000EBE4')
 ICON_L2=$(printf '%b' '\U0000EBD6')
 ICON_L3=$(printf '%b' '\U0000EBE1')
 ICON_L4=$(printf '%b' '\U0000E1D8')
+ICON_BUSY=$(printf '%b' '\U0000E627')   # sync
 
 RUN_DIR="${XDG_RUNTIME_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}}/wifi-monitor"
 WATCH_FLAG="$RUN_DIR/event"
+MENU_BUSY_FLAG="$RUN_DIR/menu-busy"
+MENU_BUSY_MAX_AGE=30
 LAST_STATUS=""
 LAST_REFRESH=0
 
-for required_command in nmcli ip awk jq; do
+for required_command in nmcli ip awk; do
     if ! command -v "$required_command" >/dev/null 2>&1; then
         log ERROR "Required command not found: $required_command" >&2
         exit 1
@@ -50,49 +61,75 @@ done
 mkdir -p "$RUN_DIR"
 rm -f "$WATCH_FLAG"
 
-get_wifi_iface() {
-    nmcli --terse --escape no --fields DEVICE,TYPE device status 2>/dev/null \
-        | awk -F: '$2 == "wifi" { print $1; exit }'
+# Keep the single-instance cleanup and remove the event flag on exit.
+trap '_si_cleanup; rm -f "$WATCH_FLAG"' EXIT
+
+# Prints the localized description of a non-connected device state.
+state_label() {
+    case "$1" in
+        connecting*)  printf '%s\n' "${MSG[STATE_CONNECTING]}" ;;
+        unavailable)  printf '%s\n' "${MSG[STATE_UNAVAILABLE]}" ;;
+        unmanaged)    printf '%s\n' "${MSG[STATE_UNMANAGED]}" ;;
+        *)            printf '%s\n' "${MSG[STATE_DISCONNECTED]}" ;;
+    esac
 }
 
-get_wifi_state() {
-    local iface="$1"
+# Returns 0 while the Wi-Fi menu is scanning. The menu writes the start time;
+# a stale flag is removed so a crashed menu cannot leave the icon spinning
+# forever.
+menu_busy() {
+    local started now
 
-    nmcli --terse --escape no --fields DEVICE,STATE device status 2>/dev/null \
-        | awk -F: -v iface="$iface" '$1 == iface { print $2; exit }'
+    [[ -f "$MENU_BUSY_FLAG" ]] || return 1
+    started=$(<"$MENU_BUSY_FLAG")
+    now=$(date +%s)
+
+    if [[ "$started" =~ ^[0-9]+$ ]] && (( now - started <= MENU_BUSY_MAX_AGE )); then
+        return 0
+    fi
+
+    rm -f "$MENU_BUSY_FLAG"
+    return 1
 }
 
-get_wifi_details() {
-    local iface="$1"
-    local details
-    local -a fields=()
-
-    details=$(nmcli --terse --escape no --fields IN-USE,SSID,SIGNAL \
-        device wifi list ifname "$iface" 2>/dev/null \
-        | awk -F: '$1 == "*" {
-            ssid = $2;
-            for (i = 3; i < NF; i++) ssid = ssid ":" $i;
-            print ssid;
-            print $NF;
-            exit
-        }')
-
-    [[ -n "$details" ]] && mapfile -t fields <<<"$details"
-
-    WIFI_SSID="${fields[0]:-}"
-    WIFI_SIGNAL="${fields[1]:-0}"
+# Prints the localized internet state for the tooltip.
+internet_label() {
+    case "$1" in
+        full)    printf '%s\n' "${MSG[INTERNET_FULL]}" ;;
+        limited) printf '%s\n' "${MSG[INTERNET_LIMITED]}" ;;
+        portal)  printf '%s\n' "${MSG[INTERNET_PORTAL]}" ;;
+        none)    printf '%s\n' "${MSG[INTERNET_NONE]}" ;;
+        *)       printf '%s\n' "${MSG[INTERNET_UNKNOWN]}" ;;
+    esac
 }
 
 emit_state() {
-    local iface
-    local state
-    local ip4
-    local icon
-    local status
-    local tooltip
+    local iface state radio block profile ssid signal ip4 ip6 connectivity
+    local icon status tooltip class internet state_text
 
-    iface=$(get_wifi_iface)
+    if menu_busy; then
+        status="menu-scan"
+        if [[ "$LAST_STATUS" != "$status" ]]; then
+            log INFO "Wi-Fi status changed: menu is scanning" >&2
+            LAST_STATUS="$status"
+        fi
+        jq -nc --arg icon "$ICON_BUSY" --arg tooltip "${MSG[MENU_SCANNING]}" \
+            '{"text": $icon, "tooltip": $tooltip, "class": "busy"}'
+        return
+    fi
 
+    if ! net_nm_running; then
+        status="nm-down"
+        if [[ "$LAST_STATUS" != "$status" ]]; then
+            log INFO "Wi-Fi status changed: NetworkManager is not running" >&2
+            LAST_STATUS="$status"
+        fi
+        jq -nc --arg icon "$ICON_WARN" --arg tooltip "${MSG[NM_NOT_RUNNING]}" \
+            '{"text": $icon, "tooltip": $tooltip, "class": "blocked"}'
+        return
+    fi
+
+    iface=$(net_wifi_iface)
     if [[ -z "$iface" ]]; then
         status="no-device"
         if [[ "$LAST_STATUS" != "$status" ]]; then
@@ -103,58 +140,103 @@ emit_state() {
         return
     fi
 
-    state=$(get_wifi_state "$iface")
-    if [[ "$state" != "connected" ]]; then
-        status="$iface:disconnected"
+    block=$(net_rfkill_state)
+    if [[ "$block" == "hard" ]]; then
+        status="$iface:hard-blocked"
         if [[ "$LAST_STATUS" != "$status" ]]; then
-            log INFO "Wi-Fi status changed: $iface is disconnected" >&2
+            log INFO "Wi-Fi status changed: $iface is hard blocked" >&2
             LAST_STATUS="$status"
         fi
-
-        jq -nc --arg icon "$ICON_WARN" \
-            --arg disconnected "$(i18n_template "${MSG[DEVICE_DISCONNECTED]}" DEVICE="$iface")" \
-            '{"text": $icon,
-              "tooltip": $disconnected,
-              "class": "disconnected"}'
+        jq -nc --arg icon "$ICON_WARN" --arg tooltip "${MSG[WIFI_BLOCKED_HARD]}" \
+            '{"text": $icon, "tooltip": $tooltip, "class": "blocked"}'
         return
     fi
 
-    get_wifi_details "$iface"
-    [[ "$WIFI_SIGNAL" =~ ^[0-9]+$ ]] || WIFI_SIGNAL=0
-
-    ip4=$(nmcli --terse --escape no --fields IP4.ADDRESS device show "$iface" 2>/dev/null \
-        | awk -F: '$1 ~ /^IP4\.ADDRESS/ {
-            split($2, address, "/");
-            print address[1];
-            exit
-        }')
-    [[ -z "$ip4" ]] && ip4="-"
-    [[ -z "$WIFI_SSID" ]] && WIFI_SSID="-"
-
-    if   (( WIFI_SIGNAL >= 80 )); then icon="$ICON_L4"
-    elif (( WIFI_SIGNAL >= 55 )); then icon="$ICON_L3"
-    elif (( WIFI_SIGNAL >= 30 )); then icon="$ICON_L2"
-    else                                icon="$ICON_L1"
+    radio=$(net_wifi_radio)
+    if [[ "$radio" != "enabled" ]]; then
+        status="$iface:off"
+        if [[ "$LAST_STATUS" != "$status" ]]; then
+            log INFO "Wi-Fi status changed: $iface radio is $radio" >&2
+            LAST_STATUS="$status"
+        fi
+        jq -nc --arg icon "$ICON_WARN" --arg tooltip "${MSG[WIFI_OFF]}" \
+            '{"text": $icon, "tooltip": $tooltip, "class": "off"}'
+        return
     fi
 
-    status="$iface:connected"
+    if [[ "$block" == "soft" ]]; then
+        status="$iface:soft-blocked"
+        if [[ "$LAST_STATUS" != "$status" ]]; then
+            log INFO "Wi-Fi status changed: $iface is soft blocked" >&2
+            LAST_STATUS="$status"
+        fi
+        jq -nc --arg icon "$ICON_WARN" --arg tooltip "${MSG[WIFI_BLOCKED_SOFT]}" \
+            '{"text": $icon, "tooltip": $tooltip, "class": "blocked"}'
+        return
+    fi
+
+    state=$(net_wifi_state "$iface")
+    if [[ "$state" != connected* ]]; then
+        status="$iface:$state"
+        if [[ "$LAST_STATUS" != "$status" ]]; then
+            log INFO "Wi-Fi status changed: $iface is ${state:-unknown}" >&2
+            LAST_STATUS="$status"
+        fi
+
+        state_text=$(state_label "$state")
+        jq -nc --arg icon "$ICON_WARN" \
+            --arg tooltip "$(i18n_template "${MSG[DEVICE_DISCONNECTED]}" DEVICE="$iface" STATE="$state_text")" \
+            '{"text": $icon, "tooltip": $tooltip, "class": "disconnected"}'
+        return
+    fi
+
+    profile=$(net_wifi_active_profile "$iface" 2>/dev/null || true)
+    ssid=$(net_wifi_active_ssid "$iface" 2>/dev/null || true)
+    signal=$(net_wifi_active_signal "$iface")
+    ip4=$(net_ip_address "$iface" IP4.ADDRESS 2>/dev/null || true)
+    ip6=$(net_ip_address "$iface" IP6.ADDRESS 2>/dev/null || true)
+    connectivity=$(net_connectivity_cached)
+
+    [[ -n "$ssid" ]] || ssid="-"
+    [[ -n "$ip4" ]] || ip4="-"
+    [[ -n "$ip6" ]] || ip6="-"
+
+    case $(net_signal_level "$signal") in
+        4) icon="$ICON_L4" ;;
+        3) icon="$ICON_L3" ;;
+        2) icon="$ICON_L2" ;;
+        *) icon="$ICON_L1" ;;
+    esac
+
+    case "$connectivity" in
+        portal)          class="portal" ;;
+        limited|none)    class="limited" ;;
+        *)               class="connected" ;;
+    esac
+
+    internet=$(internet_label "$connectivity")
+    status="$iface:connected:$connectivity"
     if [[ "$LAST_STATUS" != "$status" ]]; then
-        log INFO "Wi-Fi status changed: $iface is connected" >&2
+        log INFO "Wi-Fi status changed: $iface is connected (internet: $connectivity)" >&2
         LAST_STATUS="$status"
     fi
 
     tooltip=$(i18n_template "${MSG[DEVICE_CONNECTED]}" \
-        DEVICE="$iface" SSID="$WIFI_SSID" IP="$ip4" SIGNAL="$WIFI_SIGNAL")
+        DEVICE="$iface" PROFILE="${profile:--}" SSID="$ssid" \
+        IP="$ip4" IP6="$ip6" SIGNAL="$signal" INTERNET="$internet")
 
-    jq -nc --arg icon "$icon" --arg tooltip "$tooltip" \
-        '{"text": $icon,
-          "tooltip": $tooltip,
-          "class": "connected"}'
+    jq -nc --arg icon "$icon" --arg tooltip "$tooltip" --arg class "$class" \
+        '{"text": $icon, "tooltip": $tooltip, "class": $class}'
 }
 
 # The monitor output is consumed by awk and used only as an event flag.
 ip monitor link address 2>/dev/null \
     | awk -v flag="$WATCH_FLAG" '{ print > flag; close(flag) }' &
+
+# NetworkManager emits a line for every connection state change. It closes the
+# gap between link/address events and Wi-Fi association or roaming changes.
+nmcli monitor 2>/dev/null \
+    | while IFS= read -r _; do printf 'x\n' > "$WATCH_FLAG"; done &
 
 log INFO "Wi-Fi monitor started" >&2
 emit_state

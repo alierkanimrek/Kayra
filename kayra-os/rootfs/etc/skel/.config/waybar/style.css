@@ -217,6 +217,8 @@ box:hover > #custom-cups-monitor {
 #custom-bluetooth.off,
 #custom-airplane.on,
 #custom-game-mode.on,
+#custom-wifi.off,
+#custom-wifi.busy,
 #idle_inhibitor.activated,
 #custom-xbps-lock-monitor.present,
 #battery.charging {
@@ -231,6 +233,9 @@ box:hover > #custom-cups-monitor {
 #custom-temp-monitor.warning,
 #custom-cups-monitor.error,
 #custom-wifi.disconnected,
+#custom-wifi.blocked,
+#custom-wifi.limited,
+#custom-wifi.portal,
 #custom-network.disconnected,
 #custom-xbps-updates-monitor.updates,
 #battery.critical {
@@ -243,6 +248,7 @@ box:hover > #custom-cups-monitor {
 #custom-game-mode.hidden,
 #custom-connection-warning.hidden,
 #custom-wifi.hidden,
+#custom-network.hidden,
 #custom-bluetooth.hidden {
     margin: 0;
     padding: 0;

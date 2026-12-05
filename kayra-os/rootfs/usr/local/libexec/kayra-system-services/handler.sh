@@ -78,6 +78,7 @@ EVENTS_FILE=${EVENTS_FILE:-/run/kayra-system-services/events.ndjson}
 DEFAULT_PROTECTED_SERVICES=(
     dbus
     greetd
+    NetworkManager
     socklog-unix
     nanoklogd
     polkitd

@@ -18,6 +18,7 @@ declare -A system_menu=(
   [TOUCH_MOUSE]="Dokunma ve Fare"
   [DISPLAY]="Ekran"
   [DATETIME]="Tarih ve Saat"
+  [NETWORK]="Ağ"
   [PRINTING]="Yazıcıları Yönet"
   [POWER_MODE]="Güç Modu"
   [DEVICES]="Aygıtlar"
@@ -85,14 +86,60 @@ declare -A i18n_WIFI_MENU=(
   [NOTIFY_NO_NETWORKS]="Yakında ağ bulunamadı"
   [NOTIFY_COMMAND_NOT_FOUND]="Gerekli komut bulunamadı: {COMMAND}"
   [PROMPT_SELECT]="Bir Wi-Fi ağı seç"
+  [PROMPT_SAVED]="Kayıtlı bir ağ seç"
+  [PROMPT_FORGET]="Bu ağ unutulsun mu?"
+  [PROMPT_HIDDEN_SSID]="Gizli ağ adı> "
+  [PLACEHOLDER_HIDDEN_SSID]="SSID"
+  [PLACEHOLDER_SELECT]="Ağlarda ara"
   [PROMPT_PASSWORD]="Şifre: {SSID}"
   [PROMPT_LABEL]="wifi> "
   [PROMPT_PASSWORD_LABEL]="şifre> "
+  [PROMPT_SECURITY]="Güvenlik türü"
+  [SECURITY_OPEN]="Açık ağ"
+  [SECURITY_PROTECTED]="Şifre korumalı (WPA/WPA2/WPA3)"
+  [SECURITY_ENTERPRISE]="Kurumsal (802.1X)"
+  [ACTION_WIFI_ON]="Wi-Fi'yi aç"
+  [ACTION_WIFI_OFF]="Wi-Fi'yi kapat"
+  [ACTION_UNBLOCK]="Wi-Fi engelini kaldır"
+  [ACTION_HIDDEN]="Gizli ağa bağlan..."
+  [ACTION_SAVED]="Kayıtlı ağlar..."
+  [ACTION_REFRESH]="Yeniden tara"
+  [ACTION_SETTINGS]="Ağ ayarları..."
+  [ACTION_BACK]="Geri"
+  [ACTION_FORGET]="Unut"
+  [ACTION_CANCEL]="Vazgeç"
+  [NM_NOT_RUNNING]="NetworkManager çalışmıyor"
+  [WIFI_OFF]="Wi-Fi kapalı"
+  [WIFI_BLOCKED_SOFT]="Wi-Fi yazılımsal olarak engellenmiş"
+  [WIFI_BLOCKED_HARD]="Wi-Fi donanımsal olarak engellenmiş"
   [MSG_DISCONNECTED]="{SSID} bağlantısı kesildi"
   [MSG_DISCONNECT_FAILED]="{SSID} bağlantısı kesilemedi"
   [MSG_CONNECTED]="{SSID} ağına bağlanıldı"
   [MSG_CONNECT_FAILED]="{SSID} ağına bağlanılamadı (şifre yanlış olabilir)"
+  [MSG_AUTH_FAILED]="{SSID} ağına bağlanma yetkiniz yok"
+  [MSG_TIMEOUT]="{SSID} bağlantısı zaman aşımına uğradı"
+  [MSG_BLOCKED]="Wi-Fi radyosu engellenmiş"
+  [MSG_DEVICE_UNAVAILABLE]="{SSID} için Wi-Fi aygıtı kullanılamıyor"
+  [MSG_ENTERPRISE_EDITOR]="Kurumsal ağlar için Ağ Ayarları gerekir."
+  [MSG_EDITOR_MISSING]="Ağ Ayarları kurulu değil"
+  [MSG_INVALID_SSID]="Ağ adı 1 ile 32 karakter arasında olmalı."
+  [MSG_SAVED_CONNECTED]="{PROFILE} kayıtlı ağına bağlanıldı"
+  [MSG_SAVED_CONNECT_FAILED]="{PROFILE} kayıtlı ağına bağlanılamadı"
+  [MSG_FORGOTTEN]="{PROFILE} kayıtlı ağı unutuldu"
+  [MSG_FORGET_FAILED]="{PROFILE} kayıtlı ağı unutulamadı"
+  [MSG_NO_SAVED]="Kayıtlı Wi-Fi ağı yok"
+  [MSG_WIFI_ON]="Wi-Fi açık"
+  [MSG_WIFI_OFF]="Wi-Fi kapalı"
+  [MSG_RADIO_FAILED]="Wi-Fi radyo durumu değiştirilemedi"
   [MSG_HIDDEN]="<Gizli Ağ>"
+)
+
+declare -A i18n_NETWORK_MENU=(
+  [NOTIFY_TITLE]="Ağ"
+  [ITEM_WIFI]="Wi-Fi ağları"
+  [ITEM_SAVED]="Kayıtlı ağlar"
+  [ITEM_EDITOR]="Ağ bağlantıları"
+  [MSG_EDITOR_MISSING]="Ağ Ayarları kurulu değil"
 )
 
 declare -A i18n_GROUP_MANAGEMENT=(
@@ -139,24 +186,47 @@ declare -A i18n_ENV_SETTINGS=(
 )
 
 declare -A i18n_CONNECTION_CHECK=(
-  [TOOLTIP_NO_WIFI_NO_INTERNET]="Wi-Fi aygıtı bulunamadı\nİnternet bağlantısı durumu: {CONNECTIVITY}\nTıkla: Ağ Yöneticisini aç"
+  [TOOLTIP_NO_WIFI_NO_INTERNET]=$'Wi-Fi aygıtı bulunamadı\nİnternet bağlantısı durumu: {CONNECTIVITY}\nTıkla: Ağ Yöneticisini aç'
+  [TOOLTIP_NM_DOWN]=$'NetworkManager çalışmıyor\nTıkla: Ağ Yöneticisini aç'
+  [TOOLTIP_PORTAL]=$'Yakalama portalında oturum açılmalı\nTıkla: Ağ Yöneticisini aç'
+  [TOOLTIP_NO_INTERNET]=$'İnternet bağlantısı yok\nBağlantı durumu: {CONNECTIVITY}\nTıkla: Ağ Yöneticisini aç'
 )
 
 declare -A i18n_NET_MONITOR=(
-  [USAGE_ERROR]="Kullanım: {SCRIPT} --ethernet <desen1,desen2,...> --other <desen1,desen2,...>"
+  [USAGE_ERROR]="Kullanım: {SCRIPT} --ethernet <desen1,desen2,...> --vpn <desen1,desen2,...> --other <desen1,desen2,...>"
   [UNKNOWN_PARAMETER]="Bilinmeyen parametre: {PARAM}"
   [LABEL_ETHERNET]="Ethernet:"
+  [LABEL_VPN]="VPN:"
   [LABEL_OTHER]="Diğer:"
 )
 
 declare -A i18n_WIFI_MONITOR=(
-  [DEVICE_DISCONNECTED]=$'Aygıt: {DEVICE}\nDurum: Bağlı değil'
-  [DEVICE_CONNECTED]=$'Aygıt: {DEVICE}\nSSID: {SSID}\nIP: {IP}\nSinyal: {SIGNAL}'
+  [NM_NOT_RUNNING]="NetworkManager çalışmıyor"
+  [WIFI_OFF]="Wi-Fi kapalı"
+  [WIFI_BLOCKED_SOFT]="Wi-Fi yazılımsal olarak engellenmiş"
+  [WIFI_BLOCKED_HARD]="Wi-Fi donanımsal olarak engellenmiş"
+  [MENU_SCANNING]="Wi-Fi ağları taranıyor..."
+  [STATE_CONNECTING]="Bağlanıyor"
+  [STATE_UNAVAILABLE]="Kullanılamıyor"
+  [STATE_UNMANAGED]="NetworkManager tarafından yönetilmiyor"
+  [STATE_DISCONNECTED]="Bağlı değil"
+  [DEVICE_DISCONNECTED]=$'Aygıt: {DEVICE}\nDurum: {STATE}'
+  [DEVICE_CONNECTED]=$'Aygıt: {DEVICE}\nProfil: {PROFILE}\nSSID: {SSID}\nIPv4: {IP}\nIPv6: {IP6}\nSinyal: {SIGNAL}\nİnternet: {INTERNET}'
+  [INTERNET_FULL]="Tam"
+  [INTERNET_LIMITED]="Sınırlı"
+  [INTERNET_PORTAL]="Oturum açılmalı"
+  [INTERNET_NONE]="Yok"
+  [INTERNET_UNKNOWN]="Bilinmiyor"
 )
 
 declare -A i18n_AIRPLANE_MONITOR=(
+  [NOTIFY_TITLE]="Uçak Modu"
   [ON]="Uçak modu: Açık"
   [OFF]="Uçak modu: Kapalı"
+  [MSG_ENABLED]="Uçak modu açıldı"
+  [MSG_DISABLED]="Uçak modu kapatıldı"
+  [MSG_FAILED]="Uçak modu değiştirilemedi"
+  [MSG_COMMAND_NOT_FOUND]="Gerekli komut bulunamadı: {COMMAND}"
 )
 
 declare -A i18n_MEMORY_MONITOR=(

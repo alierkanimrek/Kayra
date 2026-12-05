@@ -23,6 +23,7 @@
 #
 # Dependencies: rfkill (util-linux), jq, awk.
 
+set -uo pipefail
 export LC_ALL=C.UTF-8
 
 source /usr/local/lib/kayra/single-instance.sh
@@ -40,7 +41,7 @@ ICON_OFF=$(printf '%b' '\U0000E194')   # airplanemode_inactive
 POLL_INTERVAL=3      # safety refresh in seconds (when no rfkill event arrives)
 LAST_STATUS=""
 
-for required_command in rfkill awk jq; do
+for required_command in rfkill awk; do
     if ! command -v "$required_command" >/dev/null 2>&1; then
         log ERROR "Required command not found: $required_command" >&2
         exit 1

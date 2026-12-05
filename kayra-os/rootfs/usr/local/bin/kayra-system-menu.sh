@@ -4,8 +4,8 @@
 #
 # Launches the different system tools from a fuzzel dmenu: appearance, window
 # layout, language, keyboard settings, touch and mouse, display, date/time,
-# devices, printers, power mode, lock/suspend, settings, startup commands,
-# services and the software update check.
+# network, devices, printers, power mode, lock/suspend, settings, startup
+# commands, services and the software update check.
 #
 # The initial setup entries (APPEARANCE_THEME, LANGUAGE, KEYBOARD, TOUCH_MOUSE,
 # DISPLAY, DATETIME) can be hidden with the hide_setup_items setting; the
@@ -37,6 +37,7 @@ declare -a ORDER=(
     KEYBINDINGS
     DISPLAY
     DATETIME
+    NETWORK
     DEVICES
     PRINTING
     POWER_MODE
@@ -88,6 +89,7 @@ declare -A ICONS=(
     [KEYBINDINGS]="E312"
     [DISPLAY]="E30C"
     [DATETIME]="E8B5"
+    [NETWORK]="E9F4"
     [PRINTING]="E8AD"
     [POWER_MODE]="EA0B"
     [DEVICES]="E1B1"
@@ -160,6 +162,11 @@ case "${SELECTED#* }" in
     "${system_menu[DATETIME]}")
         # System time zone and NTP/chrony status.
         "/usr/local/bin/kayra-datetime-settings.sh" &
+        ;;
+    "${system_menu[NETWORK]}")
+        # One level between the system menu and the network tools: Wi-Fi,
+        # saved networks and NetworkManager's connection editor.
+        "/usr/local/bin/kayra-network-menu.sh" &
         ;;
     "${system_menu[PRINTING]}")
         # CUPS printer management (system-config-printer).

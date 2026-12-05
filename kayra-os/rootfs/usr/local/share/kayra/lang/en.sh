@@ -18,6 +18,7 @@ declare -A system_menu=(
   [TOUCH_MOUSE]="Touch & Mouse"
   [DISPLAY]="Display"
   [DATETIME]="Date & Time"
+  [NETWORK]="Network"
   [PRINTING]="Manage Printers"
   [POWER_MODE]="Power Mode"
   [DEVICES]="Devices"
@@ -85,14 +86,60 @@ declare -A i18n_WIFI_MENU=(
   [NOTIFY_NO_NETWORKS]="No networks found nearby"
   [NOTIFY_COMMAND_NOT_FOUND]="Required command not found: {COMMAND}"
   [PROMPT_SELECT]="Select a Wi-Fi network"
+  [PROMPT_SAVED]="Select a saved network"
+  [PROMPT_FORGET]="Forget this network?"
+  [PROMPT_HIDDEN_SSID]="Hidden network name> "
+  [PLACEHOLDER_HIDDEN_SSID]="SSID"
+  [PLACEHOLDER_SELECT]="Search networks"
   [PROMPT_PASSWORD]="Password: {SSID}"
   [PROMPT_LABEL]="wifi> "
   [PROMPT_PASSWORD_LABEL]="password> "
+  [PROMPT_SECURITY]="Security type"
+  [SECURITY_OPEN]="Open network"
+  [SECURITY_PROTECTED]="Password protected (WPA/WPA2/WPA3)"
+  [SECURITY_ENTERPRISE]="Enterprise (802.1X)"
+  [ACTION_WIFI_ON]="Turn Wi-Fi on"
+  [ACTION_WIFI_OFF]="Turn Wi-Fi off"
+  [ACTION_UNBLOCK]="Unblock Wi-Fi"
+  [ACTION_HIDDEN]="Connect to a hidden network..."
+  [ACTION_SAVED]="Saved networks..."
+  [ACTION_REFRESH]="Scan again"
+  [ACTION_SETTINGS]="Network settings..."
+  [ACTION_BACK]="Back"
+  [ACTION_FORGET]="Forget"
+  [ACTION_CANCEL]="Cancel"
+  [NM_NOT_RUNNING]="NetworkManager is not running"
+  [WIFI_OFF]="Wi-Fi is off"
+  [WIFI_BLOCKED_SOFT]="Wi-Fi is blocked by a software switch"
+  [WIFI_BLOCKED_HARD]="Wi-Fi is blocked by a hardware switch"
   [MSG_DISCONNECTED]="Disconnected from {SSID}"
   [MSG_DISCONNECT_FAILED]="Failed to disconnect from {SSID}"
   [MSG_CONNECTED]="Connected to {SSID}"
   [MSG_CONNECT_FAILED]="Failed to connect to {SSID} (the password may be incorrect)"
+  [MSG_AUTH_FAILED]="Not authorized to connect to {SSID}"
+  [MSG_TIMEOUT]="The connection to {SSID} timed out"
+  [MSG_BLOCKED]="The Wi-Fi radio is blocked"
+  [MSG_DEVICE_UNAVAILABLE]="The Wi-Fi device is not available for {SSID}"
+  [MSG_ENTERPRISE_EDITOR]="Enterprise networks require Network Settings."
+  [MSG_EDITOR_MISSING]="Network Settings is not installed"
+  [MSG_INVALID_SSID]="The network name must be 1 to 32 characters."
+  [MSG_SAVED_CONNECTED]="Connected to saved network {PROFILE}"
+  [MSG_SAVED_CONNECT_FAILED]="Failed to connect to saved network {PROFILE}"
+  [MSG_FORGOTTEN]="Forgot saved network {PROFILE}"
+  [MSG_FORGET_FAILED]="Failed to forget saved network {PROFILE}"
+  [MSG_NO_SAVED]="No saved Wi-Fi networks"
+  [MSG_WIFI_ON]="Wi-Fi is on"
+  [MSG_WIFI_OFF]="Wi-Fi is off"
+  [MSG_RADIO_FAILED]="Could not change the Wi-Fi radio state"
   [MSG_HIDDEN]="<Hidden Network>"
+)
+
+declare -A i18n_NETWORK_MENU=(
+  [NOTIFY_TITLE]="Network"
+  [ITEM_WIFI]="Wi-Fi networks"
+  [ITEM_SAVED]="Saved networks"
+  [ITEM_EDITOR]="Network connections"
+  [MSG_EDITOR_MISSING]="Network Settings is not installed"
 )
 
 declare -A i18n_GROUP_MANAGEMENT=(
@@ -139,24 +186,47 @@ declare -A i18n_ENV_SETTINGS=(
 )
 
 declare -A i18n_CONNECTION_CHECK=(
-  [TOOLTIP_NO_WIFI_NO_INTERNET]="Wi-Fi device not found\nInternet connection status: {CONNECTIVITY}\nClick: Open Network Manager"
+  [TOOLTIP_NO_WIFI_NO_INTERNET]=$'Wi-Fi device not found\nInternet connection status: {CONNECTIVITY}\nClick: Open Network Manager'
+  [TOOLTIP_NM_DOWN]=$'NetworkManager is not running\nClick: Open Network Manager'
+  [TOOLTIP_PORTAL]=$'A captive portal needs a sign-in\nClick: Open Network Manager'
+  [TOOLTIP_NO_INTERNET]=$'No internet connection\nConnectivity: {CONNECTIVITY}\nClick: Open Network Manager'
 )
 
 declare -A i18n_NET_MONITOR=(
-  [USAGE_ERROR]="Usage: {SCRIPT} --ethernet <pattern1,pattern2,...> --other <pattern1,pattern2,...>"
+  [USAGE_ERROR]="Usage: {SCRIPT} --ethernet <pattern1,pattern2,...> --vpn <pattern1,pattern2,...> --other <pattern1,pattern2,...>"
   [UNKNOWN_PARAMETER]="Unknown parameter: {PARAM}"
   [LABEL_ETHERNET]="Ethernet:"
+  [LABEL_VPN]="VPN:"
   [LABEL_OTHER]="Other:"
 )
 
 declare -A i18n_WIFI_MONITOR=(
-  [DEVICE_DISCONNECTED]=$'Device: {DEVICE}\nStatus: Not connected'
-  [DEVICE_CONNECTED]=$'Device: {DEVICE}\nSSID: {SSID}\nIP: {IP}\nSignal: {SIGNAL}'
+  [NM_NOT_RUNNING]="NetworkManager is not running"
+  [WIFI_OFF]="Wi-Fi is off"
+  [WIFI_BLOCKED_SOFT]="Wi-Fi is blocked by a software switch"
+  [WIFI_BLOCKED_HARD]="Wi-Fi is blocked by a hardware switch"
+  [MENU_SCANNING]="Scanning for Wi-Fi networks..."
+  [STATE_CONNECTING]="Connecting"
+  [STATE_UNAVAILABLE]="Unavailable"
+  [STATE_UNMANAGED]="Not managed by NetworkManager"
+  [STATE_DISCONNECTED]="Not connected"
+  [DEVICE_DISCONNECTED]=$'Device: {DEVICE}\nStatus: {STATE}'
+  [DEVICE_CONNECTED]=$'Device: {DEVICE}\nProfile: {PROFILE}\nSSID: {SSID}\nIPv4: {IP}\nIPv6: {IP6}\nSignal: {SIGNAL}\nInternet: {INTERNET}'
+  [INTERNET_FULL]="Full"
+  [INTERNET_LIMITED]="Limited"
+  [INTERNET_PORTAL]="Sign-in required"
+  [INTERNET_NONE]="None"
+  [INTERNET_UNKNOWN]="Unknown"
 )
 
 declare -A i18n_AIRPLANE_MONITOR=(
+  [NOTIFY_TITLE]="Airplane Mode"
   [ON]="Airplane mode: On"
   [OFF]="Airplane mode: Off"
+  [MSG_ENABLED]="Airplane mode enabled"
+  [MSG_DISABLED]="Airplane mode disabled"
+  [MSG_FAILED]="Could not change airplane mode"
+  [MSG_COMMAND_NOT_FOUND]="Required command not found: {COMMAND}"
 )
 
 declare -A i18n_MEMORY_MONITOR=(

@@ -35,6 +35,8 @@
 #              replaced on every run)
 #              etc/kayra/kayra.conf      -> /etc/kayra/kayra.conf    (0644,
 #              created only when missing and kept afterwards)
+#   polkit     usr/share/polkit-1/rules.d/ -> /usr/share/polkit-1/rules.d/
+#              (0644) installs the NetworkManager polkit rules
 #   admin      create the kayra-admin group and add the deploy caller
 #   migrate    seed the locale key of every user settings.conf, ensure the
 #              managed sway fragments (input-*, output.conf, layout.conf) are
@@ -46,8 +48,8 @@
 #              also installs etc/skel/.gtkrc-2.0 when the user does not
 #              have one yet
 #   all        scripts + lang + data + core + session
-#              + applications + greetd + system + admin + migrate + cleanup
-#              + services (config is NOT included)
+#              + applications + greetd + system + polkit + admin + migrate
+#              + cleanup + services (config is NOT included)
 #
 # Before anything is installed every shell file is checked with "bash -n"; on a
 # syntax error nothing is installed.
@@ -59,6 +61,7 @@
 #   sudo utils/kayra-deploy session
 #   sudo utils/kayra-deploy applications
 #   sudo utils/kayra-deploy greetd
+#   sudo utils/kayra-deploy polkit
 #   sudo utils/kayra-deploy admin
 #   sudo utils/kayra-deploy cleanup
 #   sudo utils/kayra-deploy config
@@ -283,6 +286,35 @@ task_system() {
     [[ -f $template ]] || die "missing override template: $template"
     install -m 0644 -o root -g root "$template" "$override" \
       || die "cannot install: $override"
+  fi
+}
+
+# polkit installs the packaged polkit rules. The NetworkManager rule lets the
+# desktop network groups manage system connections without an extra
+# administrator password prompt. polkitd reloads rules from this directory.
+task_polkit() {
+  local src=$SRC/usr/share/polkit-1/rules.d
+  local dst=/usr/share/polkit-1/rules.d
+  local f
+
+  [[ -d $src ]] || return 0
+
+  # The rules directory is usually owned by polkitd with mode 0700. Only
+  # create it when missing; do not change its ownership or mode.
+  if [[ ! -d $dst ]]; then
+    install -d -m 0755 -o root -g root "$dst" ||
+      die "cannot create: $dst"
+  fi
+
+  for f in "$src"/*.rules; do
+    [[ -f $f ]] || continue
+    install -m 0644 -o root -g root "$f" "$dst/${f##*/}" ||
+      die "cannot install: $dst/${f##*/}"
+  done
+
+  # Reload the rules even on polkit versions that do not watch the directory.
+  if [[ -d /var/service/polkitd ]]; then
+    sv restart polkitd >/dev/null 2>&1 || true
   fi
 }
 
@@ -528,6 +560,7 @@ task_all() {
   task_applications
   task_greetd
   task_system
+  task_polkit
   task_admin
   task_migrate
   task_cleanup
@@ -556,7 +589,7 @@ syntax_check || die "syntax error(s) found; nothing installed"
 (($#)) || set -- all
 for task in "$@"; do
   case $task in
-    scripts|lang|data|services|core|session|applications|greetd|system|admin|migrate|cleanup|config|all) "task_$task" ;;
+    scripts|lang|data|services|core|session|applications|greetd|system|polkit|admin|migrate|cleanup|config|all) "task_$task" ;;
     *) die "unknown task: $task" ;;
   esac
 done

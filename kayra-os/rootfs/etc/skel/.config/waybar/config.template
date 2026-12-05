@@ -99,7 +99,7 @@
     "custom/airplane": {
         "exec": "/usr/local/bin/kayra-airplane-monitor.sh",
         "return-type": "json",
-        "restart-interval": 0,
+        "restart-interval": 30,
         "tooltip": true,
         "escape": true,
         "on-click": "/usr/local/bin/kayra-airplane-toggle.sh"
@@ -116,22 +116,22 @@
     },
 
     "custom/network": {
-        "exec": "/usr/local/bin/kayra-net-monitor.sh --ethernet \"en*\" --other \"docker*,veth*,br-*,virbr*\"",
+        "exec": "/usr/local/bin/kayra-net-monitor.sh --ethernet \"en*,eth*\" --vpn \"tun*,tap*,wg*,ppp*\" --other \"docker*,veth*,br-*,virbr*\"",
         "return-type": "json",
         "restart-interval": 30,
+        "hide-empty-text": true,
         "tooltip": true,
         "on-click": "nm-connection-editor"
     },
 
     "custom/wifi": {
         "exec": "/usr/local/bin/kayra-wifi-monitor.sh",
-        "exec-if": "nmcli -t -f TYPE device status | grep -q '^wifi$'",
         "return-type": "json",
-        "restart-interval": 0,
+        "restart-interval": 30,
         "tooltip": true,
         "escape": true,
         "on-click": "/usr/local/bin/kayra-wifi-menu.sh",
-        "on-click-right": "nm-connection-editor"
+        "on-click-right": "/usr/local/bin/kayra-network-menu.sh"
     },
     "custom/bluetooth": {
         "exec": "/usr/local/bin/kayra-bluetooth-monitor.sh",

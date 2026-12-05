@@ -60,6 +60,7 @@ ReGreet
 # Networking and Service Discovery
 NetworkManager
 network-manager-applet
+iproute2
 curl
 avahi
 nss-mdns

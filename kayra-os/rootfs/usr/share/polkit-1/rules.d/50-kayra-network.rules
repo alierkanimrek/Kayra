@@ -1,0 +1,23 @@
+/*
+ * Kayra OS NetworkManager policy.
+ *
+ * NetworkManager's default policy requires administrator authentication for
+ * "settings.modify.system". That makes normal desktop actions such as updating
+ * a saved Wi-Fi password, activating a saved profile or deleting a profile ask
+ * for the root/administrator password even though the user is at the local
+ * desktop.
+ *
+ * Members of the Kayra network groups may manage NetworkManager connections
+ * without an extra password prompt. These groups are already trusted with
+ * desktop network administration.
+ *
+ * Group purpose:
+ *   network      - normal desktop network management (first-run group)
+ *   kayra-admin  - Kayra administrator group
+ */
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.freedesktop.NetworkManager.settings.modify.system" &&
+        (subject.isInGroup("network") || subject.isInGroup("kayra-admin"))) {
+        return polkit.Result.YES;
+    }
+});
