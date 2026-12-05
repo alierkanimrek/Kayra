@@ -15,7 +15,9 @@
 #   keybind_canonicalize <combo>
 #       Normalize modifier names and order for Sway.
 #   keybind_changed_ids <committed-state> <draft-file>
-#       Print the ids whose state differs between the two files.
+#       Print the ids whose state differs between the two files. Shadow
+#       records are compared as well; "__shadow__" is printed when only the
+#       shadow map changes.
 #   keybind_tooltip <id> [state-file]
 #       Print a localized tooltip line for Waybar.
 #
@@ -40,7 +42,7 @@ keybind_ensure_state() {
     dir=$(dirname -- "$KEYBINDINGS_STATE")
     mkdir -p -- "$dir" || return 1
     if [[ ! -f $KEYBINDINGS_STATE ]]; then
-        printf '%s\n' '{"version":1,"overrides":{},"apps":[]}' >"$KEYBINDINGS_STATE" || return 1
+        printf '%s\n' '{"version":1,"overrides":{},"apps":[],"shadowed":{}}' >"$KEYBINDINGS_STATE" || return 1
         chmod 0600 -- "$KEYBINDINGS_STATE" 2>/dev/null || true
     fi
 }
@@ -221,15 +223,19 @@ keybind_changed_ids() {
 
     [[ -f $draft ]] || return 0
     if [[ ! -f $state ]]; then
-        jq -r '((.state.overrides // {}) | keys[]), ((.state.apps // [])[]?.id)' "$draft" | sort -u
+        jq -r '((.state.overrides // {}) | keys[]),
+               ((.state.apps // [])[]?.id),
+               ((.state.shadowed // {})[] | select(. != "Sway"))' "$draft" | sort -u
         return 0
     fi
 
     jq -nr --slurpfile s "$state" --slurpfile d "$draft" '
         ($s[0].overrides // {}) as $so |
         ($s[0].apps // []) as $sa |
+        ($s[0].shadowed // {}) as $ss |
         ($d[0].state.overrides // {}) as $do |
         ($d[0].state.apps // []) as $da |
+        ($d[0].state.shadowed // {}) as $ds |
 
         (
           (($so | keys) + ($do | keys) | unique)[] as $id |
@@ -242,6 +248,16 @@ keybind_changed_ids() {
           (($smap | keys) + ($dmap | keys) | unique)[] as $aid |
           select($smap[$aid] != $dmap[$aid]) |
           $aid
+        ),
+        (
+          (($ss | keys) + ($ds | keys) | unique)[] as $combo |
+          select($ss[$combo] != $ds[$combo]) |
+          ($ss[$combo] // $ds[$combo]) |
+          select(. != "Sway")
+        ),
+        (
+          select($ss != $ds) |
+          "__shadow__"
         )
     ' | sort -u
 }

@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "actions": [
     {
       "id": "APP_MENU",
@@ -260,6 +260,506 @@
       "admin": false,
       "waybar": false,
       "command": "exec \"brightnessctl set 2%+ && gjs -m /usr/local/bin/kayra-backlight-image.gjs\""
+    },
+    {
+      "id": "FOCUS_LEFT_HOME",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:FOCUS_LEFT_HOME",
+      "default": "Mod4+h",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "focus left"
+    },
+    {
+      "id": "FOCUS_LEFT_ARROW",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:FOCUS_LEFT_ARROW",
+      "default": "Mod4+Left",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "focus left"
+    },
+    {
+      "id": "FOCUS_DOWN_HOME",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:FOCUS_DOWN_HOME",
+      "default": "Mod4+j",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "focus down"
+    },
+    {
+      "id": "FOCUS_DOWN_ARROW",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:FOCUS_DOWN_ARROW",
+      "default": "Mod4+Down",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "focus down"
+    },
+    {
+      "id": "FOCUS_UP_HOME",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:FOCUS_UP_HOME",
+      "default": "Mod4+k",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "focus up"
+    },
+    {
+      "id": "FOCUS_UP_ARROW",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:FOCUS_UP_ARROW",
+      "default": "Mod4+Up",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "focus up"
+    },
+    {
+      "id": "FOCUS_RIGHT_HOME",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:FOCUS_RIGHT_HOME",
+      "default": "Mod4+l",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "focus right"
+    },
+    {
+      "id": "FOCUS_RIGHT_ARROW",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:FOCUS_RIGHT_ARROW",
+      "default": "Mod4+Right",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "focus right"
+    },
+    {
+      "id": "MOVE_LEFT_HOME",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_LEFT_HOME",
+      "default": "Mod4+Shift+h",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move left"
+    },
+    {
+      "id": "MOVE_LEFT_ARROW",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_LEFT_ARROW",
+      "default": "Mod4+Shift+Left",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move left"
+    },
+    {
+      "id": "MOVE_DOWN_HOME",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_DOWN_HOME",
+      "default": "Mod4+Shift+j",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move down"
+    },
+    {
+      "id": "MOVE_DOWN_ARROW",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_DOWN_ARROW",
+      "default": "Mod4+Shift+Down",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move down"
+    },
+    {
+      "id": "MOVE_UP_HOME",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_UP_HOME",
+      "default": "Mod4+Shift+k",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move up"
+    },
+    {
+      "id": "MOVE_UP_ARROW",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_UP_ARROW",
+      "default": "Mod4+Shift+Up",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move up"
+    },
+    {
+      "id": "MOVE_RIGHT_HOME",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_RIGHT_HOME",
+      "default": "Mod4+Shift+l",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move right"
+    },
+    {
+      "id": "MOVE_RIGHT_ARROW",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_RIGHT_ARROW",
+      "default": "Mod4+Shift+Right",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move right"
+    },
+    {
+      "id": "WORKSPACE_1",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:WORKSPACE_1",
+      "default": "Mod4+1",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "workspace number 1"
+    },
+    {
+      "id": "WORKSPACE_2",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:WORKSPACE_2",
+      "default": "Mod4+2",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "workspace number 2"
+    },
+    {
+      "id": "WORKSPACE_3",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:WORKSPACE_3",
+      "default": "Mod4+3",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "workspace number 3"
+    },
+    {
+      "id": "WORKSPACE_4",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:WORKSPACE_4",
+      "default": "Mod4+4",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "workspace number 4"
+    },
+    {
+      "id": "WORKSPACE_5",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:WORKSPACE_5",
+      "default": "Mod4+5",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "workspace number 5"
+    },
+    {
+      "id": "WORKSPACE_6",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:WORKSPACE_6",
+      "default": "Mod4+6",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "workspace number 6"
+    },
+    {
+      "id": "WORKSPACE_7",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:WORKSPACE_7",
+      "default": "Mod4+7",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "workspace number 7"
+    },
+    {
+      "id": "WORKSPACE_8",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:WORKSPACE_8",
+      "default": "Mod4+8",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "workspace number 8"
+    },
+    {
+      "id": "WORKSPACE_9",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:WORKSPACE_9",
+      "default": "Mod4+9",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "workspace number 9"
+    },
+    {
+      "id": "WORKSPACE_10",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:WORKSPACE_10",
+      "default": "Mod4+0",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "workspace number 10"
+    },
+    {
+      "id": "MOVE_TO_WORKSPACE_1",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_TO_WORKSPACE_1",
+      "default": "Mod4+Shift+1",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move container to workspace number 1"
+    },
+    {
+      "id": "MOVE_TO_WORKSPACE_2",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_TO_WORKSPACE_2",
+      "default": "Mod4+Shift+2",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move container to workspace number 2"
+    },
+    {
+      "id": "MOVE_TO_WORKSPACE_3",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_TO_WORKSPACE_3",
+      "default": "Mod4+Shift+3",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move container to workspace number 3"
+    },
+    {
+      "id": "MOVE_TO_WORKSPACE_4",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_TO_WORKSPACE_4",
+      "default": "Mod4+Shift+4",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move container to workspace number 4"
+    },
+    {
+      "id": "MOVE_TO_WORKSPACE_5",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_TO_WORKSPACE_5",
+      "default": "Mod4+Shift+5",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move container to workspace number 5"
+    },
+    {
+      "id": "MOVE_TO_WORKSPACE_6",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_TO_WORKSPACE_6",
+      "default": "Mod4+Shift+6",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move container to workspace number 6"
+    },
+    {
+      "id": "MOVE_TO_WORKSPACE_7",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_TO_WORKSPACE_7",
+      "default": "Mod4+Shift+7",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move container to workspace number 7"
+    },
+    {
+      "id": "MOVE_TO_WORKSPACE_8",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_TO_WORKSPACE_8",
+      "default": "Mod4+Shift+8",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move container to workspace number 8"
+    },
+    {
+      "id": "MOVE_TO_WORKSPACE_9",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_TO_WORKSPACE_9",
+      "default": "Mod4+Shift+9",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move container to workspace number 9"
+    },
+    {
+      "id": "MOVE_TO_WORKSPACE_10",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_TO_WORKSPACE_10",
+      "default": "Mod4+Shift+0",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move container to workspace number 10"
+    },
+    {
+      "id": "LAYOUT_STACKING",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:LAYOUT_STACKING",
+      "default": "Mod4+s",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "layout stacking"
+    },
+    {
+      "id": "LAYOUT_TABBED",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:LAYOUT_TABBED",
+      "default": "Mod4+w",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "layout tabbed"
+    },
+    {
+      "id": "LAYOUT_TOGGLE_SPLIT",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:LAYOUT_TOGGLE_SPLIT",
+      "default": "Mod4+e",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "layout toggle split"
+    },
+    {
+      "id": "SPLIT_HORIZONTAL",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:SPLIT_HORIZONTAL",
+      "default": "Mod4+b",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "splith"
+    },
+    {
+      "id": "SPLIT_VERTICAL",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:SPLIT_VERTICAL",
+      "default": "Mod4+v",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "splitv"
+    },
+    {
+      "id": "FULLSCREEN",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:FULLSCREEN",
+      "default": "Mod4+f",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "fullscreen"
+    },
+    {
+      "id": "FLOATING_TOGGLE",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:FLOATING_TOGGLE",
+      "default": "Mod4+Shift+space",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "floating toggle"
+    },
+    {
+      "id": "FOCUS_MODE_TOGGLE",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:FOCUS_MODE_TOGGLE",
+      "default": "Mod4+space",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "focus mode_toggle"
+    },
+    {
+      "id": "FOCUS_PARENT",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:FOCUS_PARENT",
+      "default": "Mod4+a",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "focus parent"
+    },
+    {
+      "id": "KILL_WINDOW",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:KILL_WINDOW",
+      "default": "Mod4+Shift+q",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "kill"
+    },
+    {
+      "id": "RELOAD_CONFIG",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:RELOAD_CONFIG",
+      "default": "Mod4+Shift+c",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "reload"
+    },
+    {
+      "id": "SCRATCHPAD_MOVE",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:SCRATCHPAD_MOVE",
+      "default": "Mod4+Shift+minus",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move scratchpad"
+    },
+    {
+      "id": "SCRATCHPAD_SHOW",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:SCRATCHPAD_SHOW",
+      "default": "Mod4+minus",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "scratchpad show"
+    },
+    {
+      "id": "RESIZE_MODE",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:RESIZE_MODE",
+      "default": "Mod4+r",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "mode \"resize\""
     }
   ]
 }

@@ -5,12 +5,16 @@
 # Main menu:
 #   Kısayol Ekle             pick a free key, then an application/tool/command
 #   Kısayolları Düzenle      list assigned shortcuts and edit them
-#   Uygulamaya Kısayol Ekle  pick an application, then a key
+#   Uygulamaya Kısayol Ekle  pick an application, then a key; an occupied
+#                            window shortcut can be overridden after confirmation
 #   Değişiklikleri Uygula    commit the draft
 #   Değişiklikleri Sil       discard the draft
 #
 # Changes are written to a persistent draft under ~/.local/state/kayra.
 # Esc leaves the draft in place. Nothing is applied until "Uygula" is chosen.
+# An application override is stored as a shadow record: the generated config
+# removes the shadowed binding first, so removing the application restores the
+# window shortcut from the base config.
 #
 # Usage:
 #   kayra-keybinding-settings.sh ui
@@ -54,6 +58,9 @@ IS_ADMIN=0
 is_kayra_admin && IS_ADMIN=1
 
 CANCELLED=0
+PENDING_CONFLICT=0
+CONFLICT_OWNER=""
+CONFLICT_COMBO=""
 
 MOD_LABELS=(
     "Super" "Super+Shift" "Super+Ctrl" "Super+Alt"
@@ -114,6 +121,29 @@ show_search_menu() {
     out=$(printf '%s\n' "${lines[@]}" |
         fuzzel --dmenu --anchor=top-right --log-no-syslog \
             --width="$width" --prompt="$prompt")
+    rc=$?
+    if (( rc != 0 )) || [[ -z $out ]]; then
+        CANCELLED=1
+        MENU_RESULT=""
+        return 1
+    fi
+    MENU_RESULT=$out
+    return 0
+}
+
+show_confirm_menu() {
+    local prompt=$1
+    shift
+    local -a lines=("$@")
+    local width
+
+    [[ ${#lines[@]} -gt 0 ]] || return 1
+    width=$(width_of "${lines[@]}")
+    pkill -x fuzzel 2>/dev/null || true
+    local out rc
+    out=$(printf '%s\n' "${lines[@]}" |
+        fuzzel --dmenu --anchor=top-right --log-no-syslog \
+            --minimal-lines --lines="${#lines[@]}" --width="$width" --prompt="$prompt")
     rc=$?
     if (( rc != 0 )) || [[ -z $out ]]; then
         CANCELLED=1
@@ -212,12 +242,18 @@ work_override_del() {
 }
 
 work_app_set() {
-    local id=$1 name=$2 command=$3 binding=$4 custom=$5 tmp
+    local id=$1 name=$2 command=$3 binding=$4 custom=$5 shadow=${6:-} tmp
     tmp=$(mktemp "${TMPDIR:-/tmp}/kayra-keybindings.XXXXXX") || return 1
     jq --arg id "$id" --arg name "$name" --arg command "$command" \
-        --arg binding "$binding" --argjson custom "$custom" '
+        --arg binding "$binding" --argjson custom "$custom" \
+        --arg shadow "$shadow" '
+            (first(.apps[]? | select(.id == $id) | (.shadow // "")) // "") as $old |
             .apps = ((.apps // []) | map(select(.id != $id)) +
-                [{id:$id, name:$name, command:$command, binding:$binding, custom:$custom}])
+                [{id:$id, name:$name, command:$command, binding:$binding,
+                  custom:$custom, shadow:$shadow}]) |
+            if $old != "" and $old != $shadow
+            then .shadowed = ((.shadowed // {}) | del(.[$old]))
+            else . end
         ' "$WORK" >"$tmp" || {
         rm -f -- "$tmp"; return 1;
     }
@@ -227,7 +263,57 @@ work_app_set() {
 work_app_remove() {
     local id=$1 tmp
     tmp=$(mktemp "${TMPDIR:-/tmp}/kayra-keybindings.XXXXXX") || return 1
-    jq --arg id "$id" '.apps = [.apps[] | select(.id != $id)]' "$WORK" >"$tmp" || {
+    jq --arg id "$id" '
+        (first(.apps[]? | select(.id == $id) | (.shadow // "")) // "") as $old |
+        .apps = [.apps[] | select(.id != $id)] |
+        if $old != ""
+        then .shadowed = ((.shadowed // {}) | del(.[$old]))
+        else . end
+    ' "$WORK" >"$tmp" || {
+        rm -f -- "$tmp"; return 1;
+    }
+    mv -f -- "$tmp" "$WORK"
+}
+
+# Shadow records keep a deliberate app override separate from the action's own
+# binding. The generated config removes the shadowed combo before the app
+# binding, so removing the app restores the action from the base config.
+work_shadow_add() {
+    local combo owner tmp
+    combo=$(keybind_canonicalize "${1:-}")
+    owner=${2:-}
+    [[ -n $combo && -n $owner ]] || return 1
+    tmp=$(mktemp "${TMPDIR:-/tmp}/kayra-keybindings.XXXXXX") || return 1
+    jq --arg combo "$combo" --arg owner "$owner" '
+        .shadowed = ((.shadowed // {}) + {($combo): $owner})
+    ' "$WORK" >"$tmp" || {
+        rm -f -- "$tmp"; return 1;
+    }
+    mv -f -- "$tmp" "$WORK"
+}
+
+work_shadow_del() {
+    local combo tmp
+    combo=$(keybind_canonicalize "${1:-}")
+    [[ -n $combo ]] || return 0
+    tmp=$(mktemp "${TMPDIR:-/tmp}/kayra-keybindings.XXXXXX") || return 1
+    jq --arg combo "$combo" 'del(.shadowed[$combo])' "$WORK" >"$tmp" || {
+        rm -f -- "$tmp"; return 1;
+    }
+    mv -f -- "$tmp" "$WORK"
+}
+
+# Drop shadow records that no longer match an action's effective binding. A
+# shadow is kept only when the action still uses the same combo.
+work_shadow_prune_owner() {
+    local id=$1 binding=${2:-} combo="" tmp
+    [[ -n $binding ]] && combo=$(keybind_canonicalize "$binding")
+    tmp=$(mktemp "${TMPDIR:-/tmp}/kayra-keybindings.XXXXXX") || return 1
+    jq --arg id "$id" --arg combo "$combo" '
+        .shadowed = ((.shadowed // {}) | with_entries(
+            select(.value != $id or .key == $combo)
+        ))
+    ' "$WORK" >"$tmp" || {
         rm -f -- "$tmp"; return 1;
     }
     mv -f -- "$tmp" "$WORK"
@@ -238,9 +324,13 @@ work_app_remove() {
 # ---------------------------------------------------------------------------
 
 entry_name() {
-    local kind=$1 id=$2 name_ref=$3 name=$4
+    local kind=$1 id=$2 name_ref=$3 name=$4 type=${5:-tool}
     if [[ $kind == tool ]]; then
-        printf '%s (Kayra)' "$(keybind_resolve_name "$name_ref")"
+        if [[ $type == system ]]; then
+            printf '%s (Sway)' "$(keybind_resolve_name "$name_ref")"
+        else
+            printf '%s (Kayra)' "$(keybind_resolve_name "$name_ref")"
+        fi
     else
         printf '%s' "$name"
     fi
@@ -391,10 +481,12 @@ select_modifier() {
 
 select_key() {
     local mods=$1
+    local exclude=${2:-}
+    local include_used=${3:-0}
     local key combo canonical line
     local -a lines=()
 
-    build_used_map "${2:-}"
+    build_used_map "$exclude"
     while IFS= read -r key; do
         [[ -n $key ]] || continue
         if [[ -n $mods ]]; then
@@ -403,7 +495,9 @@ select_key() {
             combo=$key
         fi
         canonical=$(keybind_canonicalize "$combo")
-        [[ -n ${USED_MAP[${canonical,,}]:-} ]] && continue
+        if (( include_used == 0 )) && [[ -n ${USED_MAP[${canonical,,}]:-} ]]; then
+            continue
+        fi
         lines+=("$key")
     done < <(read_keys)
 
@@ -422,9 +516,41 @@ select_key() {
     fi
 }
 
+# A shadow may replace an unmanaged Sway binding or a catalog action. An
+# application binding must never silently replace another application.
+owner_is_overridable() {
+    local owner=$1
+    [[ $owner == Sway ]] && return 0
+    jq -e --arg id "$owner" \
+        '.actions[] | select(.id == $id and (.locked // false) != true)' \
+        "$CATALOG" >/dev/null 2>&1
+}
+
+confirm_override() {
+    local owner=$1 combo=$2 owner_name name_ref prompt
+
+    if [[ $owner == Sway ]]; then
+        owner_name=${MSG[MSG_OWNER_SWAY]}
+    else
+        name_ref=$(jq -r --arg id "$owner" \
+            '.actions[] | select(.id == $id) | .name_ref // ""' "$CATALOG")
+        owner_name=$(keybind_resolve_name "$name_ref")
+    fi
+
+    prompt=$(i18n_template "${MSG[MSG_OVERRIDE_CONFIRM]}" \
+        NAME="$owner_name" SHORTCUT="$(keybind_display "$combo")")
+    show_confirm_menu "$prompt" "${MSG[ACTION_OVERRIDE]}" "${MSG[ACTION_CANCEL]}" || return 1
+    [[ $MENU_RESULT == "${MSG[ACTION_OVERRIDE]}" ]]
+}
+
 select_shortcut() {
     local exclude=${1:-}
-    local mods key free combo
+    local allow_override=${2:-0}
+    local mods key free combo owner
+
+    PENDING_CONFLICT=0
+    CONFLICT_OWNER=""
+    CONFLICT_COMBO=""
 
     select_modifier || return 1
     if [[ $SELECTED_MOD == "__FREE__" ]]; then
@@ -433,14 +559,25 @@ select_shortcut() {
         [[ -n $free ]] || return 1
         combo=$(keybind_canonicalize "$free")
         build_used_map "$exclude"
-        if [[ -n ${USED_MAP[${combo,,}]:-} ]]; then
+    else
+        mods=$SELECTED_MOD
+        key=$(select_key "$mods" "$exclude" "$allow_override") || return 1
+        combo=$(keybind_canonicalize "$key")
+        # select_key runs in a command substitution, so its USED_MAP does not
+        # survive. Rebuild it in the caller before the conflict check.
+        build_used_map "$exclude"
+    fi
+
+    if [[ -n ${USED_MAP[${combo,,}]:-} ]]; then
+        owner=${USED_MAP[${combo,,}]}
+        if (( allow_override )) && owner_is_overridable "$owner"; then
+            PENDING_CONFLICT=1
+            CONFLICT_OWNER=$owner
+            CONFLICT_COMBO=$combo
+        else
             notify_err "${MSG[MSG_CONFLICT]}"
             return 1
         fi
-    else
-        mods=$SELECTED_MOD
-        key=$(select_key "$mods" "$exclude") || return 1
-        combo=$(keybind_canonicalize "$key")
     fi
 
     if ! validate_combo "$combo"; then
@@ -560,6 +697,7 @@ select_application() {
     done < <(keybind_effective_json "$WORK" |
         jq -r --argjson admin "$IS_ADMIN" '
             .[] | select(.kind == "tool") |
+            select((.type // "tool") == "tool") |
             select(.admin != true or $admin == 1) |
             [.id, (.name_ref // ""), (.command // "")] | @tsv
         ')
@@ -631,14 +769,15 @@ prompt_new_command() {
 }
 
 assign_binding() {
-    local kind=$1 id=$2 name=$3 command=$4 binding=$5
+    local kind=$1 id=$2 name=$3 command=$4 binding=$5 shadow=${6:-}
     local custom=false
 
     if [[ $kind == tool ]]; then
         work_override_set "$id" "$binding" || return 1
+        work_shadow_prune_owner "$id" "$binding" || return 1
     else
         [[ $kind == user ]] && custom=true
-        work_app_set "$id" "$name" "$command" "$binding" "$custom" || return 1
+        work_app_set "$id" "$name" "$command" "$binding" "$custom" "$shadow" || return 1
     fi
     return 0
 }
@@ -670,7 +809,8 @@ cmd_add_key() {
 }
 
 cmd_add_app_shortcut() {
-    local kind id name command binding
+    local kind id name command binding shadow="" shadow_owner=""
+    local old_binding="" old_shadow=""
 
     select_application || return 1
     kind=$SELECTED_KIND
@@ -686,18 +826,42 @@ cmd_add_app_shortcut() {
         command=$SELECTED_COMMAND
     fi
 
-    select_shortcut "$id" || return 1
+    if [[ $kind != tool ]]; then
+        old_binding=$(jq -r --arg id "$id" \
+            'first(.apps[]? | select(.id == $id) | (.binding // "")) // ""' "$WORK" 2>/dev/null)
+        old_shadow=$(jq -r --arg id "$id" \
+            'first(.apps[]? | select(.id == $id) | (.shadow // "")) // ""' "$WORK" 2>/dev/null)
+    fi
+
+    if [[ $kind == tool ]]; then
+        select_shortcut "$id" 0 || return 1
+    else
+        select_shortcut "$id" 1 || return 1
+    fi
     binding=$SELECTED_COMBO
 
-    assign_binding "$kind" "$id" "$name" "$command" "$binding" || return 1
+    if (( PENDING_CONFLICT )); then
+        confirm_override "$CONFLICT_OWNER" "$CONFLICT_COMBO" || return 1
+        shadow=$binding
+        shadow_owner=$CONFLICT_OWNER
+    elif [[ $kind != tool && -n $old_shadow && $binding == "$old_binding" ]]; then
+        shadow=$old_shadow
+        shadow_owner=$(jq -r --arg c "$old_shadow" \
+            '(.shadowed // {})[$c] // ""' "$WORK" 2>/dev/null)
+    fi
+
+    assign_binding "$kind" "$id" "$name" "$command" "$binding" "$shadow" || return 1
+    if [[ $kind != tool && -n $shadow && -n $shadow_owner ]]; then
+        work_shadow_add "$binding" "$shadow_owner" || return 1
+    fi
     save_draft || return 1
     notify_msg "$(i18n_template "${MSG[MSG_ASSIGNED]}" NAME="$name" SHORTCUT="$(keybind_display "$binding")")"
     return 0
 }
 
 edit_action() {
-    local kind=$1 id=$2 name=$3 command=$4 binding=$5
-    local selected new_binding new_name new_command
+    local kind=$1 id=$2 name=$3 command=$4 binding=$5 shadow=${6:-}
+    local selected new_binding new_shadow new_shadow_owner new_name new_command
     local -a lines=(
         "${ICON_EDIT} ${MSG[ACTION_CHANGE_KEY]}"
         "${ICON_DELETE} ${MSG[ACTION_REMOVE_KEY]}"
@@ -716,9 +880,30 @@ edit_action() {
 
     case "${selected#* }" in
         "${MSG[ACTION_CHANGE_KEY]}")
-            select_shortcut "$id" || return 1
+            new_shadow=""
+            new_shadow_owner=""
+            if [[ $kind == tool ]]; then
+                select_shortcut "$id" 0 || return 1
+            else
+                select_shortcut "$id" 1 || return 1
+            fi
             new_binding=$SELECTED_COMBO
-            assign_binding "$kind" "$id" "$name" "$command" "$new_binding" || return 1
+
+            if (( PENDING_CONFLICT )); then
+                confirm_override "$CONFLICT_OWNER" "$CONFLICT_COMBO" || return 1
+                new_shadow=$new_binding
+                new_shadow_owner=$CONFLICT_OWNER
+            elif [[ $kind != tool && $new_binding == "$binding" ]]; then
+                new_shadow=$shadow
+                new_shadow_owner=$(jq -r --arg c "$shadow" \
+                    '(.shadowed // {})[$c] // ""' "$WORK" 2>/dev/null)
+            fi
+
+            assign_binding "$kind" "$id" "$name" "$command" \
+                "$new_binding" "$new_shadow" || return 1
+            if [[ $kind != tool && -n $new_shadow && -n $new_shadow_owner ]]; then
+                work_shadow_add "$new_binding" "$new_shadow_owner" || return 1
+            fi
             save_draft || return 1
             notify_msg "$(i18n_template "${MSG[MSG_ASSIGNED]}" NAME="$name" SHORTCUT="$(keybind_display "$new_binding")")"
             ;;
@@ -731,11 +916,12 @@ edit_action() {
                 else
                     work_override_del "$id" || return 1
                 fi
+                work_shadow_prune_owner "$id" "" || return 1
             else
                 if [[ $kind == user ]]; then
-                    work_app_set "$id" "$name" "$command" "" true || return 1
+                    work_app_set "$id" "$name" "$command" "" true "" || return 1
                 else
-                    work_app_set "$id" "$name" "$command" "" false || return 1
+                    work_app_set "$id" "$name" "$command" "" false "" || return 1
                 fi
             fi
             save_draft || return 1
@@ -745,7 +931,7 @@ edit_action() {
             new_name=$(ask_text "${MSG[PROMPT_NAME]}")
             new_name=$(trim "$new_name")
             [[ -n $new_name ]] || return 1
-            work_app_set "$id" "$new_name" "$command" "$binding" true || return 1
+            work_app_set "$id" "$new_name" "$command" "$binding" true "$shadow" || return 1
             save_draft || return 1
             notify_msg "${MSG[MSG_UPDATED]}"
             ;;
@@ -753,7 +939,7 @@ edit_action() {
             new_command=$(ask_text "${MSG[PROMPT_COMMAND]}")
             new_command=$(trim "$new_command")
             [[ -n $new_command ]] || return 1
-            work_app_set "$id" "$name" "$new_command" "$binding" true || return 1
+            work_app_set "$id" "$name" "$new_command" "$binding" true "$shadow" || return 1
             save_draft || return 1
             notify_msg "${MSG[MSG_UPDATED]}"
             ;;
@@ -770,8 +956,9 @@ edit_action() {
 }
 
 cmd_edit_shortcuts() {
-    local rows_file selected i line display binding id kind name command custom
-    local -a lines=() ids=() kinds=() names=() commands=() bindings=()
+    local rows_file selected i line display binding id kind type name command custom shadow
+    local shadow_owner
+    local -a lines=() ids=() kinds=() names=() commands=() bindings=() shadows=()
     local -a changed=()
     mapfile -t changed < <(changed_ids)
 
@@ -780,20 +967,33 @@ cmd_edit_shortcuts() {
         jq -r --argjson admin "$IS_ADMIN" '
             .[] | select(.binding != null and .binding != "") |
             select(.admin != true or $admin == 1) |
-            [.binding, .id, .kind, (.name_ref // "-"), (.name // "-"), (.command // "-"), (.custom // false)] | @tsv' \
+            [.binding, .id, .kind, (.type // "tool"), (.name_ref // "-"), (.name // "-"),
+             (.command // "-"), (.custom // false), (.shadow // "-")] | @tsv' \
         >>"$rows_file"
 
-    while IFS=$'\t' read -r binding id kind name_ref name command custom; do
+    while IFS=$'\t' read -r binding id kind type name_ref name command custom shadow; do
         [[ -n $binding ]] || continue
         [[ $name_ref == "-" ]] && name_ref=""
         [[ $name == "-" ]] && name=""
         [[ $command == "-" ]] && command=""
+        [[ $shadow == "-" ]] && shadow=""
         if [[ $kind == tool ]]; then
             name=$(keybind_resolve_name "$name_ref")
-            name="$name (Kayra)"
+            if [[ $type == system ]]; then
+                name="$name (Sway)"
+            else
+                name="$name (Kayra)"
+            fi
         fi
         display=$(keybind_display "$binding")
         line="$display — $name"
+        if [[ $kind == tool ]]; then
+            shadow_owner=$(jq -r --arg b "$binding" \
+                '(.shadowed // {})[$b] // ""' "$WORK" 2>/dev/null)
+            if [[ $shadow_owner == "$id" ]]; then
+                line+=" ${MSG[MSG_SHADOWED]}"
+            fi
+        fi
         for i in "${changed[@]}"; do
             if [[ $i == "$id" ]]; then
                 line+=" ${ICON_EDIT}"
@@ -806,6 +1006,7 @@ cmd_edit_shortcuts() {
         names+=("$name")
         commands+=("$command")
         bindings+=("$binding")
+        shadows+=("$shadow")
     done < <(sort -f -t$'\t' -k1,1 "$rows_file")
     rm -f -- "$rows_file"
 
@@ -821,7 +1022,7 @@ cmd_edit_shortcuts() {
     for i in "${!lines[@]}"; do
         if [[ ${lines[$i]} == "$selected" ]]; then
             edit_action "${kinds[$i]}" "${ids[$i]}" "${names[$i]}" \
-                "${commands[$i]}" "${bindings[$i]}"
+                "${commands[$i]}" "${bindings[$i]}" "${shadows[$i]}"
             return $?
         fi
     done
@@ -840,8 +1041,9 @@ ensure_sway_include() {
 
 generate_include() {
     local out=$1 binding default locked command kind id admin
-    local default_present combo file
+    local default_present combo file dcanon canon
     local -A base=()
+    local -A bound=()
 
     # Collect the bindings already present in the base Sway config. This keeps
     # the generated file free of "unbindsym" errors for keys that do not exist
@@ -861,50 +1063,86 @@ generate_include() {
             base[${combo,,}]=1
         done < <(config_bind_combos "$file")
     done
+    for combo in "${!base[@]}"; do
+        bound[$combo]=1
+    done
 
     {
         printf '# Generated by kayra-keybinding-settings.sh. Do not edit.\n\n'
-        keybind_effective_json "$WORK" | jq -c '.[]' | while IFS= read -r entry; do
+
+        # Catalog actions first. Track which combos are actually bound after
+        # these lines so a shadowed combo is only unbound when it exists.
+        while IFS= read -r entry; do
             kind=$(jq -r '.kind' <<<"$entry")
             id=$(jq -r '.id' <<<"$entry")
             admin=$(jq -r '.admin // false' <<<"$entry")
             [[ $admin == true && $IS_ADMIN -eq 0 ]] && continue
             binding=$(jq -r '.binding // ""' <<<"$entry")
-            if [[ $kind == tool ]]; then
-                default=$(jq -r '.default // ""' <<<"$entry")
-                locked=$(jq -r '.locked // false' <<<"$entry")
-                command=$(jq -r '.command // ""' <<<"$entry")
-                default_present=0
-                if [[ -n $default ]]; then
-                    local dcanon
-                    dcanon=$(keybind_canonicalize "$default")
-                    [[ -n ${base[${dcanon,,}]:-} ]] && default_present=1
-                fi
+            [[ $kind == tool ]] || continue
 
-                if [[ -z $binding ]]; then
-                    [[ $default_present -eq 1 ]] && printf 'unbindsym %s\n' "$default"
-                elif [[ -n $default && $binding == "$default" ]]; then
-                    # Keep the base binding when it already exists.
-                    if [[ $default_present -eq 0 ]]; then
-                        if [[ $locked == true ]]; then
-                            printf 'bindsym --locked %s %s\n' "$binding" "$command"
-                        else
-                            printf 'bindsym %s %s\n' "$binding" "$command"
-                        fi
-                    fi
-                else
-                    [[ $default_present -eq 1 ]] && printf 'unbindsym %s\n' "$default"
+            default=$(jq -r '.default // ""' <<<"$entry")
+            locked=$(jq -r '.locked // false' <<<"$entry")
+            command=$(jq -r '.command // ""' <<<"$entry")
+            default_present=0
+            dcanon=""
+            if [[ -n $default ]]; then
+                dcanon=$(keybind_canonicalize "$default")
+                [[ -n ${base[${dcanon,,}]:-} ]] && default_present=1
+            fi
+
+            if [[ -z $binding ]]; then
+                if [[ $default_present -eq 1 ]]; then
+                    printf 'unbindsym %s\n' "$default"
+                    unset "bound[${dcanon,,}]"
+                fi
+            elif [[ -n $default && $binding == "$default" ]]; then
+                # Keep the base binding when it already exists.
+                if [[ $default_present -eq 0 ]]; then
                     if [[ $locked == true ]]; then
                         printf 'bindsym --locked %s %s\n' "$binding" "$command"
                     else
                         printf 'bindsym %s %s\n' "$binding" "$command"
                     fi
+                    canon=$(keybind_canonicalize "$binding")
+                    bound[${canon,,}]=1
                 fi
-            elif [[ -n $binding ]]; then
-                printf 'bindsym %s exec /usr/local/bin/kayra-keybinding-settings.sh run-app %s\n' \
-                    "$binding" "$id"
+            else
+                if [[ $default_present -eq 1 ]]; then
+                    printf 'unbindsym %s\n' "$default"
+                    unset "bound[${dcanon,,}]"
+                fi
+                if [[ $locked == true ]]; then
+                    printf 'bindsym --locked %s %s\n' "$binding" "$command"
+                else
+                    printf 'bindsym %s %s\n' "$binding" "$command"
+                fi
+                canon=$(keybind_canonicalize "$binding")
+                bound[${canon,,}]=1
             fi
-        done
+        done < <(keybind_effective_json "$WORK" | jq -c '.[]')
+
+        # An application override removes the shadowed combo before the app
+        # binding is written. The base config itself is never modified.
+        while IFS=$'\t' read -r combo _owner; do
+            [[ -n $combo ]] || continue
+            canon=$(keybind_canonicalize "$combo")
+            [[ -n ${bound[${canon,,}]:-} ]] || continue
+            printf 'unbindsym %s\n' "$canon"
+            unset "bound[${canon,,}]"
+        done < <(jq -r '(.shadowed // {}) | to_entries[] | [.key, .value] | @tsv' "$WORK")
+
+        # Application bindings come last so they win over the removed combo.
+        while IFS= read -r entry; do
+            kind=$(jq -r '.kind' <<<"$entry")
+            [[ $kind != tool ]] || continue
+            binding=$(jq -r '.binding // ""' <<<"$entry")
+            id=$(jq -r '.id' <<<"$entry")
+            [[ -n $binding ]] || continue
+            printf 'bindsym %s exec /usr/local/bin/kayra-keybinding-settings.sh run-app %s\n' \
+                "$binding" "$id"
+            canon=$(keybind_canonicalize "$binding")
+            bound[${canon,,}]=1
+        done < <(keybind_effective_json "$WORK" | jq -c '.[]')
     } >"$out"
 }
 
