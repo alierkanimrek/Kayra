@@ -4,8 +4,8 @@
 #
 # Launches the different system tools from a fuzzel dmenu: appearance, window
 # layout, language, keyboard settings, touch and mouse, display, date/time,
-# network, devices, printers, power mode, lock/suspend, settings, startup
-# commands, services and the software update check.
+# network, devices, printers, power mode, lock/suspend, notification behavior,
+# settings, startup commands, services and the software update check.
 #
 # The initial setup entries (APPEARANCE_THEME, LANGUAGE, KEYBOARD, TOUCH_MOUSE,
 # DISPLAY, DATETIME) can be hidden with the hide_setup_items setting; the
@@ -42,6 +42,7 @@ declare -a ORDER=(
     PRINTING
     POWER_MODE
     LOCK_SUSPEND
+    NOTIFICATIONS
     SETTINGS
     STARTUP
     SERVICES
@@ -94,6 +95,7 @@ declare -A ICONS=(
     [POWER_MODE]="EA0B"
     [DEVICES]="E1B1"
     [LOCK_SUSPEND]="F8C7"
+    [NOTIFICATIONS]="E7F4"
     [SERVICES]="E726"
     [SETTINGS]="F560"
     [STARTUP]="E9A8"
@@ -182,6 +184,10 @@ case "${SELECTED#* }" in
     "${system_menu[LOCK_SUSPEND]}")
         # User lock/display timeouts and the administrator suspend policy.
         "/usr/local/bin/kayra-lock-suspend-settings.sh" &
+        ;;
+    "${system_menu[NOTIFICATIONS]}")
+        # SwayNC notification behavior settings.
+        "/usr/local/bin/kayra-notification-settings.sh" &
         ;;
     "${system_menu[SERVICES]}")
         "/usr/local/bin/kayra-show-services.sh" &
