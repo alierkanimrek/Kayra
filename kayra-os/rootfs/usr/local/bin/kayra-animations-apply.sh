@@ -7,7 +7,8 @@
 #   ~/.config/waybar/motion.css     Waybar hover and state transitions
 #   ~/.config/swaync/motion.css     SwayNC notification and button motion
 # The Waybar drawer transition is handled by kayra-waybar-config-builder.sh
-# through the {{ANIM_DURATION}} placeholder of config.template.
+# through the {{ANIM_DURATION}} placeholder of config.template, so the apply
+# script rebuilds the Waybar config as well.
 #
 # The GTK setting gtk-enable-animations is updated in the gtk-3.0 and gtk-4.0
 # settings.ini files and, when the schema is available, with gsettings.
@@ -20,7 +21,7 @@
 #
 # Used libraries: klog.sh, settings-conf.sh
 # Used commands: awk, cat, cmp, mktemp, mv, chmod, mkdir, pkill,
-#                swaync-client, gsettings
+#                swaync-client, gsettings, kayra-waybar-config-builder.sh
 #
 
 set -uo pipefail
@@ -36,14 +37,16 @@ WAYBAR_MOTION="$WAYBAR_DIR/motion.css"
 SWAYNC_MOTION="$SWAYNC_DIR/motion.css"
 GTK3_INI="$CONFIG_HOME/gtk-3.0/settings.ini"
 GTK4_INI="$CONFIG_HOME/gtk-4.0/settings.ini"
+BUILDER="/usr/local/bin/kayra-waybar-config-builder.sh"
 
-# Reads the animations setting; a missing key means disabled.
+# Animations are enabled by default. Only an explicit false disables them, so
+# an older settings file without the key keeps the default behaviour.
 animations=$(conf_get animations || true)
 animations=${animations%%$'\n'*}
 
 case "$animations" in
-    true) enabled=1 ;;
-    *) enabled=0 ;;
+    false) enabled=0 ;;
+    *) enabled=1 ;;
 esac
 
 # write_atomic <target>
@@ -201,6 +204,19 @@ else
  * Animations are disabled in settings.conf. */
 EOF
     [ $? -eq 0 ] || status=1
+fi
+
+# --- Waybar drawer duration ----------------------------------------------
+# The duration is part of the generated Waybar config, not of the stylesheet,
+# so the config has to be rebuilt before the bar is reloaded.
+if [ -x "$BUILDER" ]; then
+    if ! "$BUILDER"; then
+        log WARN "could not rebuild the Waybar config"
+        status=1
+    fi
+else
+    log WARN "Waybar config builder not found: $BUILDER"
+    status=1
 fi
 
 # --- GTK animations ------------------------------------------------------

@@ -263,14 +263,15 @@ bindsym $mod+Shift+n exec swaync-client -t -sw
 exec wl-paste --type text --watch cliphist store
 exec wl-paste --type image --watch cliphist store
 
+#Apply the interface animation setting before Waybar starts, so the generated
+#config already carries the right drawer duration.
+exec /usr/local/bin/kayra-animations-apply.sh
+
 #Waybar
 exec_always "pkill -x waybar 2>/dev/null || true; waybar > $HOME/.local/var/log/waybar.log 2>&1"
 
 #Theme change monitor
 exec /usr/local/bin/kayra-theme-monitor.sh
-
-#Apply the interface animation setting to Waybar, SwayNC and GTK
-exec /usr/local/bin/kayra-animations-apply.sh
 
 # User startup commands
 exec /usr/local/bin/kayra-autostart.sh run

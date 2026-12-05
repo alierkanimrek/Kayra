@@ -62,6 +62,12 @@ ADMIN_SETTING_KEYS=(
 # Optional display labels; missing keys fall back to the key name
 declare -A SETTING_LABELS=()
 
+# Defaults used when the key is missing from an older settings file. Every
+# other setting falls back to false.
+declare -A SETTING_DEFAULTS=(
+    [animations]="true"
+)
+
 # State icons (Material Icons, matched to the removable storage menu)
 ICON_TRUE=$(printf '%b' '\U0000E837')     # radio_button_checked
 ICON_FALSE=$(printf '%b' '\U0000E836')    # radio_button_unchecked
@@ -73,9 +79,17 @@ APPLY_ANIMATIONS="/usr/local/bin/kayra-animations-apply.sh"
 # Reads a boolean setting, prints "true" or "false"
 setting_get() {
     local key="$1"
+    local default="${SETTING_DEFAULTS[$key]:-false}"
     local value
-    value=$(conf_get "$key" | head -n1)
-    [ "$value" = "true" ] && echo "true" || echo "false"
+    value=$(conf_get "$key" || true)
+    value=${value%%$'\n'*}
+    if [ -z "$value" ]; then
+        printf '%s\n' "$default"
+    elif [ "$value" = "true" ]; then
+        printf 'true\n'
+    else
+        printf 'false\n'
+    fi
 }
 
 # Writes a boolean setting, creating the file/entry when missing

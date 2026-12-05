@@ -66,14 +66,14 @@ mkdir -p "$CONFIG_DIR" || {
     exit 1
 }
 
-# The animations key decides the drawer transition duration. The transition
-# is disabled (0) unless the user turned animations on.
+# The animations key decides the drawer transition duration. Animations are
+# enabled by default; only an explicit false disables the transition.
 ANIM_SETTING=$(conf_get animations || true)
 ANIM_SETTING=${ANIM_SETTING%%$'\n'*}
-if [[ "$ANIM_SETTING" == "true" ]]; then
-    ANIM_DURATION=180
-else
+if [[ "$ANIM_SETTING" == "false" ]]; then
     ANIM_DURATION=0
+else
+    ANIM_DURATION=180
 fi
 
 # --- Collect the markers of the template ---------------------------------
