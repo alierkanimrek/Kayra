@@ -22,6 +22,7 @@
         "custom/removable-monitor",
         "custom/clipboard",        
         "tray",
+        "custom/game-mode",
         "idle_inhibitor",
         "wireplumber",
         "wireplumber#mic",
@@ -43,7 +44,7 @@
     "group/power-drawer": {
         "orientation": "horizontal",
         "drawer": {
-            "transition-duration": 0,
+            "transition-duration": {{ANIM_DURATION}},
             "transition-left-to-right": false
         },
         "modules": [
@@ -102,6 +103,16 @@
         "tooltip": true,
         "escape": true,
         "on-click": "/usr/local/bin/kayra-airplane-toggle.sh"
+    },
+
+    "custom/game-mode": {
+        "exec": "/usr/local/bin/kayra-game-mode-monitor.sh",
+        "return-type": "json",
+        "restart-interval": 0,
+        "tooltip": true,
+        "escape": true,
+        "on-click": "/usr/local/bin/kayra-game-mode-toggle.sh",
+        "on-click-right": "/usr/local/bin/kayra-game-mode-menu.sh"
     },
 
     "custom/network": {

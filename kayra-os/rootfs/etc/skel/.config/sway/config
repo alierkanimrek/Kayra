@@ -269,6 +269,9 @@ exec_always "pkill -x waybar 2>/dev/null || true; waybar > $HOME/.local/var/log/
 #Theme change monitor
 exec /usr/local/bin/kayra-theme-monitor.sh
 
+#Apply the interface animation setting to Waybar, SwayNC and GTK
+exec /usr/local/bin/kayra-animations-apply.sh
+
 # User startup commands
 exec /usr/local/bin/kayra-autostart.sh run
 

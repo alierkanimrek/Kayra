@@ -207,12 +207,17 @@ declare -A i18n_APPEARANCE_MENU=(
 declare -A i18n_SETTINGS_MENU=(
   [MSG_NO_ITEMS]="No settings found"
   [LABEL_auto_theme]="Automatic Theme Switching"
+  [LABEL_animations]="Interface Animations"
   [LABEL_auto_update]="Track Updates"
   [LABEL_auto_download]="Download Updates in Background"
   [LABEL_plane_mode_icon]="Airplane Mode Icon"
+  [LABEL_game_mode_icon]="Game Mode Icon"
   [LABEL_hide_setup_items]="Hide Initial Setup Items"
   [NOTIFY_TITLE]="System Settings"
+  [GAME_MODE_TITLE]="Game Mode"
+  [MSG_GAME_MODE_ICON_SHOWN]=$'Use the game launcher for automatic game mode activation.\nUsage: kayra-game-run.sh %command%'
   [MSG_TOGGLED]="{LABEL}: {STATE}"
+  [MSG_APPLY_FAILED]="Could not apply the setting"
   [STATE_ON]="enabled"
   [STATE_OFF]="disabled"
   [ACTION_UNDO]="Undo"
@@ -309,12 +314,47 @@ declare -A i18n_DISPLAY_SETTINGS=(
   [PROMPT_ACTION]="Select an action"
   [RESOLUTION]="Resolution"
   [SCALE]="Scale"
+  [GAMING]="Gaming"
   [ENABLE]="Enable"
   [DISABLE]="Disable"
   [STATE_DISABLED]="(disabled)"
   [MSG_APPLIED]="Display updated and saved: {NAME}"
   [MSG_SAVE_FAILED]="Display updated but could not be saved: {NAME}"
   [MSG_FAILED]="Failed to update display: {NAME}"
+)
+
+declare -A i18n_GAME_MODE_TOGGLE=(
+  [NOTIFY_TITLE]="Game Mode"
+  [MSG_NO_OUTPUT]="No active display output found."
+  [MSG_APPLY_FAILED]="Could not enable game mode."
+  [MSG_RESTORE_FAILED]="Could not restore the previous display settings."
+)
+
+declare -A i18n_GAME_MODE_MONITOR=(
+  [TOOLTIP_ON]=$'Game Mode: On ({PROFILE})\nRight-click: options'
+  [TOOLTIP_OFF]=$'Game Mode: Off\nRight-click: options'
+  [PROFILE_AUTO]="Auto"
+  [PROFILE_SMOOTH]="Smooth (VRR)"
+  [PROFILE_TEARING]="Low latency (tearing)"
+  [PROFILE_OFF]="Off"
+)
+
+declare -A i18n_GAME_MODE_MENU=(
+  [NOTIFY_TITLE]="Game Mode"
+  [PROMPT]="Select a game profile"
+  [PROFILE_AUTO]="Auto"
+  [PROFILE_SMOOTH]="Smooth (VRR)"
+  [PROFILE_TEARING]="Low latency (tearing)"
+  [PROFILE_OFF]="Off"
+  [MSG_NO_OUTPUT]="No active display output found."
+  [MSG_SAVE_FAILED]="Could not save the game profile."
+  [MSG_APPLY_FAILED]="Could not apply the game profile."
+  [MSG_SAVED]="Game profile saved: {NAME} -> {PROFILE}"
+)
+
+declare -A i18n_GAME_RUN=(
+  [NOTIFY_TITLE]="Game Mode"
+  [MSG_RESTORE_FAILED]="Could not restore the previous display settings."
 )
 
 declare -A i18n_SHOW_DEVICES=(
@@ -948,6 +988,7 @@ declare -A i18n_KEYBINDINGS=(
   [FILE_MANAGER]="File Manager"
   [BROWSER]="Default Browser"
   [PRESENTATION_MODE]="Presentation Mode"
+  [GAME_MODE]="Game Mode"
   [SCREENSHOT]="Screenshot"
   [CLIPBOARD_CLEAR]="Clear Clipboard"
   [VOLUME_MUTE]="Mute"

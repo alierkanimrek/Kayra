@@ -1,9 +1,11 @@
 /*
  * Kayra OS - SwayNotificationCenter theme
  * The colors come from the GTK theme (see theme.css); this file only defines
- * the layout, the font and the few derived colors.
+ * the layout, the font and the few derived colors. The optional motion rules
+ * live in the generated motion.css.
  */
 @import url("theme.css");
+@import url("motion.css");
 
 /* Font */
 * {

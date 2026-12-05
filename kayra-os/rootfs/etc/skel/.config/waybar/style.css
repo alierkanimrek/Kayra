@@ -2,9 +2,11 @@
  * Kayra OS - Waybar layout
  * ------------------------
  * This file only defines the module layout (padding/margin/radius) and the
- * structural properties. Colors and fonts are defined in theme.css.
+ * structural properties. Colors and fonts are defined in theme.css, the
+ * optional motion rules in the generated motion.css.
  */
 @import url("theme.css");
+@import url("motion.css");
 
 /* sway/window */
 #window {
@@ -47,6 +49,7 @@ tooltip label {
 #custom-notification,
 #custom-network,
 #custom-airplane,
+#custom-game-mode,
 #custom-clipboard,
 #custom-wifi,
 #custom-bluetooth,
@@ -113,6 +116,8 @@ box:hover > #custom-notification,
 box:hover > #custom-network,
 #custom-airplane:hover,
 box:hover > #custom-airplane,
+#custom-game-mode:hover,
+box:hover > #custom-game-mode,
 #custom-clipboard:hover,
 box:hover > #custom-clipboard,
 #custom-wifi:hover,
@@ -211,6 +216,7 @@ box:hover > #custom-cups-monitor {
 #wireplumber.mic.source-muted,
 #custom-bluetooth.off,
 #custom-airplane.on,
+#custom-game-mode.on,
 #idle_inhibitor.activated,
 #custom-xbps-lock-monitor.present,
 #battery.charging {
@@ -231,8 +237,10 @@ box:hover > #custom-cups-monitor {
     color: @color-error;
 }
 
-/* When plane_mode_icon is off the module stays empty and takes no space */
+/* When plane_mode_icon or game_mode_icon is off the module stays empty and
+ * takes no space */
 #custom-airplane.hidden,
+#custom-game-mode.hidden,
 #custom-connection-warning.hidden,
 #custom-wifi.hidden,
 #custom-bluetooth.hidden {
@@ -260,6 +268,7 @@ box:hover > #custom-cups-monitor {
 #custom-clipboard,
 #custom-network,
 #custom-airplane,
+#custom-game-mode,
 #custom-wifi,
 #custom-bluetooth,
 #custom-connection-warning,

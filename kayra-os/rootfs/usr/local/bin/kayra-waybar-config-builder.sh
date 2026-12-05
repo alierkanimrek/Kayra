@@ -22,12 +22,16 @@
 #     afterwards, so a failed run never leaves a half written config behind.
 #   * Only the config file is written. The template, style.css and theme.css
 #     of Waybar are never modified or removed by this script.
+#   * The {{ANIM_DURATION}} marker is not a translation. It is replaced with
+#     0 or 180 from the "animations" key of settings.conf and controls the
+#     power-drawer transition of Waybar.
 #   * The log messages of this script are in English, the texts of the
 #     config come from the language file (i18n_WAYBAR_CONFIG).
 #
 # Usage: kayra-waybar-config-builder.sh
 #
 # Used commands: grep, sed, sort, mktemp, mv, rm, mkdir
+# Used libraries: klog.sh, i18n.sh, keybindings.sh, settings-conf.sh
 #
 
 set -uo pipefail
@@ -40,6 +44,7 @@ source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/i18n.sh
 declare -n MSG=i18n_WAYBAR_CONFIG
 source /usr/local/lib/kayra/keybindings.sh
+source /usr/local/lib/kayra/settings-conf.sh
 
 CONFIG_DIR="$HOME/.config/waybar"
 TEMPLATE="$CONFIG_DIR/config.template"
@@ -61,10 +66,22 @@ mkdir -p "$CONFIG_DIR" || {
     exit 1
 }
 
+# The animations key decides the drawer transition duration. The transition
+# is disabled (0) unless the user turned animations on.
+ANIM_SETTING=$(conf_get animations || true)
+ANIM_SETTING=${ANIM_SETTING%%$'\n'*}
+if [[ "$ANIM_SETTING" == "true" ]]; then
+    ANIM_DURATION=180
+else
+    ANIM_DURATION=0
+fi
+
 # --- Collect the markers of the template ---------------------------------
 # grep prints every {{NAME}} marker of the template, sed removes the braces
-# and sort removes the duplicates.
-PLACEHOLDERS=$(grep -o '{{[A-Za-z0-9_]*}}' "$TEMPLATE" | sed 's/[{}]//g' | sort -u)
+# and sort removes the duplicates. ANIM_DURATION is resolved from
+# settings.conf, not from the language file, so it is skipped here.
+PLACEHOLDERS=$(grep -o '{{[A-Za-z0-9_]*}}' "$TEMPLATE" |
+    sed 's/[{}]//g' | grep -vx 'ANIM_DURATION' | sort -u)
 KEYBIND_PLACEHOLDERS=$(grep -o '{{KEYBIND:[A-Za-z0-9_]*}}' "$TEMPLATE" | sort -u)
 
 if [[ -z "$PLACEHOLDERS" ]]; then
@@ -105,6 +122,9 @@ for ph in $PLACEHOLDERS; do
     value="${value//|/\\|}"
     printf 's|{{%s}}|%s|g\n' "$ph" "$value" >> "$SED_FILE"
 done
+
+# The drawer duration is a number, not a translated text.
+printf 's|{{ANIM_DURATION}}|%s|g\n' "$ANIM_DURATION" >> "$SED_FILE"
 
 # Resolve shortcut markers: {{KEYBIND:ACTION_ID}} -> localized tooltip line.
 for ph in $KEYBIND_PLACEHOLDERS; do

@@ -103,6 +103,10 @@ flatpak
 baobab
 gnome-system-monitor
 
+# Gaming
+gamemode
+libgamemode-32bit
+
 # Appearance, Themes and Fonts
 nwg-look
 ttf-material-icons

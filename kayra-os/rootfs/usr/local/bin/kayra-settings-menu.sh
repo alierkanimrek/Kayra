@@ -7,9 +7,10 @@
 # false = radio_button_unchecked, same glyphs as removable-menu.sh).
 # Selecting an entry toggles the value (true <-> false) and saves it.
 #
-# Currently: automatic theme switching, the airplane mode icon and hiding the
-# initial setup entries from the system menu for every user; automatic package
-# update checks and opt-in background downloads for kayra-admin members.
+# Currently: automatic theme switching, interface animations, the airplane
+# mode icon, the game mode icon and hiding the initial setup entries from the
+# system menu for every user; automatic package update checks and opt-in
+# background downloads for kayra-admin members.
 #
 # Add a user setting to USER_SETTING_KEYS or an admin-only setting to
 # ADMIN_SETTING_KEYS, and its translated label as [LABEL_<key>] in
@@ -44,7 +45,9 @@ source /usr/local/lib/kayra/notify.sh
 # Available to every user.
 USER_SETTING_KEYS=(
     auto_theme
+    animations
     plane_mode_icon
+    game_mode_icon
     hide_setup_items
 )
 
@@ -62,6 +65,10 @@ declare -A SETTING_LABELS=()
 # State icons (Material Icons, matched to the removable storage menu)
 ICON_TRUE=$(printf '%b' '\U0000E837')     # radio_button_checked
 ICON_FALSE=$(printf '%b' '\U0000E836')    # radio_button_unchecked
+
+# Applies the generated motion stylesheets after the animations setting
+# changes. The script is a short-lived helper, not a service.
+APPLY_ANIMATIONS="/usr/local/bin/kayra-animations-apply.sh"
 
 # Reads a boolean setting, prints "true" or "false"
 setting_get() {
@@ -169,9 +176,26 @@ NEW_VALUE=$(setting_toggle "$TARGET_KEY")
 
 log INFO "Setting $TARGET_KEY toggled to $NEW_VALUE"
 
-# hide_setup_items only changes the next system menu; the menu itself shows
-# the result, so no notification is needed for this setting.
-if [ "$TARGET_KEY" != "hide_setup_items" ]; then
+# The animations setting changes generated stylesheets and GTK settings. Apply
+# it now; a failure reverts the value so the menu and the files stay in sync.
+if [ "$TARGET_KEY" = "animations" ]; then
+    if ! "$APPLY_ANIMATIONS"; then
+        setting_toggle "$TARGET_KEY" >/dev/null
+        log ERROR "could not apply the animation setting, value reverted"
+        notify_error "${MSG[NOTIFY_TITLE]}" \
+            "${MSG[MSG_APPLY_FAILED]:-Could not apply the setting}"
+        exit 1
+    fi
+fi
+
+# game_mode_icon explains the launcher once when the icon is made visible.
+# Turning it off is silent. hide_setup_items only changes the next system menu,
+# so it does not need a notification either.
+if [ "$TARGET_KEY" = "game_mode_icon" ]; then
+    if [ "$NEW_VALUE" = "true" ]; then
+        notify_info "${MSG[GAME_MODE_TITLE]}" "${MSG[MSG_GAME_MODE_ICON_SHOWN]}"
+    fi
+elif [ "$TARGET_KEY" != "hide_setup_items" ]; then
     TARGET_LABEL="${MSG[LABEL_${TARGET_KEY}]:-${SETTING_LABELS[$TARGET_KEY]:-$TARGET_KEY}}"
 
     STATE_LABEL="${MSG[STATE_ON]}"
@@ -186,6 +210,10 @@ if [ "$TARGET_KEY" != "hide_setup_items" ]; then
 
         if [ "$ACTION" = "undo" ]; then
             setting_toggle "$TARGET_KEY" >/dev/null
+            if [ "$TARGET_KEY" = "animations" ]; then
+                "$APPLY_ANIMATIONS" >/dev/null 2>&1 ||
+                    log ERROR "could not re-apply the animation setting"
+            fi
             log INFO "Setting $TARGET_KEY toggled back by the user"
         fi
     ) &

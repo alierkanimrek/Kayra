@@ -11,7 +11,8 @@
 # Usage: kayra-display-settings.sh [fuzzel parameters...]
 #
 # Used libraries: i18n.sh, klog.sh, notify.sh.
-# Used commands: swaymsg, jq, fuzzel, pkill, awk, grep, mktemp, mv, chmod.
+# Used commands: swaymsg, jq, fuzzel, pkill, awk, grep, cat, mktemp, mv,
+#                chmod, kayra-game-mode-menu.sh.
 #
 set -uo pipefail
 export LC_ALL=C.UTF-8
@@ -94,11 +95,17 @@ block_key() {
 }
 
 # write_output_block <name> <mode> <scale> <disabled>
-# Replaces the managed block of the output and keeps every other block and
-# comment in the file. The value "1" as disabled adds a disable line.
+# Updates the managed block of the output and preserves every unmanaged line
+# in it: position, transform, adaptive_sync, allow_tearing, max_render_time,
+# bg, comments and blank lines all survive a mode or scale change.
+#
+# The managed keys are mode, scale and disable. A missing mode or scale keeps
+# the caller's empty value and removes that line; the value "1" as disabled
+# adds a disable line, any other value removes it. The file is replaced
+# atomically and every other output block is left untouched.
 write_output_block() {
     local name="$1" mode="$2" scale="$3" disabled="$4"
-    local dir tmp
+    local dir tmp body
 
     [ -n "${HOME:-}" ] || return 1
     dir=$(dirname -- "$OUTPUT_CONF")
@@ -106,23 +113,41 @@ write_output_block() {
     [ -f "$OUTPUT_CONF" ] || : >"$OUTPUT_CONF" || return 1
 
     tmp=$(mktemp "$OUTPUT_CONF.XXXXXX") || return 1
+    body=$(mktemp "$OUTPUT_CONF.body.XXXXXX") || {
+        rm -f -- "$tmp"
+        return 1
+    }
 
-    awk -v n="$name" '
-        $1 == "output" && $2 == n && $3 == "{" { skip = 1; next }
-        skip && $1 == "}" { skip = 0; next }
-        skip { next }
+    awk -v n="$name" -v body="$body" '
+        $1 == "output" && $2 == n && $3 == "{" { in_block = 1; next }
+        in_block && $1 == "}" { in_block = 0; next }
+        in_block {
+            if ($1 == "mode" || $1 == "scale" || $1 == "disable") next
+            print > body
+            next
+        }
         $1 == "output" && $2 == n { next }
         { print }
-    ' "$OUTPUT_CONF" >"$tmp" || { rm -f -- "$tmp"; return 1; }
+    ' "$OUTPUT_CONF" >"$tmp" || {
+        rm -f -- "$tmp" "$body"
+        return 1
+    }
 
     {
         printf 'output %s {\n' "$name"
         [ -n "$mode" ] && printf '    mode %s\n' "$mode"
         [ -n "$scale" ] && printf '    scale %s\n' "$scale"
         [ "$disabled" = "1" ] && printf '    disable\n'
+        if [ -s "$body" ]; then
+            cat -- "$body"
+        fi
         printf '}\n'
-    } >>"$tmp" || { rm -f -- "$tmp"; return 1; }
+    } >>"$tmp" || {
+        rm -f -- "$tmp" "$body"
+        return 1
+    }
 
+    rm -f -- "$body"
     chmod 0644 -- "$tmp" 2>/dev/null || true
     mv -f -- "$tmp" "$OUTPUT_CONF" || { rm -f -- "$tmp"; return 1; }
     return 0
@@ -242,7 +267,7 @@ log INFO "Output selected: $NAME"
 ACTIVE=$(jq -r --arg n "$NAME" '.[] | select(.name == $n) | .active' \
     <<<"$outputs_json" | head -n1)
 
-# --- Mode / scale / enable / disable menu --------------------------------
+# --- Mode / scale / gaming / enable / disable menu ----------------------
 declare -a ACTIONS=()
 if [ "$ACTIVE" = "true" ]; then
     while IFS= read -r mode; do
@@ -255,6 +280,7 @@ if [ "$ACTIVE" = "true" ]; then
     for scale in 1 1.25 1.5 2; do
         ACTIONS+=("${MSG[SCALE]}: $scale")
     done
+    ACTIONS+=("${MSG[GAMING]}")
     ACTIONS+=("${MSG[DISABLE]}")
 else
     ACTIONS+=("${MSG[ENABLE]}")
@@ -294,6 +320,16 @@ case "$CHOICE" in
         valid_mode "$mode" || mode=""
         log INFO "Setting scale $scale on $NAME"
         apply_and_save "$NAME" "$mode" "$scale" "0" "0"
+        ;;
+    "${MSG[GAMING]}")
+        if [ -x /usr/local/bin/kayra-game-mode-menu.sh ]; then
+            log INFO "Opening game mode profile menu for $NAME"
+            /usr/local/bin/kayra-game-mode-menu.sh --output "$NAME"
+        else
+            log ERROR "Game mode menu not found"
+            notify_error "${MSG[NOTIFY_TITLE]}" \
+                "$(i18n_template "${MSG[MSG_FAILED]}" NAME="$NAME")"
+        fi
         ;;
     "${MSG[DISABLE]}")
         mode=$(live_mode "$NAME")

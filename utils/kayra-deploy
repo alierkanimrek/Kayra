@@ -468,7 +468,8 @@ task_cleanup() {
 
 # config copies the skel configuration into the user's home. Files the user
 # owns or edits are kept: settings.conf, app-pins.list, autostart.list, the
-# first-login flag and a user or nwg-look managed gtk-4.0/gtk.css are skipped.
+# first-login flag, the generated motion stylesheets and a user or nwg-look
+# managed gtk-4.0/gtk.css are skipped.
 task_config() {
   local src=$SRC/etc/skel/.config f rel dst gtkrc owner mode
   [[ -d $src ]] || return 0
@@ -476,9 +477,9 @@ task_config() {
     rel=${f#"$src/"}
     case $rel in
       kayra/settings.conf|kayra/app-pins.list|kayra/autostart.list|kayra/.firstlogin|waybar/config) continue ;;
-      sway/input-touchpad.conf|sway/input-pointer.conf|sway/input-touch.conf|sway/input-devices.conf|sway/output.conf|sway/layout.conf)
-        # Keep the user's input, display and window layout settings and only
-        # seed a missing fragment.
+      sway/input-touchpad.conf|sway/input-pointer.conf|sway/input-touch.conf|sway/input-devices.conf|sway/output.conf|sway/layout.conf|waybar/motion.css|swaync/motion.css)
+        # Keep the user's input, display and window layout settings and the
+        # generated motion stylesheets; only seed a missing fragment.
         [[ -e $DEPLOY_HOME/.config/$rel ]] && continue
         ;;
       gtk-4.0/gtk.css)

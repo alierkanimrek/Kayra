@@ -122,6 +122,16 @@
       "command": "exec \"pkill -SIGRTMIN+8 -x waybar 2>/dev/null || true\""
     },
     {
+      "id": "GAME_MODE",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:GAME_MODE",
+      "default": "Mod4+Shift+g",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/local/bin/kayra-game-mode-toggle.sh"
+    },
+    {
       "id": "SCREENSHOT",
       "type": "tool",
       "name_ref": "i18n_KEYBINDINGS:SCREENSHOT",

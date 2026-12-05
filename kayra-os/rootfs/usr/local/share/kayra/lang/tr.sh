@@ -207,12 +207,17 @@ declare -A i18n_APPEARANCE_MENU=(
 declare -A i18n_SETTINGS_MENU=(
   [MSG_NO_ITEMS]="Ayar bulunamadı"
   [LABEL_auto_theme]="Otomatik Tema Değişimi"
+  [LABEL_animations]="Arayüz Animasyonları"
   [LABEL_auto_update]="Güncellemeleri Takip Et"
   [LABEL_auto_download]="Güncellemeleri Arka Planda İndir"
   [LABEL_plane_mode_icon]="Uçak Modu Simgesi"
+  [LABEL_game_mode_icon]="Oyun Modu Simgesi"
   [LABEL_hide_setup_items]="İlk Kurulum Ayarlarını Gizle"
   [NOTIFY_TITLE]="Sistem Ayarları"
+  [GAME_MODE_TITLE]="Oyun Modu"
+  [MSG_GAME_MODE_ICON_SHOWN]=$'Otomatik oyun modu etkinleştirme için oyun başlatıcısını kullanın.\nKullanım: kayra-game-run.sh %command%'
   [MSG_TOGGLED]="{LABEL}: {STATE}"
+  [MSG_APPLY_FAILED]="Ayar uygulanamadı"
   [STATE_ON]="etkin"
   [STATE_OFF]="devre dışı"
   [ACTION_UNDO]="Geri al"
@@ -309,12 +314,47 @@ declare -A i18n_DISPLAY_SETTINGS=(
   [PROMPT_ACTION]="İşlem seçin"
   [RESOLUTION]="Çözünürlük"
   [SCALE]="Ölçek"
+  [GAMING]="Oyun"
   [ENABLE]="Etkinleştir"
   [DISABLE]="Devre dışı bırak"
   [STATE_DISABLED]="(devre dışı)"
   [MSG_APPLIED]="Ekran güncellendi ve kaydedildi: {NAME}"
   [MSG_SAVE_FAILED]="Ekran güncellendi ancak kaydedilemedi: {NAME}"
   [MSG_FAILED]="Ekran güncellenemedi: {NAME}"
+)
+
+declare -A i18n_GAME_MODE_TOGGLE=(
+  [NOTIFY_TITLE]="Oyun Modu"
+  [MSG_NO_OUTPUT]="Etkin ekran çıkışı bulunamadı."
+  [MSG_APPLY_FAILED]="Oyun modu etkinleştirilemedi."
+  [MSG_RESTORE_FAILED]="Önceki ekran ayarları geri yüklenemedi."
+)
+
+declare -A i18n_GAME_MODE_MONITOR=(
+  [TOOLTIP_ON]=$'Oyun Modu: Açık ({PROFILE})\nSağ tık: seçenekler'
+  [TOOLTIP_OFF]=$'Oyun Modu: Kapalı\nSağ tık: seçenekler'
+  [PROFILE_AUTO]="Otomatik"
+  [PROFILE_SMOOTH]="Akıcı (VRR)"
+  [PROFILE_TEARING]="Düşük gecikme (tearing)"
+  [PROFILE_OFF]="Kapalı"
+)
+
+declare -A i18n_GAME_MODE_MENU=(
+  [NOTIFY_TITLE]="Oyun Modu"
+  [PROMPT]="Oyun profili seçin"
+  [PROFILE_AUTO]="Otomatik"
+  [PROFILE_SMOOTH]="Akıcı (VRR)"
+  [PROFILE_TEARING]="Düşük gecikme (tearing)"
+  [PROFILE_OFF]="Kapalı"
+  [MSG_NO_OUTPUT]="Etkin ekran çıkışı bulunamadı."
+  [MSG_SAVE_FAILED]="Oyun profili kaydedilemedi."
+  [MSG_APPLY_FAILED]="Oyun profili uygulanamadı."
+  [MSG_SAVED]="Oyun profili kaydedildi: {NAME} -> {PROFILE}"
+)
+
+declare -A i18n_GAME_RUN=(
+  [NOTIFY_TITLE]="Oyun Modu"
+  [MSG_RESTORE_FAILED]="Önceki ekran ayarları geri yüklenemedi."
 )
 
 declare -A i18n_SHOW_DEVICES=(
@@ -948,6 +988,7 @@ declare -A i18n_KEYBINDINGS=(
   [FILE_MANAGER]="Dosya Gezgini"
   [BROWSER]="Varsayılan Tarayıcı"
   [PRESENTATION_MODE]="Sunum Modu"
+  [GAME_MODE]="Oyun Modu"
   [SCREENSHOT]="Ekran Görüntüsü"
   [CLIPBOARD_CLEAR]="Panoyu Temizle"
   [VOLUME_MUTE]="Sesi Sustur"

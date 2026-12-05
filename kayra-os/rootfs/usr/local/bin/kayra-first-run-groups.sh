@@ -14,6 +14,7 @@
 #   kayra-admin           Kayra root services
 #   disk storage input
 #   usbmon socklog        root-equivalent system administration groups
+#   gamemode              GameMode optimisations for games (when installed)
 #   required_groups from /etc/default/kayra.conf or the administrator
 #   override in /etc/kayra/kayra.conf
 #
@@ -75,7 +76,7 @@ REQUIRED_GROUPS=$(system_conf_get required_groups | head -n1 || true)
 
 # The installation user always gets wheel, kayra-admin and the root-equivalent
 # system administration groups. Groups that do not exist are filtered below.
-GROUP_LIST="$ADMIN_GROUP wheel disk storage input usbmon socklog"
+GROUP_LIST="$ADMIN_GROUP wheel disk storage input usbmon socklog gamemode"
 
 for group in $REQUIRED_GROUPS; do
     case " $GROUP_LIST " in
