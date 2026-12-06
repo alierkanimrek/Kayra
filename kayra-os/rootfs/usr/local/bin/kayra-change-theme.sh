@@ -19,7 +19,8 @@
 # swaync-client -rs).
 #
 # Usage: kayra-change-theme.sh '<json>'
-# Exit: 0 on success (including "nothing changed"), 1 on error.
+# Exit: 0 when nothing changed, 10 when the palette was applied, 1 on error.
+#       The exit code lets the monitor log only real changes.
 #
 # Used libraries: klog.sh
 # Used commands: jq, mktemp, cmp, cp, mv, chmod, mkdir, dirname, sed, head,
@@ -58,17 +59,25 @@ read -r bg surface fg selected_bg selected_fg warning error < <(
 
 # Writes $2 to $1 atomically.
 # Returns 0 when the file changed, 1 when it was already up to date, 2 on error.
+# The temporary file is dot-prefixed and stays in the target directory, so the
+# final rename is atomic and the monitor ignores it. Errors are logged with the
+# failing step to make a write failure diagnosable.
 write_atomic() {
-    local target="$1" content="$2" tmp
-    mkdir -p "$(dirname -- "$target")" || return 2
-    tmp=$(mktemp "$target.XXXXXX") || return 2
-    printf '%s' "$content" >"$tmp" || { rm -f "$tmp"; return 2; }
-    chmod 0644 "$tmp" || { rm -f "$tmp"; return 2; }
+    local target="$1" content="$2" tmp dir
+    dir=$(dirname -- "$target")
+    mkdir -p "$dir" || { log ERROR "cannot create directory $dir"; return 2; }
+    tmp=$(mktemp "$dir/.kayra-tmp.XXXXXX") ||
+        { log ERROR "cannot create a temporary file in $dir"; return 2; }
+    printf '%s' "$content" >"$tmp" ||
+        { log ERROR "cannot write the temporary file $tmp"; rm -f "$tmp"; return 2; }
+    chmod 0644 "$tmp" ||
+        { log ERROR "cannot set permissions on $tmp"; rm -f "$tmp"; return 2; }
     if [ -f "$target" ] && cmp -s "$tmp" "$target"; then
         rm -f "$tmp"
         return 1
     fi
-    mv -f "$tmp" "$target" || { rm -f "$tmp"; return 2; }
+    mv -f "$tmp" "$target" ||
+        { log ERROR "cannot replace $target"; rm -f "$tmp"; return 2; }
     return 0
 }
 
@@ -104,7 +113,7 @@ active_gtk_theme() {
 # stylesheet. Returns 0 when the file changed, 1 when it is up to date or the
 # theme has no libadwaita stylesheet, 2 on error.
 sync_libadwaita() {
-    local theme source tmp
+    local theme source tmp dir
 
     theme=$(active_gtk_theme)
     source="/usr/share/themes/$theme/libadwaita/gtk.css"
@@ -113,15 +122,20 @@ sync_libadwaita() {
         return 1
     fi
 
-    mkdir -p "$(dirname -- "$GTK4_CSS")" || return 2
-    tmp=$(mktemp "$GTK4_CSS.XXXXXX") || return 2
-    cp "$source" "$tmp" || { rm -f "$tmp"; return 2; }
-    chmod 0644 "$tmp" || { rm -f "$tmp"; return 2; }
+    dir=$(dirname -- "$GTK4_CSS")
+    mkdir -p "$dir" || { log ERROR "cannot create directory $dir"; return 2; }
+    tmp=$(mktemp "$dir/.kayra-tmp.XXXXXX") ||
+        { log ERROR "cannot create a temporary file in $dir"; return 2; }
+    cp "$source" "$tmp" ||
+        { log ERROR "cannot copy $source to $tmp"; rm -f "$tmp"; return 2; }
+    chmod 0644 "$tmp" ||
+        { log ERROR "cannot set permissions on $tmp"; rm -f "$tmp"; return 2; }
     if [ -f "$GTK4_CSS" ] && cmp -s "$tmp" "$GTK4_CSS"; then
         rm -f "$tmp"
         return 1
     fi
-    mv -f "$tmp" "$GTK4_CSS" || { rm -f "$tmp"; return 2; }
+    mv -f "$tmp" "$GTK4_CSS" ||
+        { log ERROR "cannot replace $GTK4_CSS"; rm -f "$tmp"; return 2; }
     return 0
 }
 
@@ -168,8 +182,7 @@ if write_atomic "$SWAYNC_COLORS" "$swaync_content"; then
     changed=1
 else
     rc=$?
-    if [ "$rc" -eq 2 ]; then
-        log ERROR "cannot write $SWAYNC_COLORS"
+    if [ "$rc" -ne 1 ]; then
         exit 1
     fi
 fi
@@ -178,8 +191,7 @@ if write_atomic "$SWAY_COLORS" "$sway_content"; then
     changed=1
 else
     rc=$?
-    if [ "$rc" -eq 2 ]; then
-        log ERROR "cannot write $SWAY_COLORS"
+    if [ "$rc" -ne 1 ]; then
         exit 1
     fi
 fi
@@ -188,8 +200,7 @@ if write_atomic "$FUZZEL_COLORS" "$fuzzel_content"; then
     changed=1
 else
     rc=$?
-    if [ "$rc" -eq 2 ]; then
-        log ERROR "cannot write $FUZZEL_COLORS"
+    if [ "$rc" -ne 1 ]; then
         exit 1
     fi
 fi
@@ -198,8 +209,7 @@ if sync_libadwaita; then
     changed=1
 else
     rc=$?
-    if [ "$rc" -eq 2 ]; then
-        log ERROR "cannot write $GTK4_CSS"
+    if [ "$rc" -ne 1 ]; then
         exit 1
     fi
 fi
@@ -226,4 +236,5 @@ if command -v swaync-client >/dev/null 2>&1; then
     swaync-client -rs >/dev/null 2>&1 || true
 fi
 
-log INFO "theme colors updated"
+# Exit 10 tells the monitor that the palette really changed; it is not an error.
+exit 10

@@ -19,12 +19,14 @@
 # Logs:
 #   ~/.local/var/log/kayra-session.log   this launcher
 #   ~/.local/var/log/sway.log            compositor output
+#   ~/.local/var/log/kayra.log           rotated here at session start
 #
 # KAYRA_COMPOSITOR selects the compositor (default: sway). Extra arguments are
 # passed to the compositor.
 #
 # Used commands: id, umask, mkdir, date, awk, command, timeout, dbus-send,
-#                dbus-run-session, flatpak (via /etc/profile.d/flatpak.sh)
+#                dbus-run-session, flatpak (via /etc/profile.d/flatpak.sh),
+#                bash (for the klog.sh rotation helper)
 #
 set -u
 
@@ -56,6 +58,11 @@ mkdir -p "$LOG_DIR" || {
     exit 1
 }
 umask "$old_umask"
+
+# Rotate the user log once per login. The helper lives in klog.sh, which is a
+# bash library; this launcher stays POSIX sh and calls it in a subshell.
+HOME="$HOME" /bin/bash -c '. /usr/local/lib/kayra/klog.sh && rotate' \
+    2>/dev/null || true
 
 log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*"; }
 exec >>"$SESSION_LOG" 2>&1

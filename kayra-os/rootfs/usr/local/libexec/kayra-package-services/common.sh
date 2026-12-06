@@ -14,7 +14,8 @@
 # Used commands: jq, date, mktemp, mv, chmod, install, xbps-install,
 #                xbps-remove, xbps-query, xbps-pkgdb, xbps-reconfigure,
 #                xbps-alternatives, xbps-rindex, xbps-checkvers, xbps-uhelper,
-#                runuser, git, awk, sed, sort, comm, df, du, timeout, logger
+#                runuser, git, awk, sed, sort, comm, df, du, find, timeout,
+#                logger
 #
 
 set -uo pipefail
@@ -28,6 +29,7 @@ RUN_DIR=${RUN_DIR:-/run/kayra-package-services}
 STATE_FILE=${STATE_FILE:-$RUN_DIR/state.json}
 EVENTS_FILE=${EVENTS_FILE:-$RUN_DIR/events.ndjson}
 JOB_LOG_DIR=${JOB_LOG_DIR:-/var/log/kayra-package-services/jobs}
+JOB_LOG_MAX_AGE_DAYS=${JOB_LOG_MAX_AGE_DAYS:-30}
 PACKAGES_DIR=${PACKAGES_DIR:-/var/spool/void-packages}
 XBPS_HOSTDIR=${XBPS_HOSTDIR:-/var/lib/kayra/xbps/hostdir}
 XBPS_MASTERDIR=${XBPS_MASTERDIR:-/var/lib/kayra/xbps/masterdir-x86_64}
@@ -189,12 +191,26 @@ pkg_data() {  # pkg_data <pkg>
     jq -cn --arg pkg "${1:-}" '{pkg:$pkg}' 2>/dev/null || printf '{}\n'
 }
 
+job_log_prune() {
+    local days=${JOB_LOG_MAX_AGE_DAYS:-30}
+
+    case "$days" in ''|*[!0-9]*) return 0 ;; esac
+    [ "$days" -ge 1 ] || return 0
+    [ -d "$JOB_LOG_DIR" ] || return 0
+
+    # Jobs are serialized by flock, so no active job log is removed here.
+    find "$JOB_LOG_DIR" -maxdepth 1 -type f -name '*.log' \
+        -mtime +"$days" -delete 2>/dev/null || true
+    return 0
+}
+
 job_log_init() {  # job_log_init <job-id>
     if (( EUID == 0 )); then
         install -d -m 0750 -o root -g kayra-admin "$JOB_LOG_DIR" || return 1
     else
         install -d -m 0750 "$JOB_LOG_DIR" || return 1
     fi
+    job_log_prune
     JOB_LOG="$JOB_LOG_DIR/$1.log"
     : >"$JOB_LOG" || return 1
     chmod 0640 "$JOB_LOG" 2>/dev/null || true
@@ -722,6 +738,7 @@ service_recover_state() {
     else
         install -d -m 0755 "$RUN_DIR" || return 1
     fi
+    job_log_prune
     bad=$("$XBPS_QUERY" -l 2>/dev/null |
         awk '$1 == "uu" || $1 == "hr" { print $2 }' | head -n1)
 

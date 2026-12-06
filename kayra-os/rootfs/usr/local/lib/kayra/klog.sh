@@ -16,6 +16,14 @@
 # * Also defines lvl(), which maps a level name to a numeric weight
 #   (DEBUG=0, INFO=1, WARN=2, ERROR=3).
 #
+# Rotation:
+#   rotate [file] [max-bytes] [keep]
+#   Rotates file once when it reaches max-bytes and keeps keep old files.
+#   Defaults: ~/.local/var/log/kayra.log, 1048576 bytes, 5 files.
+#   log() does not call it; kayra-session calls it at session start.
+#
+# Used commands: date, basename, mkdir, touch, stat, mv
+#
 
 . /usr/local/lib/kayra/settings-conf.sh 2>/dev/null || true
 
@@ -23,6 +31,38 @@ lvl() {
     case "$1" in
         DEBUG) echo 0 ;; INFO) echo 1 ;; WARN|WARNING) echo 2 ;; ERROR) echo 3 ;; *) echo 1 ;;
     esac
+}
+
+rotate() {  # rotate [file] [max-bytes] [keep]
+    local home=${HOME:-}
+    local file=${1:-}
+    local max=${2:-1048576}
+    local keep=${3:-5}
+    local size i
+
+    [ -n "$home" ] || return 0
+    [ -n "$file" ] || file="$home/.local/var/log/kayra.log"
+
+    case "$max" in ''|*[!0-9]*) return 0 ;; esac
+    case "$keep" in ''|*[!0-9]*) return 0 ;; esac
+    if [ "$max" -lt 1 ] || [ "$keep" -lt 1 ]; then
+        return 0
+    fi
+    [ -f "$file" ] || return 0
+
+    size=$(stat -c %s "$file" 2>/dev/null) || return 0
+    case "$size" in ''|*[!0-9]*) return 0 ;; esac
+    [ "$size" -ge "$max" ] || return 0
+
+    i=$keep
+    while [ "$i" -gt 1 ]; do
+        if [ -f "$file.$((i - 1))" ]; then
+            mv -f "$file.$((i - 1))" "$file.$i" 2>/dev/null || true
+        fi
+        i=$((i - 1))
+    done
+    mv -f "$file" "$file.1" 2>/dev/null || return 0
+    : > "$file" 2>/dev/null || true
 }
 
 log() {

@@ -2,9 +2,14 @@
 #
 # kayra-theme-monitor.sh - Re-apply the Kayra theme when the GTK theme changes.
 #
-# Watches the GTK settings (gsettings, the gtk-3.0/gtk-4.0 settings files and
+# Watches the GTK theme settings (gsettings, ~/.config/gtk-3.0 and
 # ~/.config/kayra) and re-applies the palette when the active theme or color
 # scheme changes. Only active when auto_theme is true in settings.conf.
+#
+# The generated files (~/.config/gtk-4.0, sway, swaync and fuzzel) are outputs
+# of kayra-change-theme.sh. They are deliberately not watched, and only the
+# settings files below are accepted, so applying the palette can never retrigger
+# the monitor and create a feedback loop.
 #
 # The palette is read by kayra-theme-probe.gjs and applied by
 # kayra-change-theme.sh. The monitor does not run at startup: the first
@@ -30,16 +35,16 @@ PROBE=/usr/local/bin/kayra-theme-probe.gjs
 APPLY=/usr/local/bin/kayra-change-theme.sh
 
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+# Source of truth only. gtk-4.0 holds generated output and must not be watched.
 WATCH_DIRS=(
     "$CONFIG_HOME/gtk-3.0"
-    "$CONFIG_HOME/gtk-4.0"
     "$CONFIG_HOME/kayra"
 )
 
 # Reads the active palette and hands it to the apply script.
 # Returns non-zero when the probe or the apply script fails.
 on_change() {
-    local auto_theme probe_out probe_err rc
+    local auto_theme probe_out probe_err rc apply_rc
 
     auto_theme=$(conf_get auto_theme)
     if [ "$auto_theme" != "true" ]; then
@@ -67,12 +72,23 @@ on_change() {
         return 1
     fi
 
-    if ! "$APPLY" "$probe_out"; then
-        log ERROR "failed to apply the theme colors"
-        return 1
+    # kayra-change-theme.sh reports the outcome in its exit code:
+    # 0 = nothing changed, 10 = palette applied, anything else = error.
+    if "$APPLY" "$probe_out"; then
+        apply_rc=0
+    else
+        apply_rc=$?
     fi
 
-    log INFO "theme colors updated"
+    case "$apply_rc" in
+        0)  log DEBUG "theme colors are unchanged" ;;
+        10) log INFO "theme colors updated" ;;
+        *)
+            log ERROR "failed to apply the theme colors (exit $apply_rc)"
+            return 1
+            ;;
+    esac
+
     return 0
 }
 
@@ -89,7 +105,11 @@ event_stream() {
     if command -v inotifywait >/dev/null 2>&1; then
         for dir in "${WATCH_DIRS[@]}"; do
             [ -d "$dir" ] || continue
-            inotifywait -m -q \
+            # Accept only the settings files that are real inputs. Temporary
+            # files (for example .kayra-tmp.XXXXXX) and generated files never
+            # match, so they cannot feed the monitor back into itself.
+            inotifywait -m -q --format '%w%f' \
+                --include 'settings\.(ini|conf)$' \
                 -e close_write,moved_to,create,delete,attrib "$dir" &
         done
     fi
@@ -98,6 +118,6 @@ event_stream() {
 }
 
 while read -r _; do
-    while read -r -t 0.3 _; do :; done   # coalesce rapid successive events
+    while read -r -t 0.5 _; do :; done   # coalesce rapid successive events
     on_change
 done < <(event_stream)

@@ -6,7 +6,19 @@
 # /var/log/kayra-package-services/current. Per-job XBPS output is kept
 # separately under /var/log/kayra-package-services/jobs/.
 #
-# Used commands: install, svlogd
+# Rotation: current is rotated at 1000000 bytes and 10 old files are kept.
+# The config is created once; an existing administrator config is kept.
+#
+# Used commands: install, printf, svlogd
 
-install -d -m 0755 -o root -g root /var/log/kayra-package-services || exit 1
-exec svlogd -tt /var/log/kayra-package-services
+LOG_DIR=/var/log/kayra-package-services
+CONFIG=$LOG_DIR/config
+
+install -d -m 0755 -o root -g root "$LOG_DIR" || exit 1
+
+if [ ! -e "$CONFIG" ]; then
+    umask 022
+    printf 's1000000\nn10\n' >"$CONFIG" || exit 1
+fi
+
+exec svlogd -tt "$LOG_DIR"
