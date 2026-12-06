@@ -73,18 +73,18 @@ layout_value_label() {
 
     case "$key" in
         gaps_inner|gaps_outer|titlebar_border_thickness)
-            i18n_template "${MSG[VALUE_PX]:-{VALUE} px}" VALUE="$value"
+            i18n_template "${MSG[VALUE_PX]:-"{VALUE} px"}" VALUE="$value"
             ;;
         titlebar_padding)
             read -r h v <<<"$value"
             [ -n "$v" ] || v=$h
-            i18n_template "${MSG[VALUE_PADDING]:-{H} / {V} px}" H="$h" V="$v"
+            i18n_template "${MSG[VALUE_PADDING]:-"{H} / {V} px"}" H="$h" V="$v"
             ;;
         default_border)
             case "$value" in
                 "pixel "*)
                     n=${value#pixel }
-                    i18n_template "${MSG[VALUE_PIXEL_PX]:-Pixel ({VALUE} px)}" \
+                    i18n_template "${MSG[VALUE_PIXEL_PX]:-"Pixel ({VALUE} px)"}" \
                         VALUE="$n"
                     ;;
                 pixel)
@@ -309,7 +309,7 @@ while :; do
         conf_key="${key,,}"
         label="${MSG[LABEL_$key]:-$key}"
         value=$(layout_value_label "$conf_key")
-        MENU_LINES+=("$ICON_VALUE $(i18n_template "${MSG[ITEM_FORMAT]:-{LABEL}: {VALUE}}" \
+        MENU_LINES+=("$ICON_VALUE $(i18n_template "${MSG[ITEM_FORMAT]:-"{LABEL}: {VALUE}"}" \
             LABEL="$label" VALUE="$value")")
         MENU_KEYS+=("$conf_key")
     done

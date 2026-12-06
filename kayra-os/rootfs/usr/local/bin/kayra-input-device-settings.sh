@@ -83,7 +83,7 @@ clean_unused_devices() {
     fi
 
     ACTION=$(notify_action "${MSG[NOTIFY_TITLE]}" \
-        "$(i18n_template "${MSG[MSG_CONFIRM_CLEAN]:-Remove settings for {COUNT} devices?}" \
+        "$(i18n_template "${MSG[MSG_CONFIRM_CLEAN]:-"Remove settings for {COUNT} devices?"}" \
             COUNT="${#stale[@]}")" \
         "clean=${MSG[BUTTON_CLEAN]:-Remove}" \
         "cancel=${MSG[BUTTON_CANCEL]:-Cancel}")
@@ -194,7 +194,7 @@ case "$ACTION" in
         ;;
     "${MSG[ITEM_RESET_DEVICE]:-Reset this device}")
         CONFIRM=$(notify_action "${MSG[NOTIFY_TITLE]}" \
-            "$(i18n_template "${MSG[MSG_CONFIRM_RESET_DEVICE]:-Reset the settings of {DEVICE}?}" \
+            "$(i18n_template "${MSG[MSG_CONFIRM_RESET_DEVICE]:-"Reset the settings of {DEVICE}?"}" \
                 DEVICE="$DEVICE_NAME")" \
             "reset=${MSG[BUTTON_RESET]:-Reset}" \
             "cancel=${MSG[BUTTON_CANCEL]:-Cancel}")
@@ -205,7 +205,7 @@ case "$ACTION" in
         if [ "$rc" -eq 0 ]; then
             log INFO "Device input settings reset: $DEVICE_ID"
             notify_ok "${MSG[NOTIFY_TITLE]}" \
-                "$(i18n_template "${MSG[MSG_RESET_DEVICE_DONE]:-{DEVICE} settings were reset}" \
+                "$(i18n_template "${MSG[MSG_RESET_DEVICE_DONE]:-"{DEVICE} settings were reset"}" \
                     DEVICE="$DEVICE_NAME")"
         elif [ "$rc" -eq 2 ]; then
             log WARN "Device settings reset but sway reload failed: $DEVICE_ID"

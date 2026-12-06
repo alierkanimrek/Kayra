@@ -242,7 +242,7 @@ input_menu_run() {
             line_value=$(input_menu_value_label "$key" "$INPUT_MENU_NEW_VALUE")
             log INFO "Input setting changed: scope=$scope key=$key value=$INPUT_MENU_NEW_VALUE"
             notify_ok "${MSG[NOTIFY_TITLE]}" \
-                "$(i18n_template "${MSG[MSG_SAVED]:-{LABEL}: {VALUE}}" \
+                "$(i18n_template "${MSG[MSG_SAVED]:-"{LABEL}: {VALUE}"}" \
                     LABEL="$label" VALUE="$line_value")"
         elif [ "$rc" -eq 2 ]; then
             log WARN "Input setting saved but sway reload failed: scope=$scope key=$key"
