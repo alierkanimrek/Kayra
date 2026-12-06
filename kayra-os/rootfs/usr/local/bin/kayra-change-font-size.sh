@@ -64,7 +64,7 @@ fi
 if [[ -f "$SWAYNC_THEME" ]]; then
     if grep -q "^\* {" "$SWAYNC_THEME"; then
         # Check if font-size already exists in * selector
-        if sed -n '/^\* {/,/^}/p' "$SWAYNC_THEME" | grep -q "font-size:"; then
+        if grep -q "font-size:" <<<"$(sed -n '/^\* {/,/^}/p' "$SWAYNC_THEME")"; then
             sed -i "/^\* {/,/^}/{s/font-size: [0-9]*px;/font-size: ${SIZE}px;/}" "$SWAYNC_THEME"
         else
             # Add font-size after font-family line in * selector

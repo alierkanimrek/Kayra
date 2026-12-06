@@ -54,10 +54,6 @@ EVENTS_FILE=${EVENTS_FILE:-/run/kayra-power-services/events.ndjson}
 . /usr/local/lib/kayra/socat-link.sh
 . /usr/local/lib/kayra/settings-conf.sh
 
-if ! command -v jq >/dev/null 2>&1; then
-    logger -t kayra-power-services -p user.err "jq is not installed" 2>/dev/null || true
-    exit 1
-fi
 
 if ! command -v tlpctl >/dev/null 2>&1; then
     logger -t kayra-power-services -p user.err "tlpctl is not installed" 2>/dev/null || true

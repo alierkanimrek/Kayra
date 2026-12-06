@@ -43,7 +43,6 @@ ALERT_ICON=$(printf '%b' '\U000F7A3')   # memory
 export NOTIFY_ICON="$ALERT_ICON"
 source /usr/local/lib/kayra/notify.sh
 
-command -v jq >/dev/null 2>&1 || { echo "jq not found" >&2; exit 1; }
 
 THRESHOLD=15        # alert when available memory is <= this percentage
 POLL_INTERVAL=3     # seconds between samples

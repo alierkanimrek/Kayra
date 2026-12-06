@@ -9,7 +9,7 @@
 # all files, the new font name is saved to ~/.config/kayra/settings.conf.
 #
 # Used libraries: i18n.sh, klog.sh, notify.sh, settings-conf.sh
-# Used commands: sed, grep, pkill, swaync-client
+# Used commands: awk, grep, cat, mktemp, mkdir, pkill, swaync-client
 #
 set -euo pipefail
 export LC_ALL=C.UTF-8
@@ -60,7 +60,17 @@ if [[ "$OLD_TEXT" == "$NEW_TEXT" ]]; then
     exit 0
 fi
 
+# Literal replacement: the font names are plain text, never regular expressions.
+# awk receives the values through ENVIRON, because -v would interpret backslashes.
+# The new content is written to a temporary file first and then copied over the
+# original, so the inode and the file mode are kept.
+CACHE_DIR="$HOME/.cache/kayra"
+mkdir -p "$CACHE_DIR"
+TMP_FILE="$(mktemp "$CACHE_DIR/font-change.XXXXXX")"
+trap 'rm -f "$TMP_FILE"' EXIT
+
 FAILED=0
+CHANGED=0
 
 for file in "${FILES[@]}"; do
     if [[ ! -f "$file" ]]; then
@@ -73,19 +83,26 @@ for file in "${FILES[@]}"; do
         continue
     fi
 
-    # Escape special characters for safe sed replacement
-    OLD_ESC=$(printf '%s' "$OLD_TEXT" | sed -e 's/[\/&]/\\&/g')
-    NEW_ESC=$(printf '%s' "$NEW_TEXT" | sed -e 's/[\/&]/\\&/g')
-
-    if sed -i "s/${OLD_ESC}/${NEW_ESC}/g" "$file"; then
+    if OLD="$OLD_TEXT" NEW="$NEW_TEXT" awk '
+        BEGIN { old = ENVIRON["OLD"]; new = ENVIRON["NEW"] }
+        {
+            out = ""; line = $0
+            while ((p = index(line, old)) > 0) {
+                out = out substr(line, 1, p - 1) new
+                line = substr(line, p + length(old))
+            }
+            print out line
+        }' "$file" > "$TMP_FILE" && cat "$TMP_FILE" > "$file"; then
         log DEBUG "updated $file"
+        CHANGED=$((CHANGED + 1))
     else
         log ERROR "failed to update $file"
         FAILED=1
     fi
 done
 
-if [[ "$FAILED" -eq 0 ]]; then
+# Save the setting only when at least one file changed and no file failed.
+if [[ "$FAILED" -eq 0 && "$CHANGED" -gt 0 ]]; then
     conf_set font "$NEW_TEXT"
     log INFO "font changed to $NEW_TEXT"
 
@@ -98,7 +115,7 @@ if [[ "$FAILED" -eq 0 ]]; then
     notify_ok "${MSG[NOTIFY_TITLE]}" \
         "$(i18n_template "${MSG[MSG_FONT_CHANGED]}" FONT="$NEW_TEXT")"
 else
-    log ERROR "some files failed to update, $CONFIG_FILE was not changed"
+    log ERROR "no file updated (changed=$CHANGED, failed=$FAILED), $CONFIG_FILE was not changed"
     notify_error "${MSG[NOTIFY_TITLE]}" \
         "$(i18n_template "${MSG[MSG_FONT_FAILED]}" FONT="$NEW_TEXT")"
     exit 1

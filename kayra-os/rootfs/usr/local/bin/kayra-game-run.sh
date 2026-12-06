@@ -200,7 +200,7 @@ fi
 # Best-effort automatic group membership. The current session cannot gain the
 # group without a new login, so the game still starts normally.
 if command -v gamemoderun >/dev/null 2>&1 &&
-   ! id -nG 2>/dev/null | tr ' ' '\n' | grep -qx gamemode; then
+   ! grep -qx gamemode <<<"$(id -nG 2>/dev/null | tr ' ' '\n')"; then
     log WARN "User is not in the gamemode group; log out and sign in again" >&2
     if source /usr/local/lib/kayra/admin.sh >/dev/null 2>&1 && is_kayra_admin; then
         (

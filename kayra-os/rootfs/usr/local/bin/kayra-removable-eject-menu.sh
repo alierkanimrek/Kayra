@@ -55,13 +55,13 @@ mapfile -t PARTS < <(lsblk -lnpo PATH,TYPE "$disk" | awk '$2=="part"{print $1}')
 part=""
 for part in "${PARTS[@]}"; do
     [ -n "$part" ] || continue
-    if lsblk -no MOUNTPOINTS "$part" | grep -q .; then
+    if grep -q . <<<"$(lsblk -no MOUNTPOINTS "$part")"; then
         udisksctl unmount -b "$part" >/dev/null 2>&1 || failed+=("$part")
     fi
 done
 
 # A partitionless disk that is mounted directly is unmounted too.
-if lsblk -dno MOUNTPOINTS "$disk" | grep -q .; then
+if grep -q . <<<"$(lsblk -dno MOUNTPOINTS "$disk")"; then
     udisksctl unmount -b "$disk" >/dev/null 2>&1 || failed+=("$disk")
 fi
 

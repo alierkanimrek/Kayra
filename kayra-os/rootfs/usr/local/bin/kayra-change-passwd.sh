@@ -13,11 +13,10 @@
 # code, so the temporary file is the only reliable result channel. The file
 # contains only the numeric exit code, never a password.
 #
-# Dependencies:
-#   - alacritty   (xbps-install -S alacritty)
-#   - libnotify   (for notify-send, xbps-install -S libnotify)
+# Dependencies: alacritty and passwd are part of the base image (packages.txt).
+# Notifications go through notify.sh; no command check is made for them.
 #
-# Used commands: alacritty, notify-send, mktemp, id, passwd, head, rm
+# Used commands: alacritty, mktemp, id, passwd, head, rm
 #
 set -uo pipefail
 export LC_ALL=C.UTF-8
@@ -37,16 +36,6 @@ cleanup() {
 trap cleanup EXIT
 
 log INFO "Password change started for user $USER_NAME"
-
-# --- Dependency check -----------------------------------------------
-for bin in alacritty notify-send passwd; do
-    if ! command -v "$bin" >/dev/null 2>&1; then
-        log ERROR "Required command $bin is not installed"
-        notify_error "${MSG[NOTIFY_TITLE]}" \
-            "$(i18n_template "${MSG[MSG_NOT_INSTALLED]}" BIN="$bin")"
-        exit 1
-    fi
-done
 
 # --- Run passwd in a real terminal -----------------------------------
 # The wrapper writes only the exit code to RESULT_FILE. The password is read

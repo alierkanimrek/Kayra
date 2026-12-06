@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 #
 # klog.sh - Kayra OS logging library (source it; do not execute it).
 #
@@ -75,6 +75,6 @@ log() {
     [ "$(lvl "$lvl")" -lt "$(lvl "$conf_level")" ] && return 0
     mkdir -p "$HOME/.local/var/log" 2>/dev/null || true
     touch "$HOME/.local/var/log/kayra.log" >/dev/null 2>&1
-    printf '%s [%s] [%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$script" "$lvl" "$(echo -e $msg)" >> "$HOME/.local/var/log/kayra.log"
-    echo "$msg"
+    printf '%s [%s] [%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$script" "$lvl" "$msg" >> "$HOME/.local/var/log/kayra.log"
+    printf '%s\n' "$msg"
 }

@@ -78,8 +78,7 @@ if ! getent group "$XBPS_BUILDER_GROUP" >/dev/null 2>&1; then
         die "cannot create group: $XBPS_BUILDER_GROUP"
 fi
 
-if ! id -Gn "$BUILDER_USER" 2>/dev/null | tr ' ' '\n' |
-    grep -qxF "$XBPS_BUILDER_GROUP"; then
+if ! grep -qxF "$XBPS_BUILDER_GROUP" <<<"$(id -Gn "$BUILDER_USER" 2>/dev/null | tr ' ' '\n')"; then
     usermod -aG "$XBPS_BUILDER_GROUP" "$BUILDER_USER" ||
         die "cannot add $BUILDER_USER to group: $XBPS_BUILDER_GROUP"
 fi

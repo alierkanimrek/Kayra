@@ -55,7 +55,6 @@ ICON=$(printf '%b' '\U000F15D')   # emergency_heat
 export NOTIFY_ICON="$ICON"
 source /usr/local/lib/kayra/notify.sh
 
-command -v jq >/dev/null 2>&1 || { echo "jq not found" >&2; exit 1; }
 
 WARN_TEMP=85        # show the icon and the warning tooltip above this Celsius
 CRIT_TEMP=90        # overheating threshold for the notification

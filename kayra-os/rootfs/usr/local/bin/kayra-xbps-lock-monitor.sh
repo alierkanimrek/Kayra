@@ -26,7 +26,6 @@ STATE_FILE=${STATE_FILE:-/run/kayra-package-services/state.json}
 IDLE_INTERVAL=2
 BUSY_INTERVAL=1
 
-command -v jq >/dev/null || { echo "jq not found" >&2; exit 1; }
 
 emit() {
     jq -cn --arg text "$1" --arg tooltip "$2" --arg class "$3" \

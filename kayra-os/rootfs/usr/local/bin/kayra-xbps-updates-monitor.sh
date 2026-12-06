@@ -31,7 +31,6 @@ CHECK_PERIOD=5
 STALE_SECONDS=21600
 DOWNLOAD_RETRY=3600
 
-command -v jq >/dev/null || { echo "jq not found" >&2; exit 1; }
 mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}/kayra" 2>/dev/null || true
 
 emit() {

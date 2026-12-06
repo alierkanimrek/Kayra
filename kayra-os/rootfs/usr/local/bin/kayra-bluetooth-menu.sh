@@ -207,7 +207,7 @@ case "$action" in
     pair:*)
         mac="${action#pair:}"
         pair_device "$mac"
-        if timeout 3 bluetoothctl info "$mac" 2>/dev/null | grep -q 'Paired: yes'; then
+        if grep -q 'Paired: yes' <<<"$(timeout 3 bluetoothctl info "$mac" 2>/dev/null)"; then
             log INFO "Bluetooth device paired: $mac" >&2
             notify_ok "${MSG[NOTIFY_TITLE]}" "$(i18n_template "${MSG[MSG_PAIRED]}" NAME="$selection")"
         else

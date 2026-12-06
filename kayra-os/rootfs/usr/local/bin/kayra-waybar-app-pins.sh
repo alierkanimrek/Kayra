@@ -137,9 +137,10 @@ resolve_icon() {
 # Directories are scanned in XDG order; the first entry for an id wins.
 list_desktops() {
     local dirs
-    local -a files
-    mapfile -t dirs < <(printf '%s/applications\n' "$HOME/.local/share" \
-        $(printf '%s' "${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" | tr ':' '\n'))
+    local -a files xdg_dirs
+    # Split XDG_DATA_DIRS on ':' without word splitting, so paths with spaces survive.
+    IFS=: read -ra xdg_dirs <<<"${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+    mapfile -t dirs < <(printf '%s/applications\n' "$HOME/.local/share" "${xdg_dirs[@]}")
     mapfile -t files < <(find "${dirs[@]}" -maxdepth 1 \( -type f -o -type l \) -name '*.desktop' 2>/dev/null)
     [ "${#files[@]}" -gt 0 ] || return 0
     awk -v lang="$I18N_LANG_CODE" "$locale_score_awk"'

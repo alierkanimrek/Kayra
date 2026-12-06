@@ -49,11 +49,6 @@ PROTECTED_REMOVE_GROUPS=" kayra-admin "
 
 . /usr/local/lib/kayra/socat-link.sh
 
-if ! command -v jq >/dev/null 2>&1; then
-    logger -t kayra-group-services -p user.err \
-        "jq is not installed" 2>/dev/null || true
-    exit 1
-fi
 
 # Regular user id range. login.defs is authoritative; the fallbacks keep the
 # service working when the file is missing.

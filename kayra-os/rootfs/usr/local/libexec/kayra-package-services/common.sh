@@ -339,7 +339,7 @@ source_updates() {  # source_updates -> package names
         <(printf '%s\n' "$checkvers") |
         while IFS= read -r name; do
             [[ -n "$name" ]] || continue
-            if held_pkgs | grep -qxF "$name"; then
+            if grep -qxF "$name" <<<"$(held_pkgs)"; then
                 continue
             fi
             printf '%s\n' "$name"

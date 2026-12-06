@@ -27,7 +27,6 @@ declare -n MSG=i18n_CUPS_MENU
 export NOTIFY_ICON=$(printf '%b' '\U0000E8AD')
 source /usr/local/lib/kayra/notify.sh
 
-command -v fuzzel >/dev/null 2>&1 || { log ERROR "fuzzel not found" >&2; exit 1; }
 
 # One "job-id  owner  size" line per active job.
 mapfile -t LINES < <(lpstat -W not-completed -o 2>/dev/null | awk 'NF { print $1 "  " $2 "  " $3 }')

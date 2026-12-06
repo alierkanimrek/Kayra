@@ -226,7 +226,8 @@ try_connect() {
 # network does not ask for the password again. If the profile has an outdated
 # secret, the password prompt is used and nmcli updates the profile.
 connect_visible() {
-    local idx="$1" iface="$2" ssid="${NET_SSID[$idx]:-}" security="${NET_SECURITY[$idx]:-}"
+    local idx="$1" iface="$2"
+    local ssid="${NET_SSID[$idx]:-}" security="${NET_SECURITY[$idx]:-}"
     local display profile password output attempt class kind
 
     if [[ -z "$iface" ]]; then

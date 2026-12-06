@@ -47,11 +47,6 @@ RC_CONF=${RC_CONF:-/etc/rc.conf}
 
 . /usr/local/lib/kayra/socat-link.sh
 
-if ! command -v jq >/dev/null 2>&1; then
-    logger -t kayra-time-services -p user.err \
-        "jq is not installed" 2>/dev/null || true
-    exit 1
-fi
 
 log_svc() {  # log_svc <level> <message>
     logger -t kayra-time-services -p "user.$1" -- "$2" 2>/dev/null || true

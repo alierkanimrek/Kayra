@@ -52,11 +52,6 @@ LANG_REGISTRY=${LANG_REGISTRY:-/usr/local/share/kayra/lang/languages.tsv}
 . /usr/local/lib/kayra/socat-link.sh
 . /usr/local/lib/kayra/package-client.sh
 
-if ! command -v jq >/dev/null 2>&1; then
-    logger -t kayra-locale-services -p user.err \
-        "jq is not installed" 2>/dev/null || true
-    exit 1
-fi
 
 log_svc() {  # log_svc <level> <message>
     logger -t kayra-locale-services -p "user.$1" -- "$2" 2>/dev/null || true
@@ -70,9 +65,8 @@ is_generated() {  # is_generated <locale>
     local want
     want=$(locale_key "$1")
     [ -n "$want" ] || return 1
-    locale -a 2>/dev/null |
-        tr '[:upper:]' '[:lower:]' | sed 's/utf-8/utf8/g' |
-        grep -qxF -- "$want"
+    grep -qxF -- "$want" <<<"$(locale -a 2>/dev/null |
+        tr '[:upper:]' '[:lower:]' | sed 's/utf-8/utf8/g')"
 }
 
 is_supported() {  # is_supported <locale>

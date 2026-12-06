@@ -111,10 +111,6 @@ else
     PROTECTED_SERVICES=( "${DEFAULT_PROTECTED_SERVICES[@]}" )
 fi
 
-if ! command -v jq >/dev/null 2>&1; then
-    logger -t kayra-system-services -p user.err "jq is not installed" 2>/dev/null || true
-    exit 1
-fi
 
 log_svc() {  # log_svc <level> <message>
     logger -t kayra-system-services -p "user.$1" -- "$2" 2>/dev/null || true
@@ -240,7 +236,7 @@ status_uptime() {  # status_uptime <sv-status-line>
         for (i = 1; i <= NF; i++) {
             if ($i == "(pid") {
                 uptime = $(i + 2)
-                sub(/,$/, "", uptime)
+                sub(/;$/, "", uptime)
                 print uptime
                 exit
             }

@@ -48,11 +48,6 @@ umask 027
 COMMON_LIB=${COMMON_LIB:-/usr/local/libexec/kayra-package-services/common.sh}
 . "$COMMON_LIB"
 
-if ! command -v jq >/dev/null 2>&1; then
-    logger -t kayra-package-services -p user.err \
-        "jq is not installed" 2>/dev/null || true
-    exit 1
-fi
 
 # ------------------------------------------------------------------
 # Request parsing
@@ -239,7 +234,7 @@ plan_update() {  # plan_update <pkg>
     fi
 
     held=$(held_pkgs | sort -u | jq -R -s 'split("\n") | map(select(length > 0))')
-    if held_pkgs | grep -qxF "$pkg"; then
+    if grep -qxF "$pkg" <<<"$(held_pkgs)"; then
         plan_common update binary true true false '[]' '[]' "$held"
         return
     fi
@@ -253,7 +248,7 @@ plan_update() {  # plan_update <pkg>
     local_src=$(local_source_pkgs | sort -u)
     local checkvers
     checkvers=""
-    if printf '%s\n' "$local_src" | grep -qxF "$pkg" && source_template_exists "$pkg"; then
+    if grep -qxF "$pkg" <<<"$local_src" && source_template_exists "$pkg"; then
         checkvers=$(runuser -u "$BUILDER_USER" -- env HOME="$BUILD_HOME" \
             "$XBPS_CHECKVERS" -I -m "$pkg" -D "$PACKAGES_DIR" \
             -f '%n' 2>/dev/null || true)
@@ -473,7 +468,7 @@ handle_update() {
     pkg_valid "$pkg" || finish_fail 4 "Invalid package" '{}'
     is_installed "$pkg" || finish_fail 1 "Package is not installed" '{}'
 
-    if held_pkgs | grep -qxF "$pkg"; then
+    if grep -qxF "$pkg" <<<"$(held_pkgs)"; then
         finish_fail 3 "Package is held" '{"code":"held"}'
     fi
 
@@ -572,7 +567,7 @@ handle_sysupdate() {
 
     source_list=$(jq -r '.source[]' <<<"$data")
     for pkg in $source_list; do
-        if held_pkgs | grep -qxF "$pkg"; then
+        if grep -qxF "$pkg" <<<"$(held_pkgs)"; then
             continue
         fi
         if ! build_source "$pkg" 1; then
