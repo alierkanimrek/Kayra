@@ -150,7 +150,7 @@
         "tooltip": true,
         "escape": true,
         "on-click": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-removable-menu.sh",
-        "on-click-right": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-removable-eject-menu.sh"
+        "on-click-right": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-removable-actions-menu.sh"
     },
 
     "custom/clipboard": {

@@ -926,24 +926,58 @@ declare -A I18N_REMOVABLE_STORAGE_MONITOR=(
   [ACTION_MOUNT]="Mount"
   [TOOLTIP_EMPTY]="No removable storage devices"
   [TOOLTIP_PRESENT]="Removable storage devices"
-  [TOOLTIP_RIGHT_CLICK_INFO]="Right click: Eject device"
+  [TOOLTIP_RIGHT_CLICK_INFO]="Right click: Storage actions"
 )
 
 declare -A I18N_REMOVABLE_MENU=(
   [MENU_TITLE]="Storage"
   [TITLE]="Removable Disks"
-  [NO_PARTITIONS]="No removable partitions"
+  [PROMPT_PARTITION]="Select a partition: "
+  [ACTION_STORAGE_ACTIONS]="Storage actions…"
   [MOUNT_FAILED]="Mount failed"
   [MOUNT_FAILED_MSG]="{DEVICE}"
 )
 
-declare -A I18N_REMOVABLE_EJECT_MENU=(
-  [NO_DEVICES]="No connected removable devices"
+declare -A I18N_REMOVABLE_ACTIONS_MENU=(
+  [ACTIONS_TITLE]="Storage actions"
+  [NO_DEVICES]="No removable storage actions available"
+  [ACTION_EJECT]="Eject"
+  [ACTION_FORMAT]="Format"
+  [PROMPT_ACTION]="Storage action: "
   [EJECT_TITLE]="Eject"
   [EJECT_SUCCESS]="{DEVICE} can be safely removed"
   [EJECT_PARTIAL]="{DEVICE} unmounted (power-off may not be supported, safe to remove)"
   [EJECT_FAILED]="Eject failed"
   [EJECT_FAILED_MSG]="Could not unmount (may be busy): {DEVICES}"
+)
+
+declare -A I18N_REMOVABLE_FORMAT=(
+  [TITLE]="Format partition"
+  [PROMPT_FS]="File system: "
+  [PROMPT_LABEL]="Volume label (optional): "
+  [FS_EXFAT]="exFAT"
+  [FS_VFAT]="FAT32"
+  [FS_EXT4]="ext4"
+  [FS_NTFS]="NTFS"
+  [CONFIRM_TITLE]="Format partition?"
+  [CONFIRM_BODY]="{DEVICE} ({SIZE}) will be formatted as {FS}. All data on it will be lost."
+  [ACTION_FORMAT]="Format"
+  [ACTION_CANCEL]="Cancel"
+  [MSG_FORMATTING]="Formatting {DEVICE}…"
+  [MSG_SUCCESS]="{DEVICE} formatted as {FS}"
+  [MSG_FAILED]="Format failed"
+  [MSG_FAILED_MSG]="Could not format {DEVICE}: {REASON}"
+  [MSG_INVALID_DEVICE]="This device can not be formatted"
+  [MSG_NOT_REMOVABLE]="This is not a removable device"
+  [MSG_SYSTEM_DEVICE]="This device belongs to the system and can not be formatted"
+  [MSG_BUSY]="The device is busy; close open files and try again"
+  [MSG_BUSY_OTHER]="Another storage operation is running. Try again shortly."
+  [MSG_UNSUPPORTED]="This file system is not supported"
+  [MSG_INVALID_LABEL]="The volume label is not valid for this file system"
+  [MSG_AUTH_FAILED]="Authorization failed"
+  [MSG_HELPER_MISSING]="The format helper is not installed"
+  [MSG_LAYERED]="The partition contains an encrypted, RAID or LVM layer"
+  [MSG_CHILDREN]="The partition contains another block device"
 )
 
 

@@ -5,6 +5,8 @@
 # Lists the removable (rm=true) partitions in a fuzzel menu. A filled marker
 # means the partition is mounted, an empty marker means it is not. The chosen
 # partition is mounted when needed and then opened in the file manager.
+# The last row opens the right-click storage actions menu, which also offers
+# formatting, so the feature is reachable from the keyboard.
 #
 # Commands used: lsblk, jq, awk, printf, pkill, swaymsg, fuzzel, udisksctl, xdg-open,
 #   notify-send.
@@ -18,9 +20,12 @@ source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/i18n.sh
 declare -n MSG=I18N_REMOVABLE_MENU
 
-# Material Symbols codepoints for the mount-state markers.
+# Material Symbols codepoints for the mount-state markers and the actions row.
 ICON_MOUNTED=$(printf '%b' '\U0000E837')     # radio_button_checked
 ICON_UNMOUNTED=$(printf '%b' '\U0000E836')   # radio_button_unchecked
+ICON_ACTIONS=$(printf '%b' '\U0000E8B8')     # settings
+ACTIONS_LABEL="$ICON_ACTIONS ${MSG[ACTION_STORAGE_ACTIONS]}"
+ACTIONS_MENU=/usr/local/bin/kayra-removable-actions-menu.sh
 
 # The notifications use the same Material glyph (notify.sh renders it).
 NOTIFY_ICON=$(printf '%b' '\U0000E1DB')      # storage
@@ -32,20 +37,28 @@ mapfile -t LINES < <(lsblk -J -o PATH,TYPE,LABEL,FSTYPE,SIZE,RM,MOUNTPOINTS |
         | select(.type == "part")
         | select(.rm == true or .rm == 1 or .rm == "1")
         | ([.mountpoints[]? | select(.)] | length > 0) as $m
-        | "\(if $m then $on else $off end) \(.path)  \(.label // "-")  \(.fstype // "-")  \(.size)"')
+        | "\(if $m then $on else $off end) \(.path)  \((.label // "-") | gsub("[\\t\\n\\r]"; " "))  \((.fstype // "-") | gsub("[\\t\\n\\r]"; " "))  \(.size)"')
 
+# Keep the actions row available even when no partition is plugged in; the
+# actions menu can still show ejectable disks.
 if [ "${#LINES[@]}" -eq 0 ] || [ -z "${LINES[0]}" ]; then
-    notify_info "${MSG[MENU_TITLE]}" "${MSG[NO_PARTITIONS]}"
-    exit 0
+    LINES=("$ACTIONS_LABEL")
+else
+    LINES+=("$ACTIONS_LABEL")
 fi
 
 MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
 
 pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
 sel=$(printf '%s\n' "${LINES[@]}" | fuzzel --dmenu --anchor=top-right --log-no-syslog \
-        --minimal-lines --lines="${#LINES[@]}" --width="$MAX_WIDTH" \
-        --hide-prompt) || exit 0
+        --width="$MAX_WIDTH" --prompt="${MSG[PROMPT_PARTITION]}") || exit 0
 unset KAYRA_MOVE_POINTER
+[ -n "$sel" ] || exit 0
+
+if [ "$sel" = "$ACTIONS_LABEL" ]; then
+    exec "$ACTIONS_MENU"
+fi
+
 dev=$(awk '{print $2}' <<<"$sel")
 [ -n "$dev" ] || exit 0
 

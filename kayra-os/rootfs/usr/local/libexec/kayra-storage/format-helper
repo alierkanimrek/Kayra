@@ -1,0 +1,179 @@
+#!/bin/bash
+#
+# format-helper - privileged formatter for existing removable partitions.
+#
+# Invoked through pkexec by /usr/local/bin/kayra-removable-format.sh:
+#
+#   pkexec /usr/local/libexec/kayra-storage/format-helper <device> <fstype> <label>
+#
+# 50-kayra-storage.rules allows active local users to run this helper without
+# a password. The helper therefore validates every argument itself and only
+# formats an existing removable partition. It never creates or deletes
+# partitions and never touches a system, boot or swap disk.
+#
+# Exit codes:
+#   0  success
+#   2  usage
+#   3  invalid device / not a partition / read-only
+#   4  not a removable device
+#   5  system, boot or swap device
+#   6  device busy
+#   7  unsupported filesystem or missing mkfs tool
+#   8  formatting failed / unsafe layered device
+#   9  invalid label
+#   10 another storage operation is running
+#
+# Used commands: readlink, id, mkdir, chmod, touch, flock, lsblk, findmnt,
+#   blkid, awk, grep, sed, cut, tr, umount, wipefs, mkfs.exfat, mkfs.vfat,
+#   mkfs.ext4, mkfs.ntfs, sync, udevadm, logger, cat
+#
+
+set -uo pipefail
+
+export LC_ALL=C.UTF-8
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+umask 077
+
+TAG=kayra-storage
+
+log() {  # log <level> <message>
+    logger -t "$TAG" -p "user.$1" -- "$2" 2>/dev/null || true
+}
+
+fail() {  # fail <exit-code> <message>
+    local code=$1
+    shift
+    printf 'format-helper: %s\n' "$*" >&2
+    log err "$*"
+    exit "$code"
+}
+
+(( $# == 3 )) || fail 2 "Expected: <device> <fstype> <label>"
+
+dev=$1
+fstype=$2
+label=$3
+
+(( EUID == 0 )) || fail 3 "This helper must run as root"
+
+[[ $dev == /dev/* ]] || fail 3 "Invalid device path"
+dev=$(readlink -f -- "$dev" 2>/dev/null) || fail 3 "Invalid device path"
+[[ $dev == /dev/* && -b $dev ]] || fail 3 "Not a block device: $dev"
+(( ${#dev} <= 128 )) || fail 3 "Device path too long"
+
+[ -r /usr/local/lib/kayra/storage-guard.sh ] ||
+    fail 8 "Missing storage-guard.sh"
+source /usr/local/lib/kayra/storage-guard.sh
+if ! sg_check_format_target "$dev"; then
+    case "$SG_REASON" in
+        not_removable) code=4 ;;
+        system) code=5 ;;
+        children|layered) code=8 ;;
+        *) code=3 ;;
+    esac
+    fail "$code" "Unsafe format target: $(sg_reason_text "$SG_REASON") ($dev)"
+fi
+
+case "$fstype" in
+    exfat|vfat|ext4|ntfs) ;;
+    *) fail 7 "Unsupported filesystem: $fstype" ;;
+esac
+
+case "$fstype" in
+    exfat|vfat) max_label=11 ;;
+    ext4) max_label=16 ;;
+    ntfs) max_label=32 ;;
+esac
+
+if [ -n "$label" ]; then
+    label_re='^[A-Za-z0-9 _.-]+$'
+    [[ $label != -* ]] || fail 9 "Label must not start with a dash"
+    [[ $label =~ $label_re ]] || fail 9 "Invalid label characters"
+    (( ${#label} <= max_label )) || fail 9 "Label is too long"
+fi
+
+uid=${PKEXEC_UID:-0}
+gid=${PKEXEC_GID:-0}
+[[ $uid =~ ^[0-9]+$ ]] || uid=0
+[[ $gid =~ ^[0-9]+$ ]] || gid=0
+
+# Resolve the mkfs command before touching the device, so a missing tool can
+# never leave the partition without its old filesystem.
+case "$fstype" in
+    exfat)
+        mkfs_bin=mkfs.exfat
+        cmd=(mkfs.exfat -F)
+        [ -n "$label" ] && cmd+=(-L "$label")
+        ;;
+    vfat)
+        mkfs_bin=mkfs.vfat
+        cmd=(mkfs.vfat -F 32 -I)
+        [ -n "$label" ] && cmd+=(-n "$label")
+        ;;
+    ext4)
+        mkfs_bin=mkfs.ext4
+        cmd=(mkfs.ext4 -F -E "root_owner=$uid:$gid")
+        [ -n "$label" ] && cmd+=(-L "$label")
+        ;;
+    ntfs)
+        mkfs_bin=mkfs.ntfs
+        cmd=(mkfs.ntfs -f -F)
+        [ -n "$label" ] && cmd+=(-L "$label")
+        ;;
+esac
+
+command -v "$mkfs_bin" >/dev/null 2>&1 ||
+    fail 7 "Missing filesystem tool: $mkfs_bin"
+
+# Serialize format jobs. The kernel releases the lock when the helper exits.
+RUNTIME_DIR=/run/kayra-storage
+LOCK=$RUNTIME_DIR/format.lock
+mkdir -p -- "$RUNTIME_DIR" || fail 8 "Could not create $RUNTIME_DIR"
+chmod 0755 -- "$RUNTIME_DIR" 2>/dev/null || true
+touch -- "$LOCK" || fail 8 "Could not create $LOCK"
+chmod 0640 -- "$LOCK" 2>/dev/null || true
+exec 9>"$LOCK" || fail 8 "Could not open $LOCK"
+flock -n 9 || fail 10 "Another storage operation is running"
+
+# Unmount every mountpoint of the target. findmnt handles the normal mount
+# source names; lsblk also sees mounts that udisks created through a
+# /dev/disk/by-* symlink.
+mapfile -t mounts < <(
+    {
+        findmnt -rn -S "$dev" -o TARGET 2>/dev/null
+        lsblk -nro MOUNTPOINTS "$dev" 2>/dev/null
+    } | awk 'NF && !seen[$0]++'
+)
+
+for mp in "${mounts[@]}"; do
+    [ -n "$mp" ] || continue
+    umount -- "$mp" >/dev/null 2>&1 ||
+        fail 6 "Could not unmount $mp (device may be busy)"
+done
+
+if [ -n "$(lsblk -nro MOUNTPOINTS "$dev" 2>/dev/null)" ]; then
+    fail 6 "Device is still mounted: $dev"
+fi
+
+sync
+
+log info "Format started: dev=$dev type=$fstype uid=$uid"
+
+wipefs -a -- "$dev" >/dev/null 2>&1 ||
+    fail 8 "Could not wipe old signatures on $dev"
+
+cmd+=("$dev")
+
+out=$("${cmd[@]}" 2>&1)
+rc=$?
+if (( rc != 0 )); then
+    one_line=$(printf '%s' "$out" | tr '\n\r\t' '   ' | cut -c1-300)
+    log err "Format command failed for $dev ($fstype, exit $rc): $one_line"
+    fail 8 "Formatting failed: $fstype on $dev"
+fi
+
+sync
+udevadm settle --timeout=10 >/dev/null 2>&1 || true
+
+log notice "Format finished: dev=$dev type=$fstype uid=$uid"
+exit 0

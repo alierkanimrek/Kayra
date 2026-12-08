@@ -926,24 +926,58 @@ declare -A I18N_REMOVABLE_STORAGE_MONITOR=(
   [ACTION_MOUNT]="Bağla"
   [TOOLTIP_EMPTY]="Çıkarılabilir depolama aygıtı yok"
   [TOOLTIP_PRESENT]="Çıkarılabilir depolama aygıtları"
-  [TOOLTIP_RIGHT_CLICK_INFO]="Sağ tık: Aygıtı çıkar"
+  [TOOLTIP_RIGHT_CLICK_INFO]="Sağ tık: Depolama işlemleri"
 )
 
 declare -A I18N_REMOVABLE_MENU=(
   [MENU_TITLE]="Depolama"
   [TITLE]="Çıkarılabilir Diskler"
-  [NO_PARTITIONS]="Çıkarılabilir bölüm yok"
+  [PROMPT_PARTITION]="Bölüm seç: "
+  [ACTION_STORAGE_ACTIONS]="Depolama işlemleri…"
   [MOUNT_FAILED]="Bağlama başarısız"
   [MOUNT_FAILED_MSG]="{DEVICE}"
 )
 
-declare -A I18N_REMOVABLE_EJECT_MENU=(
-  [NO_DEVICES]="Bağlı çıkarılabilir aygıt yok"
+declare -A I18N_REMOVABLE_ACTIONS_MENU=(
+  [ACTIONS_TITLE]="Depolama işlemleri"
+  [NO_DEVICES]="Kullanılabilir depolama işlemi yok"
+  [ACTION_EJECT]="Çıkar"
+  [ACTION_FORMAT]="Biçimlendir"
+  [PROMPT_ACTION]="Depolama işlemi: "
   [EJECT_TITLE]="Çıkar"
   [EJECT_SUCCESS]="{DEVICE} güvenle çıkarılabilir"
   [EJECT_PARTIAL]="{DEVICE} ayrıldı (power-off desteklenmiyor olabilir, çıkarmak güvenli)"
   [EJECT_FAILED]="Çıkarma başarısız"
   [EJECT_FAILED_MSG]="Ayrılamayan (meşgul olabilir): {DEVICES}"
+)
+
+declare -A I18N_REMOVABLE_FORMAT=(
+  [TITLE]="Bölümü biçimlendir"
+  [PROMPT_FS]="Dosya sistemi: "
+  [PROMPT_LABEL]="Birim etiketi (isteğe bağlı): "
+  [FS_EXFAT]="exFAT"
+  [FS_VFAT]="FAT32"
+  [FS_EXT4]="ext4"
+  [FS_NTFS]="NTFS"
+  [CONFIRM_TITLE]="Bölüm biçimlendirilsin mi?"
+  [CONFIRM_BODY]="{DEVICE} ({SIZE}) {FS} olarak biçimlendirilecek. Üzerindeki tüm veriler silinecek."
+  [ACTION_FORMAT]="Biçimlendir"
+  [ACTION_CANCEL]="Vazgeç"
+  [MSG_FORMATTING]="{DEVICE} biçimlendiriliyor…"
+  [MSG_SUCCESS]="{DEVICE} {FS} olarak biçimlendirildi"
+  [MSG_FAILED]="Biçimlendirme başarısız"
+  [MSG_FAILED_MSG]="{DEVICE} biçimlendirilemedi: {REASON}"
+  [MSG_INVALID_DEVICE]="Bu aygıt biçimlendirilemez"
+  [MSG_NOT_REMOVABLE]="Bu çıkarılabilir bir aygıt değil"
+  [MSG_SYSTEM_DEVICE]="Bu aygıt sisteme ait ve biçimlendirilemez"
+  [MSG_BUSY]="Aygıt meşgul; açık dosyaları kapatıp tekrar deneyin"
+  [MSG_BUSY_OTHER]="Başka bir depolama işlemi çalışıyor. Kısa süre sonra tekrar deneyin."
+  [MSG_UNSUPPORTED]="Bu dosya sistemi desteklenmiyor"
+  [MSG_INVALID_LABEL]="Birim etiketi bu dosya sistemi için geçersiz"
+  [MSG_AUTH_FAILED]="Yetkilendirme başarısız"
+  [MSG_HELPER_MISSING]="Biçimlendirme yardımcısı kurulu değil"
+  [MSG_LAYERED]="Bölüm şifreli, RAID veya LVM katmanı içeriyor"
+  [MSG_CHILDREN]="Bölüm başka bir blok aygıt içeriyor"
 )
 
 

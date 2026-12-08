@@ -23,6 +23,9 @@
 #              existing log service are restarted. When log/run is added to an
 #              already running service, the runsv supervisor is recreated so it
 #              picks up the new log pipe.
+#   helpers    usr/local/libexec/kayra-storage/ -> /usr/local/libexec/kayra-storage/
+#              (0755) installs privileged helpers that are not runit services,
+#              for example the removable-storage format-helper.
 #   core       etc/runit/core-services/  -> /etc/runit/core-services/ (0755);
 #              removes the retired 06-flatpak.sh early-boot script
 #   session    usr/share/wayland-sessions/ -> /usr/share/wayland-sessions/
@@ -36,7 +39,7 @@
 #              etc/kayra/kayra.conf      -> /etc/kayra/kayra.conf    (0644,
 #              created only when missing and kept afterwards)
 #   polkit     usr/share/polkit-1/rules.d/ -> /usr/share/polkit-1/rules.d/
-#              (0644) installs the NetworkManager polkit rules
+#              (0644) installs the NetworkManager and storage polkit rules
 #   admin      create the kayra-admin group and add the deploy caller
 #   migrate    seed the locale key of every user settings.conf, ensure the
 #              managed sway fragments (input-*, output.conf, layout.conf) are
@@ -49,7 +52,7 @@
 #              have one yet
 #   all        scripts + lang + data + core + session
 #              + applications + greetd + system + polkit + admin + migrate
-#              + cleanup + services (config is NOT included)
+#              + cleanup + helpers + services (config is NOT included)
 #
 # Before anything is installed every shell file is checked with "bash -n"; on a
 # syntax error nothing is installed.
@@ -58,6 +61,7 @@
 #   sudo utils/kayra-deploy scripts
 #   sudo utils/kayra-deploy scripts data
 #   sudo utils/kayra-deploy services
+#   sudo utils/kayra-deploy helpers
 #   sudo utils/kayra-deploy session
 #   sudo utils/kayra-deploy applications
 #   sudo utils/kayra-deploy greetd
@@ -180,6 +184,11 @@ task_services() {
       fi
     fi
   done
+}
+
+# Privileged helpers that are invoked through pkexec rather than runit.
+task_helpers() {
+  sync_dir usr/local/libexec/kayra-storage /usr/local/libexec/kayra-storage 0755
 }
 
 task_core() {
@@ -457,6 +466,26 @@ task_migrate() {
 # obsolete sway exec line. These files are no longer shipped by the repository.
 task_cleanup() {
   local f owner mode
+  # The right-click menu was renamed; update generated Waybar configs before
+  # the old script is removed. Keep the old menu when the new one is not
+  # installed yet, so running this task alone cannot break right-click.
+  if [[ -x /usr/local/bin/kayra-removable-actions-menu.sh ]]; then
+    for f in /home/*/.config/waybar/config /root/.config/waybar/config; do
+      [[ -f $f ]] || continue
+      grep -qF 'kayra-removable-eject-menu.sh' "$f" || continue
+      owner=$(stat -c '%u:%g' "$f")
+      mode=$(stat -c '%a' "$f")
+      sed -i 's#/usr/local/bin/kayra-removable-eject-menu\.sh#/usr/local/bin/kayra-removable-actions-menu.sh#g' "$f"
+      chown "$owner" "$f"
+      chmod "$mode" "$f"
+      printf 'kayra-deploy: updated removable menu path in %s\n' "$f"
+    done
+    if [[ -e /usr/local/bin/kayra-removable-eject-menu.sh ]]; then
+      rm -f /usr/local/bin/kayra-removable-eject-menu.sh &&
+        printf 'kayra-deploy: removed %s\n' /usr/local/bin/kayra-removable-eject-menu.sh
+    fi
+  fi
+
   for f in \
     /usr/local/bin/kayra-check-groups.sh \
     /usr/local/bin/kayra-fix-groups.sh \
@@ -564,6 +593,7 @@ task_all() {
   task_admin
   task_migrate
   task_cleanup
+  task_helpers
   task_services
 }
 
@@ -589,7 +619,7 @@ syntax_check || die "syntax error(s) found; nothing installed"
 (($#)) || set -- all
 for task in "$@"; do
   case $task in
-    scripts|lang|data|services|core|session|applications|greetd|system|polkit|admin|migrate|cleanup|config|all) "task_$task" ;;
+    scripts|lang|data|services|helpers|core|session|applications|greetd|system|polkit|admin|migrate|cleanup|config|all) "task_$task" ;;
     *) die "unknown task: $task" ;;
   esac
 done
