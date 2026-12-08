@@ -15,7 +15,7 @@
 #   kayra-wifi-menu.sh saved    # saved Wi-Fi networks only (network submenu)
 #
 # Commands used:
-#   bash, nmcli, rfkill, fuzzel, date, mkdir, rm, pkill, timeout, setsid,
+#   bash, nmcli, rfkill, fuzzel, date, mkdir, rm, pkill, swaymsg, timeout, setsid,
 #   notify-send (through notify.sh)
 #
 # Dependencies:
@@ -131,7 +131,7 @@ add_line() {
 prompt_text() {
     local prompt="$1" placeholder="$2"
 
-    pkill -x fuzzel 2>/dev/null || true
+    pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
     fuzzel --dmenu --anchor=top-right --log-no-syslog --minimal-lines \
         --prompt="$prompt" --placeholder="$placeholder" < /dev/null
 }
@@ -140,7 +140,7 @@ prompt_text() {
 prompt_password() {
     local placeholder="$1"
 
-    pkill -x fuzzel 2>/dev/null || true
+    pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
     fuzzel --dmenu --password --anchor=top-right --log-no-syslog --minimal-lines \
         --prompt="${MSG[PROMPT_PASSWORD_LABEL]}" --placeholder="$placeholder" < /dev/null
 }
@@ -149,7 +149,7 @@ prompt_password() {
 choose_security() {
     local selection
 
-    pkill -x fuzzel 2>/dev/null || true
+    pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
     selection=$(printf '%s\n' \
         "${MSG[SECURITY_OPEN]}" \
         "${MSG[SECURITY_PROTECTED]}" \
@@ -401,10 +401,11 @@ manage_saved() {
         (( line_width > width )) && width=$line_width
     done
 
-    pkill -x fuzzel 2>/dev/null || true
+    pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
     selection=$(printf '%s\n' "${lines[@]}" \
         | fuzzel --dmenu --anchor=top-right --log-no-syslog \
             --hide-prompt --width="$width")
+    unset KAYRA_MOVE_POINTER
 
     [[ -n "$selection" ]] || return 0
     action="${actions[$selection]:-}"
@@ -439,7 +440,7 @@ manage_saved() {
         saved-forget:*)
             profile="${action#saved-forget:}"
 
-            pkill -x fuzzel 2>/dev/null || true
+            pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
             selection=$(printf '%s\n' "${MSG[ACTION_FORGET]}" "${MSG[ACTION_CANCEL]}" \
                 | fuzzel --dmenu --anchor=top-right --log-no-syslog --minimal-lines --hide-prompt \
                     --mesg="${MSG[PROMPT_FORGET]}" --width=42)
@@ -581,7 +582,7 @@ main() {
     add_line "$ICON_REFRESH  ${MSG[ACTION_REFRESH]}" "refresh"
     add_line "$ICON_SETTINGS  ${MSG[ACTION_SETTINGS]}" "settings"
 
-    pkill -x fuzzel 2>/dev/null || true
+    pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
     MAX_WIDTH=0
     for menu_line in "${MENU_LINES[@]}"; do
         line_width=$(label_width "$menu_line")
@@ -591,6 +592,7 @@ main() {
     selection=$(printf '%s\n' "${MENU_LINES[@]}" \
         | fuzzel --dmenu --anchor=top-right --log-no-syslog \
             --hide-prompt --width="$MAX_WIDTH")
+    unset KAYRA_MOVE_POINTER
 
     if [[ -z "$selection" ]]; then
         log INFO "Wi-Fi menu selection cancelled" >&2

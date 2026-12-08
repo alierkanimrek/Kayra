@@ -6,7 +6,7 @@
 # in a fuzzel menu. The chosen disk is unmounted and then powered off
 # (ejected) with udisksctl.
 #
-# Commands used: lsblk, jq, awk, printf, mapfile, pkill, fuzzel, udisksctl,
+# Commands used: lsblk, jq, awk, printf, mapfile, pkill, swaymsg, fuzzel, udisksctl,
 #   sync, notify-send.
 #
 # Usage: kayra-removable-eject-menu.sh   (Waybar "custom/removable-monitor" on-click-right)
@@ -42,10 +42,11 @@ fi
 
 MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
 
-pkill -x fuzzel 2>/dev/null || true
+pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
 sel=$(printf '%s\n' "${LINES[@]}" | fuzzel --dmenu --anchor=top-right --log-no-syslog \
         --minimal-lines --lines="${#LINES[@]}" --width="$MAX_WIDTH" \
         --hide-prompt) || exit 0
+unset KAYRA_MOVE_POINTER
 disk=$(awk '{print $1}' <<<"$sel")
 [ -n "$disk" ] || exit 0
 

@@ -11,7 +11,7 @@
 # profile is applied live as well. Otherwise the profile is only stored for
 # the next kayra-game-run.sh launch or icon toggle.
 #
-# Used commands: fuzzel, pkill, awk, printf, jq (via notify.sh),
+# Used commands: fuzzel, pkill, swaymsg, awk, printf, jq (via notify.sh),
 #                notify-send (via notify.sh), log (via klog.sh)
 #
 # Usage: kayra-game-mode-menu.sh [--output NAME]
@@ -84,11 +84,12 @@ for profile in "${PROFILE_IDS[@]}"; do
     MENU_MAP["$line"]="$profile"
 done
 
-pkill -x fuzzel 2>/dev/null || true
+pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
 MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
 SELECTED=$(printf '%s\n' "${MENU_LINES[@]}" \
     | fuzzel --dmenu --log-no-syslog --minimal-lines --hide-prompt \
         --width="$MAX_WIDTH") || true
+unset KAYRA_MOVE_POINTER
 [ -z "$SELECTED" ] && exit 0
 
 PROFILE=${MENU_MAP[$SELECTED]:-}

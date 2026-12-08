@@ -10,7 +10,7 @@
 #
 # Usage: kayra-xbps-updates-menu.sh
 #
-# Used commands: jq, awk, printf, pkill, fuzzel, socat (via package-client.sh)
+# Used commands: jq, awk, printf, pkill, swaymsg, fuzzel, socat (via package-client.sh)
 #
 
 set -uo pipefail
@@ -77,11 +77,12 @@ done < <(
 MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" |
     awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
 
-pkill -x fuzzel 2>/dev/null || true
+pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
 
 SELECTED=$(printf '%s\n' "${LINES[@]}" |
     fuzzel --dmenu --anchor=top-left --log-no-syslog \
         --width="$MAX_WIDTH" --prompt="${MSG[UPDATES_PROMPT]}: ") || true
+unset KAYRA_MOVE_POINTER
 [[ -n "$SELECTED" ]] || exit 0
 
 selected_id="__none__"

@@ -15,7 +15,7 @@
 # notify-send. Currently the only check is whether an XBPS operation is running
 # (the shared lock from kayra-xbps-lock.sh is held).
 #
-# Used commands: flock, fuzzel, loginctl, notify-send, id, date, pkill, printf,
+# Used commands: flock, fuzzel, loginctl, notify-send, id, date, pkill, swaymsg, printf,
 #                kayra-lock.sh
 
 export LC_ALL=C.UTF-8
@@ -183,9 +183,10 @@ build_menu_lines
 MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
 
 # Close any existing fuzzel process before opening the menu.
-pkill -x fuzzel 2>/dev/null || true
+pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
 
 SELECTED_LINE=$(printf '%s\n' "${MENU_LINES[@]}" | fuzzel --dmenu --log-no-syslog --minimal-lines --lines="${#MENU_LINES[@]}" --width="$MAX_WIDTH" --hide-prompt) || true
+unset KAYRA_MOVE_POINTER
 
 [[ -z "$SELECTED_LINE" ]] && exit 0
 

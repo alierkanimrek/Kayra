@@ -23,7 +23,7 @@
 # a check glyph in the menu. The service reports the profile from "tlpctl get";
 # it never reports "automatic", so the Automatic entry carries no mark.
 #
-# Used commands: fuzzel, pkill, awk, head, tr, printf, jq (via power-client.sh),
+# Used commands: fuzzel, pkill, swaymsg, awk, head, tr, printf, jq (via power-client.sh),
 #                log (via klog.sh), notify_* (via notify.sh),
 #                power_call (via power-client.sh)
 #
@@ -111,11 +111,12 @@ done
 MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
 
 # Close any existing fuzzel menu before opening this one.
-pkill -x fuzzel 2>/dev/null || true
+pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
 
 selection=$(printf '%s\n' "${MENU_LINES[@]}" \
     | fuzzel --dmenu --anchor=top-right --log-no-syslog --minimal-lines --hide-prompt \
         --width="$MAX_WIDTH")
+unset KAYRA_MOVE_POINTER
 
 if [[ -z "$selection" ]]; then
     log INFO "Power mode menu cancelled" >&2

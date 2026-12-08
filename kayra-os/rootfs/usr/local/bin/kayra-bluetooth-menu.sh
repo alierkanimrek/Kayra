@@ -7,7 +7,7 @@
 # pair a device that is not paired yet.
 #
 # Commands used:
-#   bash, bluetoothctl, fuzzel, awk, sed, pkill, timeout
+#   bash, bluetoothctl, fuzzel, awk, sed, pkill, swaymsg, timeout
 #
 # Dependencies:
 #   bluez (bluetoothctl), fuzzel, notify-send (optional notifications).
@@ -139,11 +139,12 @@ fi
 LINES=("${menu_lines[@]}")
 MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
 
-pkill -x fuzzel 2>/dev/null || true
+pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
 selection=$(printf '%s\n' "${menu_lines[@]}" \
     | fuzzel --dmenu --anchor=top-right --log-no-syslog --minimal-lines --hide-prompt \
         --placeholder="${MSG[PROMPT_SELECT]}" \
         --width="$MAX_WIDTH")
+unset KAYRA_MOVE_POINTER
 
 if [[ -z "$selection" ]]; then
     log INFO "Bluetooth menu selection cancelled" >&2

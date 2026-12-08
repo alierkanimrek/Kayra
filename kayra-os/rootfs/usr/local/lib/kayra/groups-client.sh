@@ -28,6 +28,12 @@
 #   groups_remove <user> <group>
 #       Send a mutation request. Return 0 when a res line was received, 1 on a
 #       transport error. The caller reads the events/res globals.
+#   groups_create_user <user> [user|admin]
+#       Create a regular or administrator account. Return 0 when a res line
+#       was received, 1 on a transport error, 2 on an invalid role.
+#   groups_remove_admin <user>
+#       Remove the user from the protected kayra-admin group (controlled
+#       demotion; the service refuses to remove the last administrator).
 #   groups_result_ok
 #       Returns 0 when the last res has ok=true.
 #
@@ -133,6 +139,29 @@ groups_remove() {  # groups_remove <user> <group>
     parm=$("$GROUPS_JQ" -cn --arg user "$user" --arg group "$group" \
         '[$user, $group]') || return 1
     groups_call remove "$parm"
+}
+
+groups_create_user() {  # groups_create_user <user> [user|admin]
+    local user=${1:?user required}
+    local role=${2:-user}
+    local parm
+
+    case "$role" in
+        user|admin) ;;
+        *) return 2 ;;
+    esac
+
+    parm=$("$GROUPS_JQ" -cn --arg user "$user" --arg role "$role" \
+        '[$user, $role]') || return 1
+    groups_call create "$parm"
+}
+
+groups_remove_admin() {  # groups_remove_admin <user>
+    local user=${1:?user required}
+    local parm
+
+    parm=$("$GROUPS_JQ" -cn --arg user "$user" '[$user]') || return 1
+    groups_call remove-admin "$parm"
 }
 
 groups_result_ok() {

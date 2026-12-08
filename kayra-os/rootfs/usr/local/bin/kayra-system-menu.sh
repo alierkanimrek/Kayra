@@ -5,7 +5,8 @@
 # Launches the different system tools from a fuzzel dmenu: appearance, window
 # layout, language, keyboard settings, touch and mouse, display, date/time,
 # network, devices, printers, power mode, lock/suspend, notification behavior,
-# settings, startup commands, services and the software update check.
+# settings, startup commands, services, user administration and the software
+# update check.
 #
 # The initial setup entries (APPEARANCE_THEME, LANGUAGE, KEYBOARD, TOUCH_MOUSE,
 # DISPLAY, DATETIME) can be hidden with the hide_setup_items setting; the
@@ -16,6 +17,9 @@
 # are matched to the labels by their key (APPEARANCE_THEME, LANGUAGE, ...).
 #
 # Usage: kayra-system-menu.sh [fuzzel parameters...]
+#
+# Used commands: fuzzel, pkill, swaymsg, and the tools launched by the menu
+# entries.
 
 set -euo pipefail
 export LC_ALL=C.UTF-8
@@ -46,6 +50,7 @@ declare -a ORDER=(
     SETTINGS
     STARTUP
     SERVICES
+    USERS
     UPDATES
 )
 
@@ -53,6 +58,7 @@ declare -a ORDER=(
 declare -A ADMIN_ONLY=(
     [POWER_MODE]=1
     [SERVICES]=1
+    [USERS]=1
     [UPDATES]=1
 )
 
@@ -97,6 +103,7 @@ declare -A ICONS=(
     [LOCK_SUSPEND]="F8C7"
     [NOTIFICATIONS]="E7F4"
     [SERVICES]="E726"
+    [USERS]="E7FB"
     [SETTINGS]="F560"
     [STARTUP]="E9A8"
     [UPDATES]="E923"
@@ -127,13 +134,14 @@ for key in "${ORDER[@]}"; do
 done
 
 # Close any existing fuzzel processes
-pkill -x fuzzel 2>/dev/null || true
+pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
 
 # Window width of the longest menu entry (icon counted as 3 characters)
 MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
 
 # Get selection from fuzzel dmenu
 SELECTED=$(printf '%s\n' "${LINES[@]}" | fuzzel --dmenu --anchor=top-right --log-no-syslog --minimal-lines --lines="${#LINES[@]}" --width="$MAX_WIDTH" --hide-prompt "$@") || true
+unset KAYRA_MOVE_POINTER
 
 [ -z "$SELECTED" ] && exit 0
 
@@ -192,6 +200,10 @@ case "${SELECTED#* }" in
         ;;
     "${system_menu[SERVICES]}")
         "/usr/local/bin/kayra-show-services.sh" &
+        ;;
+    "${system_menu[USERS]}")
+        # Create users and manage the groups/passwords of other users.
+        "/usr/local/bin/kayra-users-menu.sh" &
         ;;
     "${system_menu[SETTINGS]}")
         # Boolean settings submenu (automatic theme / updates).

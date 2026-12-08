@@ -13,7 +13,7 @@
 #   kayra-network-menu.sh
 #
 # Commands used:
-#   bash, fuzzel, awk, pkill, setsid, notify-send (through notify.sh)
+#   bash, fuzzel, awk, pkill, swaymsg, setsid, notify-send (through notify.sh)
 #
 # Dependencies:
 #   fuzzel, network-manager-applet (nm-connection-editor), libnotify optional.
@@ -42,12 +42,13 @@ declare -a LINES=(
     "$ICON_EDITOR  ${MSG[ITEM_EDITOR]}"
 )
 
-pkill -x fuzzel 2>/dev/null || true
+pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
 
 MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
 SELECTION=$(printf '%s\n' "${LINES[@]}" \
     | fuzzel --dmenu --anchor=top-right --log-no-syslog --minimal-lines --hide-prompt \
         --width="$MAX_WIDTH")
+unset KAYRA_MOVE_POINTER
 
 [[ -n "$SELECTION" ]] || exit 0
 

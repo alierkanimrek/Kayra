@@ -1,0 +1,22 @@
+/*
+ * Kayra OS user administration policy.
+ *
+ * The password helper runs as root through pkexec. Only members of the fixed
+ * kayra-admin group may run it, and they authenticate as themselves. The
+ * helper re-checks the caller and the target user.
+ *
+ * The helper path must stay in sync with:
+ *   /usr/local/libexec/kayra-group-services/passwd-helper
+ */
+polkit.addRule(function(action, subject) {
+    if (action.id != "org.freedesktop.policykit.exec") {
+        return;
+    }
+    if (action.lookup("program") != "/usr/local/libexec/kayra-group-services/passwd-helper") {
+        return;
+    }
+    if (subject.isInGroup("kayra-admin")) {
+        return polkit.Result.AUTH_SELF;
+    }
+    return polkit.Result.NO;
+});

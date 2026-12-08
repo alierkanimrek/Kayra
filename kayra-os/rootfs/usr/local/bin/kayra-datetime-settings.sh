@@ -26,7 +26,7 @@
 #   - fuzzel, jq, chrony (chronyc), tzdata
 #   - libnotify (for notify-send, xbps-install -S libnotify)
 #
-# Used commands: fuzzel, pkill, awk, grep, readlink, date, timeout, head, tr,
+# Used commands: fuzzel, pkill, swaymsg, awk, grep, readlink, date, timeout, head, tr,
 #                jq (via time-client.sh and services-client.sh),
 #                socat, flock, notify-send (via notify.sh)
 #
@@ -215,7 +215,7 @@ choose_timezone() {
         return 1
     fi
 
-    pkill -x fuzzel 2>/dev/null || true
+    pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
 
     max_width=$(printf '%s\n' "${TZ_LINES[@]}" \
         | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
@@ -397,7 +397,7 @@ if (( ${#MAIN_LINES[@]} == 0 )); then
     exit 1
 fi
 
-pkill -x fuzzel 2>/dev/null || true
+pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
 
 MAX_WIDTH=$(printf '%s\n' "${MAIN_LINES[@]}" \
     | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
@@ -407,6 +407,7 @@ SELECTED=$(printf '%s\n' "${MAIN_LINES[@]}" \
         --minimal-lines --lines="${#MAIN_LINES[@]}" \
         --width="$MAX_WIDTH" --hide-prompt \
         --mesg="$(build_status_line)" "$@") || true
+unset KAYRA_MOVE_POINTER
 
 [ -n "$SELECTED" ] || exit 0
 

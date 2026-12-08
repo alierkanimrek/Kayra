@@ -12,7 +12,7 @@
 # printer management tool directly (system-config-printer), which uses polkit
 # for authorization.
 #
-# Commands used: lpstat, awk, sed, printf, pkill, fuzzel, cancel, log, notify.
+# Commands used: lpstat, awk, sed, printf, pkill, swaymsg, fuzzel, cancel, log, notify.
 #
 # Usage: kayra-cups-menu.sh   (Waybar "custom/cups-monitor" on-click)
 
@@ -38,10 +38,11 @@ fi
 
 MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
 
-pkill -x fuzzel 2>/dev/null || true
+pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
 sel=$(printf '%s\n' "${LINES[@]}" | fuzzel --dmenu --anchor=top-right --log-no-syslog \
         --minimal-lines --lines="${#LINES[@]}" --width="$MAX_WIDTH" \
         --hide-prompt) || exit 0
+unset KAYRA_MOVE_POINTER
 
 [ -n "$sel" ] || exit 0
 

@@ -8,7 +8,7 @@
 #
 # Usage: kayra-user-menu.sh [fuzzel parameters...]
 #
-# Used commands: fuzzel, pkill, awk, printf, notify-send (via notify.sh)
+# Used commands: fuzzel, pkill, swaymsg, awk, printf, notify-send (via notify.sh)
 
 set -euo pipefail
 export LC_ALL=C.UTF-8
@@ -48,13 +48,14 @@ for key in "${ORDER[@]}"; do
 done
 
 # Close any existing fuzzel processes
-pkill -x fuzzel 2>/dev/null || true
+pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
 
 # Window width of the longest menu entry (icon counted as 3 characters)
 MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
 
 # Get selection from fuzzel dmenu
 SELECTED=$(printf '%s\n' "${LINES[@]}" | fuzzel --dmenu --anchor=top-right --log-no-syslog --minimal-lines --width="$MAX_WIDTH" --hide-prompt "$@") || true
+unset KAYRA_MOVE_POINTER
 
 [ -z "$SELECTED" ] && exit 0
 

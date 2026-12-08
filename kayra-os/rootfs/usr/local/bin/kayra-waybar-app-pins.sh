@@ -32,7 +32,7 @@
 # Slot management (adding slot modules) is a different script:
 #   kayra-waybar-app-pins-slot.sh
 #
-# Commands used: awk, find, sort, cut, sed, head, grep, printf, mktemp, pkill,
+# Commands used: awk, find, sort, cut, sed, head, grep, printf, mktemp, pkill, swaymsg,
 #   setsid, fuzzel, gio, jq.
 #
 # Usage: kayra-waybar-app-pins.sh {menu|command|icon N|launch N|remove N}
@@ -221,12 +221,13 @@ cmd_menu() {
     width=$(cut -f1 "$TMP_DATA" |
         awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
 
-    pkill -x fuzzel 2>/dev/null || true
+    pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
     # Name in column 1, the icon is appended with Rofi's dmenu icon protocol.
     sel=$(awk -F'\t' '{ if ($2 == "") print $1; else printf "%s%cicon\x1f%s\n", $1, 0, $2 }' "$TMP_DATA" |
         fuzzel --dmenu --anchor=top-left --log-no-syslog --no-sort --index --only-match \
             --width="$width" \
             --prompt="${MSG[MENU_PROMPT]}: ") || exit 0
+    unset KAYRA_MOVE_POINTER
     [ -n "$sel" ] || exit 0
 
     idx="$sel"
@@ -255,8 +256,9 @@ cmd_menu() {
 
 cmd_command() {
     local cmd used total
-    pkill -x fuzzel 2>/dev/null || true
+    pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
     cmd=$(fuzzel --dmenu --anchor=top-left --prompt-only="${MSG[COMMAND_PROMPT]}: " --log-no-syslog) || exit 0
+    unset KAYRA_MOVE_POINTER
     [ -n "$cmd" ] || exit 0
 
     if grep -qxF -- "cmd:$cmd" "$STATE" 2>/dev/null; then
@@ -346,10 +348,13 @@ cmd_remove() {
     width=$(printf '%s\n' "$option" |
         awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
 
-    pkill -x fuzzel 2>/dev/null || true
+    # remove is only called from the Waybar slot right-click, so nudge
+    # unconditionally instead of relying on KAYRA_MOVE_POINTER.
+    pkill -x fuzzel 2>/dev/null || true; swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
     sel=$(printf '%s\n' "$option" |
         fuzzel --dmenu --anchor=top-left --log-no-syslog --hide-prompt --minimal-lines \
             --lines=1 --width="$width") || exit 0
+    unset KAYRA_MOVE_POINTER
     [ -n "$sel" ] || exit 0
 
     sed -i "$(( n + 1 ))d" "$STATE"

@@ -1,0 +1,72 @@
+#!/bin/bash
+#
+# passwd-helper - privileged password change helper for the Kayra user menu.
+#
+# Invoked through pkexec by /usr/local/bin/kayra-users-passwd.sh:
+#
+#   pkexec /usr/local/libexec/kayra-group-services/passwd-helper <user>
+#
+# pkexec authorization is restricted by 50-kayra-users.rules to members of the
+# fixed kayra-admin group. The helper re-checks the caller and the target, then
+# runs passwd(1). The new password is read by passwd from the inherited
+# terminal; it never appears in an argument, environment variable or log.
+#
+# Usage: passwd-helper <user>
+#
+# Used commands: getent, id, awk, tr, grep, logger, passwd
+#
+
+set -uo pipefail
+
+export LC_ALL=C.UTF-8
+PATH=/usr/bin:/usr/sbin:/bin:/sbin
+umask 077
+
+TAG=kayra-user-passwd
+
+log() {  # log <level> <message>
+    logger -t "$TAG" -p "user.$1" -- "$2" 2>/dev/null || true
+}
+
+fail() {  # fail <message>
+    printf 'passwd-helper: %s\n' "$1" >&2
+    log err "$1"
+    exit 4
+}
+
+(( $# == 1 )) || fail "Expected exactly one user name"
+
+target=$1
+[[ $target =~ ^[a-z_][a-z0-9_-]*$ ]] || fail "Invalid user name"
+(( ${#target} <= 32 )) || fail "Invalid user name"
+
+# pkexec calls as the authenticated desktop user. A direct root invocation is
+# allowed as well; it skips the caller check but still validates the target.
+if [ "${PKEXEC_UID:-}" = "0" ]; then
+    caller=root
+elif [ -n "${PKEXEC_UID:-}" ]; then
+    caller=$(getent passwd "$PKEXEC_UID" 2>/dev/null |
+        awk -F: '{ print $1; exit }')
+    [ -n "$caller" ] || fail "Unknown caller"
+    id -Gn "$caller" 2>/dev/null | tr ' ' '\n' | grep -qx kayra-admin ||
+        fail "Caller is not a Kayra administrator"
+else
+    caller=root
+fi
+
+uid=$(getent passwd "$target" 2>/dev/null |
+    awk -F: -v user="$target" '$1 == user { print $3; exit }')
+[ -n "$uid" ] || fail "User not found"
+(( uid != 0 )) || fail "The root account can not be changed here"
+
+UID_MIN=$(awk '$1 == "UID_MIN" { print $2; exit }' /etc/login.defs 2>/dev/null)
+UID_MAX=$(awk '$1 == "UID_MAX" { print $2; exit }' /etc/login.defs 2>/dev/null)
+[[ $UID_MIN =~ ^[0-9]+$ ]] || UID_MIN=1000
+[[ $UID_MAX =~ ^[0-9]+$ ]] || UID_MAX=65533
+(( uid >= UID_MIN && uid <= UID_MAX )) || fail "Target is not a regular user"
+
+log notice "Password change started for user $target by $caller (uid $uid)"
+passwd "$target"
+rc=$?
+log notice "Password change finished for user $target by $caller (exit $rc)"
+exit "$rc"

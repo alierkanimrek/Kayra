@@ -4,8 +4,13 @@
 #       (kayra-group-services).
 #
 # The service owns the job socket that the user scripts use to list, add and
-# remove the groups of a user and to add the required system groups. It runs as
-# root because usermod, gpasswd and the /etc/group updates need root.
+# remove the groups of a user, create accounts, and use the controlled
+# remove-admin job. It runs as root because useradd, usermod, gpasswd and the
+# /etc/group updates need root.
+#
+# The libexec directory also contains passwd-helper, a fixed root helper that
+# the administrator user menu runs through pkexec. The service itself does not
+# start the helper.
 #
 # Runtime layout:
 #   /run/kayra-group-services/groups.sock    0660 root:kayra-admin  job socket
