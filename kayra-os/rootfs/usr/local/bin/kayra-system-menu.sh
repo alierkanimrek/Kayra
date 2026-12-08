@@ -179,7 +179,8 @@ case "${SELECTED#* }" in
         "/usr/local/bin/kayra-power-mode-menu.sh" &
         ;;
     "${system_menu[DEVICES]}")
-        "/usr/local/bin/kayra-show-devices.sh" &
+        # Standalone hardware inspection application.
+        "/usr/local/bin/kayra-hardware-inspector" &
         ;;
     "${system_menu[LOCK_SUSPEND]}")
         # User lock/display timeouts and the administrator suspend policy.

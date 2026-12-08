@@ -70,6 +70,11 @@ ln -s /etc/sv/bluetoothd /etc/runit/runsvdir/current
 [ -e /etc/runit/runsvdir/current/kayra-group-services ] ||
   ln -s /etc/sv/kayra-group-services /etc/runit/runsvdir/current/kayra-group-services
 
+# Kayra device control service (the Devices menu talks to it through
+# /run/kayra-device-services)
+[ -e /etc/runit/runsvdir/current/kayra-device-services ] ||
+  ln -s /etc/sv/kayra-device-services /etc/runit/runsvdir/current/kayra-device-services
+
 # Kayra locale service (the language menu talks to it through /run/kayra-locale-services)
 [ -e /etc/runit/runsvdir/current/kayra-locale-services ] ||
   ln -s /etc/sv/kayra-locale-services /etc/runit/runsvdir/current/kayra-locale-services

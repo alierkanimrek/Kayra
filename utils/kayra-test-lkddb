@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+#
+# kayra-test-lkddb - developer test for the LKDDb lookup used by the hardware
+#                    inspector.
+#
+# The test downloads the LKDDb list for the running kernel series into a
+# temporary cache when needed, then checks known device -> module mappings.
+# It is a developer tool and is never installed.
+#
+# Usage: utils/kayra-test-lkddb
+#
+# Used commands: curl, xz, awk, jq, modinfo, uname, mktemp, rm
+#
+set -uo pipefail
+export LC_ALL=C.UTF-8
+
+REPO=$(cd -- "$(dirname -- "$0")/.." && pwd -P)
+LKDDB_LIB=${LKDDB_LIB:-$REPO/kayra-os/rootfs/usr/local/lib/kayra/lkddb.sh}
+DIAG_LIB=${DIAG_LIB:-$REPO/kayra-os/rootfs/usr/local/lib/kayra/device-diagnose.sh}
+
+# shellcheck source=/dev/null
+. "$LKDDB_LIB"
+# shellcheck source=/dev/null
+. "$DIAG_LIB"
+
+TMP_CACHE=$(mktemp -d) || exit 1
+trap 'rm -rf "$TMP_CACHE"' EXIT
+LKDDB_CACHE_DIR=$TMP_CACHE
+export LKDDB_CACHE_DIR
+
+series=$(lkddb_series)
+ok=1
+
+check() {  # check <label> <actual> <expected>
+    if [ "$2" = "$3" ]; then
+        printf 'PASS %s: %s\n' "$1" "$3"
+    else
+        printf 'FAIL %s: got [%s], want [%s]\n' "$1" "$2" "$3"
+        ok=0
+    fi
+}
+
+printf 'LKDDb series: %s\n' "$series"
+if ! lkddb_download "$series"; then
+    printf 'FAIL could not download lkddb-%s.list\n' "$series"
+    exit 1
+fi
+
+check "usb 2c4e:010a module" "$(lkddb_lookup usb 2c4e 010a)" "rtw88_8822bu"
+check "usb 2c4e:010a config" "$(lkddb_module_config rtw88_8822bu)" "CONFIG_RTW88_8822BU"
+check "pci 80ee:beef module" "$(lkddb_lookup pci 80ee beef)" "vboxvideo"
+check "pci 80ee:beef config" "$(lkddb_module_config vboxvideo)" "CONFIG_DRM_VBOXVIDEO"
+check "pci 8086:100e module" "$(lkddb_lookup pci 8086 100e)" "e1000"
+check "pci 8086:100e config" "$(lkddb_module_config e1000)" "CONFIG_E1000"
+check "unknown exact ID" "$(lkddb_lookup usb dead beef)" ""
+
+for module in rtw88_8822bu vboxvideo e1000; do
+    if diag_module_installed "$module"; then
+        printf 'PASS module installed: %s\n' "$module"
+    else
+        printf 'FAIL module not installed: %s\n' "$module"
+        ok=0
+    fi
+done
+
+if [ "$ok" -eq 1 ]; then
+    printf 'RESULT: PASS\n'
+    exit 0
+fi
+printf 'RESULT: FAIL\n'
+exit 1

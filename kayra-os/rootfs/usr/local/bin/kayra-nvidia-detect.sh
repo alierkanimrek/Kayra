@@ -24,6 +24,9 @@
 # Note: on an Optimus laptop (Intel + NVIDIA) use prime-run to offload a
 # program to the NVIDIA GPU.
 #
+# This is a back-end tool: it is called from kayra-hardware-inspector, not
+# directly from the system menu.
+#
 # Commands used: lspci, xbps-query, curl, awk, sed, grep, sort, tr, mkdir,
 #                mktemp, mv, rm, dirname, printf, date.
 #

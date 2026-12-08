@@ -1,0 +1,668 @@
+#!/usr/bin/env bash
+#
+# kayra-hardware-inspector - Fuzzel-based hardware inspection application.
+#
+# Usage:
+#   kayra-hardware-inspector                 # device list
+#   kayra-hardware-inspector <device-key>    # open one device directly
+#   kayra-hardware-inspector --all           # technical device list
+#
+# Device keys:
+#   pci:<slot>        e.g. pci:0000:00:02.0
+#   usb:<port_path>   e.g. usb:2-1
+#
+# The application separates read-only inspection from privileged actions:
+#   * inventory, kernel config, LKDDb, XBPS search and socklog reading are
+#     done as the logged-in user;
+#   * driver load/change and package install use the existing Kayra services.
+#
+# LKDDb is not shipped. The first lookup for a kernel series downloads the
+# list into the user cache; the user repeats the lookup afterwards.
+#
+# Used commands: jq, awk, fuzzel, pkill, xz, curl, modinfo, xbps-query,
+#                wl-copy, kayra-list-devices.sh, kayra-change-device-module.sh,
+#                kayra-nvidia-detect.sh, kayra-xbps.sh, lkddb.sh,
+#                device-diagnose.sh, device-package.sh, device-inventory.sh
+#
+export LC_ALL=C.UTF-8
+set -uo pipefail
+
+DATA_FILE=${KAYRA_DEVICES_FILE:-"${XDG_CACHE_HOME:-$HOME/.cache}/kayra/devices.json"}
+
+# shellcheck source=/dev/null
+source /usr/local/lib/kayra/i18n.sh
+declare -n MSG=i18n_HARDWARE_INSPECTOR
+declare -n DEVMSG=i18n_SHOW_DEVICES
+
+# shellcheck source=/dev/null
+source /usr/local/lib/kayra/settings-conf.sh
+# shellcheck source=/dev/null
+source /usr/local/lib/kayra/admin.sh
+# shellcheck source=/dev/null
+source /usr/local/lib/kayra/klog.sh
+# shellcheck source=/dev/null
+source /usr/local/lib/kayra/notify.sh
+# shellcheck source=/dev/null
+source /usr/local/lib/kayra/device-inventory.sh
+# shellcheck source=/dev/null
+source /usr/local/lib/kayra/lkddb.sh
+# shellcheck source=/dev/null
+source /usr/local/lib/kayra/device-diagnose.sh
+# shellcheck source=/dev/null
+source /usr/local/lib/kayra/device-package.sh
+
+declare -A CAT_LABEL=(
+    [display]="${DEVMSG[CAT_DISPLAY]:-Display}"
+    [network]="${DEVMSG[CAT_NETWORK]:-Network}"
+    [audio]="${DEVMSG[CAT_AUDIO]:-Audio}"
+    [input]="${DEVMSG[CAT_INPUT]:-Input}"
+    [bluetooth]="${DEVMSG[CAT_BLUETOOTH]:-Bluetooth}"
+    [other]="${DEVMSG[CAT_OTHER]:-Other}"
+    [storage]="${DEVMSG[CAT_STORAGE]:-Storage}"
+    [printer]="${DEVMSG[CAT_PRINTER]:-Printer}"
+    [infra]="${DEVMSG[CAT_INFRA]:-Infrastructure}"
+)
+
+refresh_inventory() {
+    [ "${KAYRA_INSPECTOR_NO_REFRESH:-0}" = "1" ] && return 0
+    /usr/local/bin/kayra-list-devices.sh >/dev/null 2>&1 || true
+}
+
+valid_device_key() {
+    local key=${1:-}
+    [[ "$key" =~ ^pci:[0-9a-fA-F]{4}:[0-9a-fA-F]{2}:[0-9a-fA-F]{2}\.[0-7]$ ]] ||
+        [[ "$key" =~ ^usb:(usb[0-9]+|[0-9]+-[0-9]+(\.[0-9]+)*)$ ]]
+}
+
+device_json() {
+    local key=${1:-}
+
+    case "$key" in
+        pci:*)
+            jq -c --arg slot "${key#pci:}" \
+                '.pci[]? | select(.slot == $slot)' "$DATA_FILE" 2>/dev/null
+            ;;
+        usb:*)
+            jq -c --arg port "${key#usb:}" \
+                '.usb[]? | select(.port_path == $port)' "$DATA_FILE" 2>/dev/null
+            ;;
+        *)
+            return 1
+            ;;
+    esac
+}
+
+device_title() {
+    printf '%s' "$1" | jq -r '
+        def clean: gsub("^\\s+|\\s+$"; "");
+        if .bus == "pci"
+        then ((.vendor | clean) + " " + (.device | clean))
+        else ((.vendor | clean) + " " + (.product | clean))
+        end
+    ' 2>/dev/null
+}
+
+has_nvidia() {
+    jq -e '
+        [.pci[]? | select(.vendor_id == "10de" and ((.class_id // "") | startswith("03")))]
+        | length > 0
+    ' "$DATA_FILE" >/dev/null 2>&1
+}
+
+start_lkddb_download() {
+    local series=$1
+    local worker='. /usr/local/lib/kayra/i18n.sh
+declare -n M=i18n_HARDWARE_INSPECTOR
+. /usr/local/lib/kayra/notify.sh
+. /usr/local/lib/kayra/lkddb.sh
+if lkddb_download "$1"; then
+    notify_ok "${M[MSG_LOOKUP_COMPLETE]}" "${M[MSG_LOOKUP_COMPLETE_BODY]}"
+else
+    notify_error "${M[MSG_LOOKUP_FAILED]}" ""
+fi'
+
+    if command -v setsid >/dev/null 2>&1; then
+        setsid bash -c "$worker" _ "$series" >/dev/null 2>&1 &
+    else
+        ( bash -c "$worker" _ "$series" >/dev/null 2>&1 ) &
+    fi
+}
+
+fuzzel_width() {
+    printf '%s\n' "$@" |
+        awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m + 0 }'
+}
+
+# ------------------------------------------------------------------
+# Device list
+# ------------------------------------------------------------------
+show_list() {
+    local all=${1:-0} entries total hidden device_visible=0
+    local key category name net driver
+    local label cat_label base_label seen bus3 dev3
+    declare -a MENU_LINES=()
+    declare -a MENU_KEYS=()
+    declare -A SEEN_LABELS=()
+
+    refresh_inventory
+
+    if [ ! -r "$DATA_FILE" ]; then
+        notify_error "${MSG[MSG_NO_DATA]:-No device data found}" "$DATA_FILE"
+        return 1
+    fi
+
+    if (( all )); then
+        entries=$(jq -r '
+            def clean: gsub("^\\s+|\\s+$"; "");
+            def dname:
+                if .bus == "pci"
+                then ((.vendor | clean) + " " + (.device | clean))
+                else ((.vendor | clean) + " " + (.product | clean))
+                end;
+            def rank:
+                if   .category == "display"   then 1
+                elif .category == "network"   then 2
+                elif .category == "audio"     then 3
+                elif .category == "input"     then 4
+                elif .category == "bluetooth" then 5
+                elif .category == "other"     then 6
+                elif .category == "storage"   then 7
+                elif .category == "printer"   then 8
+                else 9 end;
+            [
+              (.pci[]? | {key:("pci:" + .slot), category: .category, name: dname,
+                          net: (.net_interfaces // []), driver: (.driver // ""),
+                          bus: "pci", slot: .slot, bus_number: "", device_number: "",
+                          id: ((.vendor_id // "") + ":" + (.device_id // ""))}),
+              (.usb[]? | {key:("usb:" + .port_path), category: .category, name: dname,
+                          net: (.net_interfaces // []), driver: (.driver // ""),
+                          bus: "usb", slot: "", bus_number: (.bus_number // ""),
+                          device_number: (.device_number // ""), id: (.id // "")})
+            ]
+            | sort_by(rank, .name)
+            | .[]
+            | [.key, .category, .name, (.net | join(",")), .driver,
+               .bus, .slot, .bus_number, .device_number, .id] | join("\u001f")
+        ' "$DATA_FILE")
+    else
+        entries=$(jq -r '
+            def clean: gsub("^\\s+|\\s+$"; "");
+            def dname:
+                if .bus == "pci"
+                then ((.vendor | clean) + " " + (.device | clean))
+                else ((.vendor | clean) + " " + (.product | clean))
+                end;
+            def rank:
+                if   .category == "display"   then 1
+                elif .category == "network"   then 2
+                elif .category == "audio"     then 3
+                elif .category == "input"     then 4
+                elif .category == "bluetooth" then 5
+                elif .category == "other"     then 6
+                else 9 end;
+            [
+              (.pci[]? | {key:("pci:" + .slot), category: .category, name: dname,
+                          net: (.net_interfaces // []), driver: (.driver // ""),
+                          bus: "pci", slot: .slot, bus_number: "", device_number: "",
+                          id: ((.vendor_id // "") + ":" + (.device_id // "")),
+                          alt: ((.modules_alternative // []) | length)}),
+              (.usb[]? | {key:("usb:" + .port_path), category: .category, name: dname,
+                          net: (.net_interfaces // []), driver: (.driver // ""),
+                          bus: "usb", slot: "", bus_number: (.bus_number // ""),
+                          device_number: (.device_number // ""), id: (.id // ""),
+                          alt: ((.modules_alternative // []) | length)})
+            ]
+            | map(select(.category != "infra" and .category != "storage" and .category != "printer"))
+            | map(select(.category != "other" or (.name | clean) != "" or .driver != "" or .alt > 0))
+            | sort_by(rank, .name)
+            | .[]
+            | [.key, .category, .name, (.net | join(",")), .driver,
+               .bus, .slot, .bus_number, .device_number, .id] | join("\u001f")
+        ' "$DATA_FILE")
+    fi
+
+    if (( ! all )) && has_nvidia; then
+        MENU_LINES+=("${MSG[ITEM_NVIDIA]:-NVIDIA diagnostics}")
+        MENU_KEYS+=("nvidia")
+    fi
+
+    while IFS=$'\x1f' read -r key category name net driver bus slot busnum devnum id; do
+        [ -n "$key" ] || continue
+        cat_label=${CAT_LABEL[$category]:-$category}
+        [ -n "$name" ] || name="${DEVMSG[LABEL_UNKNOWN]:-Unknown device}"
+
+        if (( all )); then
+            if [ "$bus" = "pci" ]; then
+                label="PCI ${slot#0000:}  $cat_label  $name"
+            else
+                printf -v bus3 '%03d' "${busnum:-0}" 2>/dev/null || bus3=$busnum
+                printf -v dev3 '%03d' "${devnum:-0}" 2>/dev/null || dev3=$devnum
+                label="USB Bus $bus3 Device $dev3  $id  $cat_label  $name"
+            fi
+        else
+            label="$cat_label  $name"
+        fi
+
+        if [ "$category" = "network" ] && [ -n "$net" ]; then
+            label="$label (${net%%,*})"
+        fi
+        if [ -z "$driver" ]; then
+            label="$label (${DEVMSG[LABEL_NO_DRIVER]:-no driver})"
+        elif (( all )); then
+            label="$label ($driver)"
+        fi
+
+        base_label=$label
+        seen=${SEEN_LABELS[$base_label]:-0}
+        (( seen > 0 )) && label="$base_label ($((seen + 1)))"
+        SEEN_LABELS[$base_label]=$((seen + 1))
+
+        MENU_LINES+=("$label")
+        MENU_KEYS+=("$key")
+        device_visible=$((device_visible + 1))
+    done <<< "$entries"
+
+    if (( ! all )); then
+        total=$(jq '[.pci[]?, .usb[]?] | length' "$DATA_FILE" 2>/dev/null || printf '0')
+        hidden=$((total - device_visible))
+        if (( hidden > 0 )); then
+            MENU_LINES+=("${MSG[ITEM_ALL]:-Show all devices…}")
+            MENU_KEYS+=("all")
+        fi
+    fi
+
+    if [ "${#MENU_LINES[@]}" -eq 0 ]; then
+        notify_info "${MSG[PROMPT_DEVICE]:-Device}" "${MSG[MSG_NO_DEVICES]:-No devices found}"
+        return 0
+    fi
+
+    while true; do
+        local selected index=-1
+
+        pkill -x fuzzel 2>/dev/null || true
+        selected=$(printf '%s\n' "${MENU_LINES[@]}" | fuzzel --dmenu --log-no-syslog \
+            --width="$(fuzzel_width "${MENU_LINES[@]}")" \
+            --prompt="${MSG[PROMPT_DEVICE]:-Device: }") || true
+
+        [ -z "$selected" ] && return 0
+
+        for i in "${!MENU_LINES[@]}"; do
+            if [ "${MENU_LINES[$i]}" = "$selected" ]; then
+                index=$i
+                break
+            fi
+        done
+        (( index >= 0 )) || return 0
+
+        key="${MENU_KEYS[$index]}"
+        case "$key" in
+            nvidia)
+                exec /usr/local/bin/kayra-nvidia-detect.sh
+                ;;
+            all)
+                show_list 1
+                return 0
+                ;;
+            *)
+                show_detail "$key"
+                exit 0
+                ;;
+        esac
+    done
+}
+
+# ------------------------------------------------------------------
+# Driver submenu
+# ------------------------------------------------------------------
+show_driver_menu() {
+    local key=$1 json=$2
+    local selected module
+    declare -a modules=()
+    declare -a lines=()
+
+    mapfile -t modules < <(printf '%s' "$json" |
+        jq -r '.modules_alternative[]?.name // empty' |
+        grep -Ev '^(usbcore|usb_generic|usb)$' || true)
+
+    if [ "${#modules[@]}" -eq 0 ]; then
+        notify_info "${MSG[ITEM_CHANGE]:-Change driver}" "${DEVMSG[MSG_NO_ALTERNATIVES]:-No alternative driver found for this device.}"
+        return 0
+    fi
+
+    lines=("${modules[@]}")
+    pkill -x fuzzel 2>/dev/null || true
+    selected=$(printf '%s\n' "${lines[@]}" | fuzzel --dmenu --log-no-syslog \
+        --width="$(fuzzel_width "${lines[@]}")" \
+        --prompt="${MSG[ITEM_CHANGE]:-Driver: }") || true
+    [ -n "$selected" ] || return 0
+
+    for module in "${modules[@]}"; do
+        [ "$module" = "$selected" ] || continue
+        exec /usr/local/bin/kayra-change-device-module.sh "$key" "$module"
+    done
+}
+
+# ------------------------------------------------------------------
+# Logs
+# ------------------------------------------------------------------
+show_logs() {
+    local key=$1 module=$2 json=$3
+    local reason excerpt message file log_dir
+
+    if ! diag_have_logs; then
+        notify_warn "${MSG[MSG_LOG_TITLE]:-Logs}" "${MSG[MSG_LOG_UNAVAILABLE]:-You must be in the socklog group to read the logs.}"
+        return 0
+    fi
+
+    [ -n "$module" ] || module=$(printf '%s' "$json" | jq -r '.driver // ""')
+    reason=$(diag_log_reason "$module" "$key")
+    excerpt=$(diag_log_excerpt "$module" "$key" 50 2>/dev/null || true)
+
+    case "$reason" in
+        firmware)          message="${MSG[MSG_LOG_FIRMWARE]:-The logs show a firmware error.}" ;;
+        module_mismatch)   message="${MSG[MSG_LOG_MISMATCH]:-The logs show a module/kernel mismatch.}" ;;
+        hardware_or_probe) message="${MSG[MSG_LOG_HARDWARE]:-The logs show a hardware or probe error.}" ;;
+        log_error)         message="${MSG[MSG_LOG_ERROR]:-The logs contain a related error.}" ;;
+        no_log_access)     message="${MSG[MSG_LOG_UNAVAILABLE]:-You must be in the socklog group to read the logs.}" ;;
+        *)                 message="${MSG[MSG_LOG_NONE]:-No clear error was found in the logs.}" ;;
+    esac
+
+    # No matching error: a notification is enough; do not create or open a file.
+    if [ -z "$excerpt" ]; then
+        notify_info "${MSG[MSG_LOG_TITLE]:-Logs}" "$message"
+        return 0
+    fi
+
+    log_dir="${XDG_RUNTIME_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}}/kayra/logs"
+    mkdir -p "$log_dir" 2>/dev/null || {
+        notify_error "${MSG[MSG_LOG_TITLE]:-Logs}" "${MSG[MSG_LOG_OPEN_FAILED]:-Could not open the detailed log.}"
+        return 1
+    }
+    find "$log_dir" -maxdepth 1 -name 'device-log-*.txt' -mtime +1 -delete 2>/dev/null || true
+
+    file=$(mktemp "$log_dir/device-log.XXXXXX.txt") || {
+        notify_error "${MSG[MSG_LOG_TITLE]:-Logs}" "${MSG[MSG_LOG_OPEN_FAILED]:-Could not open the detailed log.}"
+        return 1
+    }
+    chmod 0600 "$file" 2>/dev/null || true
+
+    {
+        printf '%s\n\n' "${MSG[MSG_LOG_TITLE]:-Log errors}"
+        printf '%s: %s\n' "${MSG[MSG_LOG_FILE_DEVICE]:-Device}" "$key"
+        printf '%s: %s\n' "${MSG[MSG_LOG_FILE_KERNEL]:-Kernel}" "$(uname -r)"
+        printf '%s: %s\n\n' "${MSG[MSG_LOG_FILE_REASON]:-Status}" "$message"
+        printf '%s\n' "$excerpt"
+    } > "$file" 2>/dev/null || {
+        rm -f "$file"
+        notify_error "${MSG[MSG_LOG_TITLE]:-Logs}" "${MSG[MSG_LOG_OPEN_FAILED]:-Could not open the detailed log.}"
+        return 1
+    }
+
+    if command -v xdg-open >/dev/null 2>&1; then
+        setsid xdg-open "$file" >/dev/null 2>&1 &
+    elif command -v mousepad >/dev/null 2>&1; then
+        setsid mousepad "$file" >/dev/null 2>&1 &
+    else
+        rm -f "$file"
+        notify_error "${MSG[MSG_LOG_TITLE]:-Logs}" "${MSG[MSG_LOG_OPEN_FAILED]:-Could not open the detailed log.}"
+        return 1
+    fi
+    return 0
+}
+
+# ------------------------------------------------------------------
+# Missing driver package lookup
+# ------------------------------------------------------------------
+find_driver() {
+    local key=$1 json=$2
+    local bus vid pid series latest modules newer module config value
+    local packages package_count reason category device_class
+
+    bus=${key%%:*}
+    vid=$(printf '%s' "$json" | jq -r '.vendor_id // ""')
+    pid=$(printf '%s' "$json" | jq -r '.device_id // ""')
+    category=$(printf '%s' "$json" | jq -r '.category // ""')
+    device_class=$(printf '%s' "$json" | jq -r '.device_class // ""')
+
+    # Root hubs and infrastructure devices do not have a driver package.
+    if [ "$category" = "infra" ] || [ "$category" = "storage" ] || [ "$category" = "printer" ] ||
+        [ "$device_class" = "09" ] || [[ "$key" == usb:usb* ]]; then
+        notify_info "${MSG[ITEM_FIND]:-Find driver package}" \
+            "${MSG[MSG_INFRA_NO_PACKAGE]:-This is a root hub or infrastructure device; no driver package search is performed.}"
+        return 0
+    fi
+
+    series=$(lkddb_series)
+
+    if ! lkddb_have "$series"; then
+        notify_info "${MSG[ITEM_FIND]:-Find driver package}" \
+            "${MSG[MSG_LOOKUP_DOWNLOADING]:-The driver database is being downloaded.}"
+        start_lkddb_download "$series"
+        return 0
+    fi
+
+    modules=$(lkddb_lookup "$bus" "$vid" "$pid" 2>/dev/null || true)
+
+    if [ -z "$modules" ]; then
+        latest=$(lkddb_latest_series 2>/dev/null || true)
+        if [ -n "$latest" ] && [ "$latest" != "$series" ]; then
+            if ! lkddb_have "$latest"; then
+                notify_info "${MSG[ITEM_FIND]:-Find driver package}" \
+                    "${MSG[MSG_LOOKUP_DOWNLOADING]:-The driver database is being downloaded.}"
+                start_lkddb_download "$latest"
+                return 0
+            fi
+            newer=$(lkddb_lookup_series "$latest" "$bus" "$vid" "$pid" 2>/dev/null || true)
+            if [ -n "$newer" ]; then
+                notify_warn "${MSG[ITEM_FIND]:-Find driver package}" \
+                    "$(i18n_template "${MSG[MSG_KERNEL_UPGRADE]:-This device is supported by a newer kernel.}" SERIES="$latest")"
+                return 0
+            fi
+        fi
+
+        packages=$(pkg_candidates "$json" 2>/dev/null | head -n 5 || true)
+        if [ -n "$packages" ]; then
+            package_count=$(printf '%s\n' "$packages" | grep -c .)
+            notify_info "${MSG[ITEM_FIND]:-Find driver package}" \
+                "$(i18n_template "${MSG[MSG_EXTERNAL_CANDIDATES]:-External package candidates: {PACKAGES}}" \
+                    PACKAGES="$(printf '%s' "$packages" | paste -sd ', ' -)")"
+            if [ "$package_count" -eq 1 ] && is_kayra_admin; then
+                reason=$(notify_action "${MSG[ITEM_FIND]:-Find driver package}" \
+                    "$(printf '%s\n%s' "${MSG[MSG_EXTERNAL_CANDIDATES]:-External package candidates: {PACKAGES}}" "$packages")" \
+                    "install=${MSG[MSG_INSTALL]:-Install}" "cancel=${MSG[MSG_CANCEL]:-Cancel}") || true
+                if [ "$reason" = "install" ]; then
+                    exec /usr/local/bin/kayra-xbps.sh "$packages"
+                fi
+            fi
+        else
+            notify_info "${MSG[ITEM_FIND]:-Find driver package}" \
+                "${MSG[MSG_EXTERNAL_NONE]:-No external package candidate was found.}"
+        fi
+        return 0
+    fi
+
+    # Usually one exact module. Process the first (LKDDb exact matches are
+    # already device-specific).
+    module=$(printf '%s\n' "$modules" | head -n1)
+    config=$(lkddb_module_config "$module" 2>/dev/null || true)
+    value=""
+    [ -n "$config" ] && value=$(diag_kernel_config "$config" 2>/dev/null || true)
+
+    if diag_module_installed "$module"; then
+        if diag_module_loaded "$module"; then
+            notify_info "${MSG[ITEM_FIND]:-Find driver package}" \
+                "$(i18n_template "${MSG[MSG_KERNEL_SUPPORTS]:-This device is supported by the running kernel.}" MODULE="$module")"
+        elif is_kayra_admin; then
+            reason=$(notify_action "${MSG[ITEM_FIND]:-Find driver package}" \
+                "$(i18n_template "${MSG[MSG_MODULE_INSTALLED]:-The driver is installed.}" MODULE="$module")" \
+                "load=${MSG[ITEM_LOAD]:-Load}" "cancel=${MSG[MSG_CANCEL]:-Cancel}") || true
+            if [ "$reason" = "load" ]; then
+                exec /usr/local/bin/kayra-change-device-module.sh "$key" "$module"
+            fi
+        else
+            notify_info "${MSG[ITEM_FIND]:-Find driver package}" \
+                "$(i18n_template "${MSG[MSG_MODULE_INSTALLED]:-The driver is installed.}" MODULE="$module")"
+        fi
+        return 0
+    fi
+
+    case "$value" in
+        m)
+            notify_warn "${MSG[ITEM_FIND]:-Find driver package}" \
+                "$(i18n_template "${MSG[MSG_MODULE_MISSING]:-The kernel module is missing.}" MODULE="$module" CONFIG="$config")"
+            ;;
+        y)
+            notify_warn "${MSG[ITEM_FIND]:-Find driver package}" \
+                "$(i18n_template "${MSG[MSG_CONFIG_BUILTIN]:-The driver is built into the kernel.}" MODULE="$module")"
+            ;;
+        *)
+            notify_warn "${MSG[ITEM_FIND]:-Find driver package}" \
+                "$(i18n_template "${MSG[MSG_CONFIG_DISABLED]:-The driver is not enabled in this kernel.}" MODULE="$module" CONFIG="$config")"
+            ;;
+    esac
+}
+
+# ------------------------------------------------------------------
+# Copy device information
+# ------------------------------------------------------------------
+copy_device_info() {
+    local key=$1 json=$2 text
+
+    text=$(printf '%s\n' \
+        "device: $key" \
+        "$(printf '%s' "$json" | jq -r '"vendor_id: \(.vendor_id // "")\ndevice_id: \(.device_id // "")\nmodalias: \(.modalias // "")"')" \
+        "kernel: $(uname -r)")
+
+    if command -v wl-copy >/dev/null 2>&1 && printf '%s\n' "$text" | wl-copy >/dev/null 2>&1; then
+        notify_info "${MSG[ITEM_COPY]:-Copy device information}" "${MSG[MSG_COPIED]:-Device information copied.}"
+    else
+        notify_error "${MSG[ITEM_COPY]:-Copy device information}" "${MSG[MSG_COPY_FAILED]:-Could not copy the device information.}"
+    fi
+}
+
+# ------------------------------------------------------------------
+# Device detail
+# ------------------------------------------------------------------
+show_detail() {
+    local key=$1 json title driver category selected action module
+    local label current_mesg
+    declare -a lines=()
+    declare -a actions=()
+
+    if ! valid_device_key "$key"; then
+        notify_error "${MSG[MSG_BAD_DEVICE]:-Invalid device}" "$key"
+        return 1
+    fi
+
+    json=$(device_json "$key" 2>/dev/null || true)
+    if [ -z "$json" ]; then
+        refresh_inventory
+        json=$(device_json "$key" 2>/dev/null || true)
+    fi
+    if [ -z "$json" ]; then
+        notify_error "${MSG[MSG_DEVICE_NOT_FOUND]:-Device not found}" "$key"
+        return 1
+    fi
+
+    title=$(device_title "$json")
+    [ -n "$title" ] || title="$key"
+    driver=$(printf '%s' "$json" | jq -r '.driver // ""')
+    category=$(printf '%s' "$json" | jq -r '.category // ""')
+
+    if [ -n "$driver" ]; then
+        current_mesg=$(i18n_template "${MSG[MSG_CURRENT_DRIVER]:-Driver: {DRIVER}}" DRIVER="$driver")
+    else
+        current_mesg="${MSG[MSG_DRIVER_NONE]:-Driver: none}"
+    fi
+    current_mesg="$title • $current_mesg"
+
+    if is_kayra_admin; then
+        if [ "$category" != "infra" ] && [ "$category" != "storage" ] && [ "$category" != "printer" ] &&
+            printf '%s' "$json" | jq -e '((.modules_alternative // []) | length) > 0' >/dev/null 2>&1; then
+            if [ -n "$driver" ]; then
+                lines+=("${MSG[ITEM_CHANGE]:-Change driver}")
+            else
+                lines+=("${MSG[ITEM_LOAD]:-Load driver}")
+            fi
+            actions+=("change")
+        fi
+    fi
+
+    if [ "$category" != "infra" ] && [ "$category" != "storage" ] && [ "$category" != "printer" ]; then
+        lines+=("${MSG[ITEM_FIND]:-Find the missing driver package}")
+        actions+=("find")
+    fi
+
+    if diag_have_logs; then
+        lines+=("${MSG[ITEM_LOGS]:-Inspect logs}")
+        actions+=("logs")
+    else
+        lines+=("${MSG[MSG_LOG_UNAVAILABLE]:-You must be in the socklog group to read the logs.}")
+        actions+=("logs_unavailable")
+    fi
+
+    if printf '%s' "$json" | jq -e '(.vendor_id == "10de") and ((.class_id // "") | startswith("03"))' >/dev/null 2>&1; then
+        lines+=("${MSG[ITEM_NVIDIA]:-NVIDIA diagnostics}")
+        actions+=("nvidia")
+    fi
+
+    lines+=("${MSG[ITEM_COPY]:-Copy device information}")
+    actions+=("copy")
+
+    # The detail menu is terminal: after any action the application exits.
+    # There is no "Back" entry; Esc closes the menu.
+    local index=-1
+    pkill -x fuzzel 2>/dev/null || true
+    selected=$(printf '%s\n' "${lines[@]}" | fuzzel --dmenu --log-no-syslog \
+        --hide-prompt --width="$(fuzzel_width "${lines[@]}")" \
+        --mesg="$current_mesg") || true
+    [ -z "$selected" ] && return 0
+
+    for i in "${!lines[@]}"; do
+        if [ "${lines[$i]}" = "$selected" ]; then
+            index=$i
+            break
+        fi
+    done
+    (( index >= 0 )) || return 0
+
+    case "${actions[$index]}" in
+        change)
+            show_driver_menu "$key" "$json"
+            ;;
+        find)
+            find_driver "$key" "$json"
+            ;;
+        logs)
+            show_logs "$key" "$driver" "$json"
+            ;;
+        logs_unavailable)
+            notify_warn "${MSG[ITEM_LOGS]:-Logs}" "${MSG[MSG_LOG_UNAVAILABLE]:-You must be in the socklog group to read the logs.}"
+            ;;
+        nvidia)
+            exec /usr/local/bin/kayra-nvidia-detect.sh
+            ;;
+        copy)
+            copy_device_info "$key" "$json"
+            ;;
+    esac
+    exit 0
+}
+
+# ------------------------------------------------------------------
+# Main
+# ------------------------------------------------------------------
+case "${1:-}" in
+    --all)
+        show_list 1
+        ;;
+    --help|-h)
+        printf '%s\n' "Usage: kayra-hardware-inspector [--all] [device-key]"
+        ;;
+    '')
+        show_list 0
+        ;;
+    *)
+        show_detail "$1"
+        ;;
+esac
