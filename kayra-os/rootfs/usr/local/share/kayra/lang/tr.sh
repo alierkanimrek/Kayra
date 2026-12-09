@@ -1231,6 +1231,7 @@ declare -A i18n_NVIDIA_DETECT=(
   [UPDATE_INFO]="Kurulu: {INSTALLED} - mevcut: {AVAILABLE}."
   [UPDATE_HINT]="Paket yöneticinizle güncelleyin."
   [CONFLICT]="Uyarı: başka bir NVIDIA sürücü dalı da kurulu: {PACKAGES}."
+  [INITRAMFS_POLICY]="İkincil NVIDIA sürücüsü initramfs'e bilinçli olarak eklenmiyor; açılıştan sonra yüklenir. Tam imaj üretmek için /etc/dracut.conf.d/50-no-nvidia-initramfs.conf dosyasını silin."
 )
 
 # Sabitlenen uygulama çubuğu (waybar-app-pins.sh, waybar-app-pins-slot.sh)

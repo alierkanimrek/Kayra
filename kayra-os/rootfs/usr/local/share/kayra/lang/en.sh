@@ -1231,6 +1231,7 @@ declare -A i18n_NVIDIA_DETECT=(
   [UPDATE_INFO]="Installed: {INSTALLED} - available: {AVAILABLE}."
   [UPDATE_HINT]="Update it with your package manager."
   [CONFLICT]="Warning: another NVIDIA driver branch is also installed: {PACKAGES}."
+  [INITRAMFS_POLICY]="The secondary NVIDIA driver is intentionally kept out of the initramfs; it loads after boot. Remove /etc/dracut.conf.d/50-no-nvidia-initramfs.conf to build full images again."
 )
 
 # Pinned application bar (waybar-app-pins.sh, waybar-app-pins-slot.sh)

@@ -44,6 +44,22 @@ source /usr/local/lib/kayra/notify.sh
 # Material Symbols "memory" (chip) icon for the notifications.
 ICON_GPU=$(printf '%b' '\U000E322')
 
+# Secondary-GPU initramfs policy written once at first boot by
+# kayra-gpu-initramfs.sh. When the drop-in exists, the status notifications
+# explain that the driver is intentionally absent from the early boot image.
+INITRAMFS_POLICY_FILE=/etc/dracut.conf.d/50-no-nvidia-initramfs.conf
+
+# Append the initramfs policy note to a notification body when the drop-in
+# exists. Keeps the explanation next to the driver status instead of opening a
+# second notification.
+with_policy_note() {  # with_policy_note <body>
+    if [[ -e $INITRAMFS_POLICY_FILE ]]; then
+        printf '%s\n%s' "$1" "${MSG[INITRAMFS_POLICY]}"
+    else
+        printf '%s' "$1"
+    fi
+}
+
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/kayra/nvidia-detect"
 NVIDIA_LIST_BASE="https://download.nvidia.com/XFree86/Linux-x86_64"
 
@@ -267,12 +283,12 @@ if xbps-query -S "$TARGET_PKG" >/dev/null 2>&1; then
         body="$RECOMMEND_MSG"$'\n'"$(i18n_template "${MSG[ALREADY_OK]}" PACKAGE="$TARGET_PKG" VERSION="$INSTALLED_VER")"
         [[ -n "$CONFLICT_MSG" ]] && body="$body"$'\n'"$CONFLICT_MSG"
         log INFO "$TARGET_PKG is installed and up to date ($INSTALLED_VER)"
-        notify_ok "${MSG[APP_NAME]}" "$body"
+        notify_ok "${MSG[APP_NAME]}" "$(with_policy_note "$body")"
     else
         body="$RECOMMEND_MSG"$'\n'"$(i18n_template "${MSG[UPDATE_INFO]}" INSTALLED="$INSTALLED_VER" AVAILABLE="$TARGET_REPO_VER")"$'\n'"${MSG[UPDATE_HINT]}"
         [[ -n "$CONFLICT_MSG" ]] && body="$body"$'\n'"$CONFLICT_MSG"
         log INFO "$TARGET_PKG is outdated ($INSTALLED_VER -> $TARGET_REPO_VER)"
-        notify_warn "${MSG[APP_NAME]}" "$body"
+        notify_warn "${MSG[APP_NAME]}" "$(with_policy_note "$body")"
     fi
     exit 0
 fi
@@ -280,6 +296,7 @@ fi
 # The right package is missing: ask the user and install it via kayra-xbps.sh.
 body="$RECOMMEND_MSG"$'\n\n'"$(i18n_template "${MSG[INSTALL_CONFIRM]}" PACKAGE="$TARGET_PKG")"
 [[ -n "$CONFLICT_MSG" ]] && body="$body"$'\n'"$CONFLICT_MSG"
+body="$(with_policy_note "$body")"
 
 NOTIFY_ICON="$ICON_GPU"
 action="$(notify_action "${MSG[APP_NAME]}" "$body" "install=${MSG[ACTION_INSTALL]}")" || true

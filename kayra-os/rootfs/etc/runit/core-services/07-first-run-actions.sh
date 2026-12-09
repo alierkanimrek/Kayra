@@ -112,4 +112,11 @@ if [ -x /usr/local/bin/kayra-first-run-groups.sh ]; then
     /usr/local/bin/kayra-first-run-groups.sh || true
 fi
 
+# Keep a secondary NVIDIA GPU out of the initramfs. The drop-in is read by
+# dracut on the next image build (for example a kernel update); this helper
+# only writes the policy file and never rebuilds the image itself.
+if [ -x /usr/local/bin/kayra-gpu-initramfs.sh ]; then
+    /usr/local/bin/kayra-gpu-initramfs.sh || true
+fi
+
 touch "$MARKER"
