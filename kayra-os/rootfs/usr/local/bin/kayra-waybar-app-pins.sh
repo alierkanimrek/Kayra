@@ -16,9 +16,12 @@
 #               need to name a terminal.
 #   icon N      Print the icon file path and the tooltip of slot N. The image
 #               module shows the icon; for an empty slot a non-existent path is
-#               printed so the module hides it.
+#               printed so the module hides it. The tooltip also carries the
+#               current shortcut of the slot.
 #   launch N    Launch the application (action pin) stored in slot N, or run
-#               the command (cmd: pin) inside a terminal.
+#               the command (cmd: pin) inside a terminal. The fixed shortcuts
+#               in the Sway config map Super+Alt+1..9 to slots 0..8 and
+#               Super+Alt+0 to slot 9.
 #   remove N    Fuzzel menu with a single "Remove" entry that unpins slot N.
 #
 # Adding or removing a pin only rewrites the state file, then sends
@@ -48,6 +51,7 @@ source /usr/local/lib/kayra/settings-conf.sh
 source /usr/local/lib/kayra/i18n.sh
 declare -n MSG=i18n_APP_PINS
 source /usr/local/lib/kayra/notify.sh
+source /usr/local/lib/kayra/keybindings.sh
 
 STATE="$HOME/.config/kayra/app-pins.list"
 INCLUDE="$HOME/.config/waybar/app-pins.conf"
@@ -280,6 +284,22 @@ cmd_command() {
     notify_ok "${MSG[NOTIFY_TITLE]}" "$(i18n_template "${MSG[MSG_CMD_ADDED]}" CMD="$cmd")"
 }
 
+# tooltip_with_shortcut <slot> <label>
+# Print the label and the current shortcut of the slot on two tooltip lines.
+# Waybar reads only the second output line as Pango markup, so the line break
+# is encoded as the numeric entity &#10; instead of a real newline.
+# The shortcut comes from the keybinding state, so remapping it in the
+# keyboard shortcut manager is reflected on the next Waybar refresh.
+tooltip_with_shortcut() {
+    local n="$1" label="$2" binding display tpl
+    binding=$(keybind_get "APP_PIN_$(( n + 1 ))")
+    [ -n "$binding" ] || { printf '%s' "$label"; return 0; }
+    display=$(keybind_display "$binding")
+    tpl=${MSG[TOOLTIP_SHORTCUT]:-}
+    [ -n "$tpl" ] || tpl='Shortcut: {SHORTCUT}'
+    printf '%s&#10;%s' "$label" "$(i18n_template "$tpl" "SHORTCUT=$display")"
+}
+
 cmd_icon() {
     local n="$1" line path icon name resolved
     line=$(sed -n "$(( n + 1 ))p" "$STATE" 2>/dev/null)
@@ -296,7 +316,7 @@ cmd_icon() {
         resolved=$(resolve_icon "$CMD_ICON_NAME")
         [ -n "$resolved" ] || resolved=$(resolve_icon application-x-executable)
         [ -n "$resolved" ] || exit 0
-        printf '%s\n%s\n' "$resolved" "${line#cmd:}"
+        printf '%s\n%s\n' "$resolved" "$(tooltip_with_shortcut "$n" "${line#cmd:}")"
         exit 0
     fi
 
@@ -310,7 +330,7 @@ cmd_icon() {
     resolved=$(resolve_icon "$icon")
     [ -n "$resolved" ] || resolved=$(resolve_icon application-x-executable)
     [ -n "$resolved" ] || exit 0
-    printf '%s\n%s\n' "$resolved" "$name"
+    printf '%s\n%s\n' "$resolved" "$(tooltip_with_shortcut "$n" "$name")"
 }
 
 cmd_launch() {

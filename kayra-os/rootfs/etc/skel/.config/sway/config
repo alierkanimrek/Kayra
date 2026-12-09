@@ -280,6 +280,18 @@ exec /usr/local/bin/kayra-autostart.sh run
 bindsym $mod+Ctrl+Return exec sh -c 'b=$(xdg-settings get default-web-browser); [ -n "$b" ] && exec gtk-launch "$b"'
 bindsym $mod+Shift+Return exec $filemanager
 
+# Pinned application shortcuts (slot 0-8 on keys 1-9, slot 9 on key 0)
+bindsym $mod+Mod1+1 exec /usr/local/bin/kayra-waybar-app-pins.sh launch 0
+bindsym $mod+Mod1+2 exec /usr/local/bin/kayra-waybar-app-pins.sh launch 1
+bindsym $mod+Mod1+3 exec /usr/local/bin/kayra-waybar-app-pins.sh launch 2
+bindsym $mod+Mod1+4 exec /usr/local/bin/kayra-waybar-app-pins.sh launch 3
+bindsym $mod+Mod1+5 exec /usr/local/bin/kayra-waybar-app-pins.sh launch 4
+bindsym $mod+Mod1+6 exec /usr/local/bin/kayra-waybar-app-pins.sh launch 5
+bindsym $mod+Mod1+7 exec /usr/local/bin/kayra-waybar-app-pins.sh launch 6
+bindsym $mod+Mod1+8 exec /usr/local/bin/kayra-waybar-app-pins.sh launch 7
+bindsym $mod+Mod1+9 exec /usr/local/bin/kayra-waybar-app-pins.sh launch 8
+bindsym $mod+Mod1+0 exec /usr/local/bin/kayra-waybar-app-pins.sh launch 9
+
 #Pano
 bindsym $mod+Shift+v exec /usr/local/bin/kayra-clipboard-menu.sh
 

@@ -1153,7 +1153,7 @@ waybar_dirty() {
     mapfile -t changed < <(changed_ids)
     for id in "${changed[@]}"; do
         case "$id" in
-            APP_MENU|SYSTEM_MENU|USER_MENU|POWER_MENU|CLIPBOARD_MENU|CONTROL_CENTER|PRESENTATION_MODE|POWER_MODE_MENU|REMOVABLE_MENU)
+            APP_MENU|SYSTEM_MENU|USER_MENU|POWER_MENU|CLIPBOARD_MENU|CONTROL_CENTER|PRESENTATION_MODE|POWER_MODE_MENU|REMOVABLE_MENU|APP_PIN_*)
                 return 0
                 ;;
         esac

@@ -800,6 +800,106 @@
       "admin": false,
       "waybar": false,
       "command": "mode \"resize\""
+    },
+    {
+      "id": "APP_PIN_1",
+      "type": "tool",
+      "name_ref": "i18n_APP_PINS:SHORTCUT_1",
+      "default": "Mod4+Mod1+1",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/local/bin/kayra-waybar-app-pins.sh launch 0"
+    },
+    {
+      "id": "APP_PIN_2",
+      "type": "tool",
+      "name_ref": "i18n_APP_PINS:SHORTCUT_2",
+      "default": "Mod4+Mod1+2",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/local/bin/kayra-waybar-app-pins.sh launch 1"
+    },
+    {
+      "id": "APP_PIN_3",
+      "type": "tool",
+      "name_ref": "i18n_APP_PINS:SHORTCUT_3",
+      "default": "Mod4+Mod1+3",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/local/bin/kayra-waybar-app-pins.sh launch 2"
+    },
+    {
+      "id": "APP_PIN_4",
+      "type": "tool",
+      "name_ref": "i18n_APP_PINS:SHORTCUT_4",
+      "default": "Mod4+Mod1+4",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/local/bin/kayra-waybar-app-pins.sh launch 3"
+    },
+    {
+      "id": "APP_PIN_5",
+      "type": "tool",
+      "name_ref": "i18n_APP_PINS:SHORTCUT_5",
+      "default": "Mod4+Mod1+5",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/local/bin/kayra-waybar-app-pins.sh launch 4"
+    },
+    {
+      "id": "APP_PIN_6",
+      "type": "tool",
+      "name_ref": "i18n_APP_PINS:SHORTCUT_6",
+      "default": "Mod4+Mod1+6",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/local/bin/kayra-waybar-app-pins.sh launch 5"
+    },
+    {
+      "id": "APP_PIN_7",
+      "type": "tool",
+      "name_ref": "i18n_APP_PINS:SHORTCUT_7",
+      "default": "Mod4+Mod1+7",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/local/bin/kayra-waybar-app-pins.sh launch 6"
+    },
+    {
+      "id": "APP_PIN_8",
+      "type": "tool",
+      "name_ref": "i18n_APP_PINS:SHORTCUT_8",
+      "default": "Mod4+Mod1+8",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/local/bin/kayra-waybar-app-pins.sh launch 7"
+    },
+    {
+      "id": "APP_PIN_9",
+      "type": "tool",
+      "name_ref": "i18n_APP_PINS:SHORTCUT_9",
+      "default": "Mod4+Mod1+9",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/local/bin/kayra-waybar-app-pins.sh launch 8"
+    },
+    {
+      "id": "APP_PIN_10",
+      "type": "tool",
+      "name_ref": "i18n_APP_PINS:SHORTCUT_10",
+      "default": "Mod4+Mod1+0",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/local/bin/kayra-waybar-app-pins.sh launch 9"
     }
   ]
 }

@@ -1230,6 +1230,17 @@ declare -A i18n_APP_PINS=(
   [MSG_SLOT_LAST_FULL]="{INDEX} numaralı slot kullanımda, kaldırılamaz"
   [MSG_NO_SLOTS]="Kaldırılacak slot yok"
   [MSG_FAILED]="İşlem başarısız"
+  [TOOLTIP_SHORTCUT]="Kısayol: {SHORTCUT}"
+  [SHORTCUT_1]="Sabit uygulama 1"
+  [SHORTCUT_2]="Sabit uygulama 2"
+  [SHORTCUT_3]="Sabit uygulama 3"
+  [SHORTCUT_4]="Sabit uygulama 4"
+  [SHORTCUT_5]="Sabit uygulama 5"
+  [SHORTCUT_6]="Sabit uygulama 6"
+  [SHORTCUT_7]="Sabit uygulama 7"
+  [SHORTCUT_8]="Sabit uygulama 8"
+  [SHORTCUT_9]="Sabit uygulama 9"
+  [SHORTCUT_10]="Sabit uygulama 10"
 )
 
 declare -A i18n_POWER_MODE_MENU=(

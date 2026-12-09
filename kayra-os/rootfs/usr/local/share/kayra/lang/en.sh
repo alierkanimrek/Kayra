@@ -1230,6 +1230,17 @@ declare -A i18n_APP_PINS=(
   [MSG_SLOT_LAST_FULL]="Slot {INDEX} is in use and cannot be removed"
   [MSG_NO_SLOTS]="No slot to remove"
   [MSG_FAILED]="Operation failed"
+  [TOOLTIP_SHORTCUT]="Shortcut: {SHORTCUT}"
+  [SHORTCUT_1]="Pinned app 1"
+  [SHORTCUT_2]="Pinned app 2"
+  [SHORTCUT_3]="Pinned app 3"
+  [SHORTCUT_4]="Pinned app 4"
+  [SHORTCUT_5]="Pinned app 5"
+  [SHORTCUT_6]="Pinned app 6"
+  [SHORTCUT_7]="Pinned app 7"
+  [SHORTCUT_8]="Pinned app 8"
+  [SHORTCUT_9]="Pinned app 9"
+  [SHORTCUT_10]="Pinned app 10"
 )
 
 declare -A i18n_POWER_MODE_MENU=(
