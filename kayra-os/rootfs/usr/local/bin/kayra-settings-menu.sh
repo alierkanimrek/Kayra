@@ -7,10 +7,10 @@
 # false = radio_button_unchecked, same glyphs as removable-menu.sh).
 # Selecting an entry toggles the value (true <-> false) and saves it.
 #
-# Currently: automatic theme switching, interface animations, the airplane
-# mode icon, the game mode icon and hiding the initial setup entries from the
-# system menu for every user; automatic package update checks and opt-in
-# background downloads for kayra-admin members.
+# Currently: automatic theme switching, interface animations, automatic paste
+# after a clipboard copy, the airplane mode icon, the game mode icon and hiding
+# the initial setup entries from the system menu for every user; automatic
+# package update checks and opt-in background downloads for kayra-admin members.
 #
 # Add a user setting to USER_SETTING_KEYS or an admin-only setting to
 # ADMIN_SETTING_KEYS, and its translated label as [LABEL_<key>] in
@@ -46,6 +46,7 @@ source /usr/local/lib/kayra/notify.sh
 USER_SETTING_KEYS=(
     auto_theme
     animations
+    clipboard_paste_on_select
     plane_mode_icon
     game_mode_icon
     hide_setup_items

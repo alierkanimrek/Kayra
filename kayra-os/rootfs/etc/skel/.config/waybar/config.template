@@ -156,7 +156,7 @@
     "custom/clipboard": {
         "format": "",
         "on-click": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-clipboard-menu.sh",
-        "on-click-right": "cliphist wipe",
+        "on-click-right": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-clipboard-menu.sh manage",
         "tooltip": true,
         "tooltip-format": "{{CLIPBOARD_TOOLTIP}}\n{{KEYBIND:CLIPBOARD_MENU}}"
     },

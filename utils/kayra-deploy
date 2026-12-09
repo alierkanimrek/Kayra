@@ -538,9 +538,10 @@ task_config() {
     rel=${f#"$src/"}
     case $rel in
       kayra/settings.conf|kayra/app-pins.list|kayra/autostart.list|kayra/.firstlogin|waybar/config) continue ;;
-      sway/input-touchpad.conf|sway/input-pointer.conf|sway/input-touch.conf|sway/input-devices.conf|sway/output.conf|sway/layout.conf|waybar/motion.css|swaync/motion.css)
-        # Keep the user's input, display and window layout settings and the
-        # generated motion stylesheets; only seed a missing fragment.
+      sway/input-touchpad.conf|sway/input-pointer.conf|sway/input-touch.conf|sway/input-devices.conf|sway/output.conf|sway/layout.conf|waybar/motion.css|swaync/motion.css|cliphist/config)
+        # Keep the user's input, display and window layout settings, the
+        # generated motion stylesheets and the clipboard limits; only seed a
+        # missing file.
         [[ -e $DEPLOY_HOME/.config/$rel ]] && continue
         ;;
       gtk-4.0/gtk.css)

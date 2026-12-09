@@ -260,8 +260,7 @@ exec swaync
 bindsym $mod+Shift+n exec swaync-client -t -sw
 
 # Clipboard history watchers
-exec wl-paste --type text --watch cliphist store
-exec wl-paste --type image --watch cliphist store
+exec /usr/local/bin/kayra-clipboard-watch.sh
 
 #Apply the interface animation setting before Waybar starts, so the generated
 #config already carries the right drawer duration.

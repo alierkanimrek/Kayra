@@ -174,12 +174,12 @@
     {
       "id": "CLIPBOARD_CLEAR",
       "type": "tool",
-      "name_ref": "i18n_KEYBINDINGS:CLIPBOARD_CLEAR",
+      "name_ref": "i18n_KEYBINDINGS:CLIPBOARD_MANAGE",
       "default": "",
       "locked": false,
       "admin": false,
       "waybar": false,
-      "command": "exec cliphist wipe"
+      "command": "exec /usr/local/bin/kayra-clipboard-menu.sh manage"
     },
     {
       "id": "DISPLAY_SETTINGS",

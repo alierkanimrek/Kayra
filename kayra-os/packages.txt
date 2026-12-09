@@ -97,6 +97,7 @@ xdg-user-dirs-gtk
 xdg-utils
 cliphist
 wl-clipboard
+wtype
 grim
 
 # Applications

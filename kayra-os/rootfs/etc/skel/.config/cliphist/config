@@ -1,0 +1,8 @@
+# Kayra OS clipboard history limits.
+# cliphist options without the leading dash; one option per line.
+# max-items counts entries, not bytes: image history can still grow the
+# database, so keep the number moderate.
+max-items 200
+min-store-length 2
+preview-width 80
+max-dedupe-search 100
