@@ -22,6 +22,26 @@
       "command": "exec /usr/local/bin/kayra-system-menu.sh"
     },
     {
+      "id": "SOUND_MENU",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:SOUND_MENU",
+      "default": "Mod4+Shift+a",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/local/bin/kayra-sound-settings.sh"
+    },
+    {
+      "id": "AUDIO_MIXER",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:AUDIO_MIXER",
+      "default": "Mod4+Shift+x",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec pwvucontrol -t 1"
+    },
+    {
       "id": "WIFI_MENU",
       "type": "tool",
       "name_ref": "i18n_WIFI_MENU:NOTIFY_TITLE",
@@ -189,7 +209,7 @@
       "locked": true,
       "admin": false,
       "waybar": false,
-      "command": "exec pactl set-sink-mute @DEFAULT_SINK@ toggle"
+      "command": "exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
     },
     {
       "id": "VOLUME_DOWN",
@@ -199,7 +219,7 @@
       "locked": true,
       "admin": false,
       "waybar": false,
-      "command": "exec pactl set-sink-volume @DEFAULT_SINK@ -5%"
+      "command": "exec wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%-"
     },
     {
       "id": "VOLUME_UP",
@@ -209,7 +229,7 @@
       "locked": true,
       "admin": false,
       "waybar": false,
-      "command": "exec pactl set-sink-volume @DEFAULT_SINK@ +5%"
+      "command": "exec wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"
     },
     {
       "id": "MIC_MUTE",
@@ -219,7 +239,7 @@
       "locked": true,
       "admin": false,
       "waybar": false,
-      "command": "exec pactl set-source-mute @DEFAULT_SOURCE@ toggle"
+      "command": "exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"
     },
     {
       "id": "MEDIA_PLAY",

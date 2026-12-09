@@ -231,7 +231,7 @@
         "max-volume": 100,
         "scroll-step": 5,
         "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
-        "on-click-right": "pwvucontrol -t 1",
+        "on-click-right": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-sound-settings.sh",
         "tooltip-format": "%{volume} - {node_name}"
     },
 
@@ -244,7 +244,7 @@
         "max-volume": 100,
         "scroll-step": 5,
         "on-click": "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",
-        "on-click-right": "pwvucontrol -t 2",
+        "on-click-right": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-sound-settings.sh",
         "tooltip-format": "%{volume} - {node_name}"
     },
 

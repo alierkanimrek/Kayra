@@ -4,8 +4,8 @@
 #
 # Launches the different system tools from a fuzzel dmenu: appearance, window
 # layout, language, keyboard settings, touch and mouse, display, date/time,
-# network, devices, printers, power mode, lock/suspend, notification behavior,
-# default applications, settings, startup commands, services, user
+# sound, network, devices, printers, power mode, lock/suspend, notification
+# behavior, default applications, settings, startup commands, services, user
 # administration and the software update check.
 #
 # The initial setup entries (APPEARANCE_THEME, LANGUAGE, KEYBOARD, TOUCH_MOUSE,
@@ -41,6 +41,7 @@ declare -a ORDER=(
     KEYBINDINGS
     DISPLAY
     DATETIME
+    SOUND
     NETWORK
     DEVICES
     PRINTING
@@ -97,6 +98,7 @@ declare -A ICONS=(
     [KEYBINDINGS]="E312"
     [DISPLAY]="E30C"
     [DATETIME]="E8B5"
+    [SOUND]="E050"
     [NETWORK]="E9F4"
     [PRINTING]="E8AD"
     [POWER_MODE]="EA0B"
@@ -174,6 +176,10 @@ case "${SELECTED#* }" in
     "${system_menu[DATETIME]}")
         # System time zone and NTP/chrony status.
         "/usr/local/bin/kayra-datetime-settings.sh" &
+        ;;
+    "${system_menu[SOUND]}")
+        # Output/input volume, mute, default devices and the advanced mixer.
+        "/usr/local/bin/kayra-sound-settings.sh" &
         ;;
     "${system_menu[NETWORK]}")
         # One level between the system menu and the network tools: Wi-Fi,
