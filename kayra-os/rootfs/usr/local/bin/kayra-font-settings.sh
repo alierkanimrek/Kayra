@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# kayra-font-settings.sh - Select the default monospace font.
+# kayra-font-settings.sh - Select the shell monospace font.
 #
 # Shows the installed monospace fonts in fuzzel and applies the selection with
 # kayra-change-font.sh. The current font is read from settings.conf.

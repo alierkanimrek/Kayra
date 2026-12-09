@@ -4,12 +4,15 @@
 #
 # Usage: kayra-change-font.sh "new font name"
 #
-# Replaces the old font name (stored in ~/.config/kayra/settings.conf) with the
-# new one in a hardcoded list of configuration files. If replacement succeeds in
-# all files, the new font name is saved to ~/.config/kayra/settings.conf.
+# Replaces the old shell font name (stored in ~/.config/kayra/settings.conf)
+# with the new one in the Waybar, Fuzzel and SwayNC configuration files. GTK
+# fonts are managed by nwg-look. When Alacritty automatic theming is enabled,
+# kayra-alacritty-sync.sh applies the same font to Alacritty after the setting
+# is saved.
 #
 # Used libraries: i18n.sh, klog.sh, notify.sh, settings-conf.sh
-# Used commands: awk, grep, cat, mktemp, mkdir, pkill, swaync-client
+# Used commands: awk, grep, cat, mktemp, mkdir, pkill, swaync-client,
+#                kayra-alacritty-sync.sh
 #
 set -euo pipefail
 export LC_ALL=C.UTF-8
@@ -20,15 +23,16 @@ source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/settings-conf.sh
 
-# Configuration files to modify (add your own file paths here)
+# Shell configuration files. Alacritty and the GTK settings are separate
+# consumers: Alacritty is updated by kayra-alacritty-sync.sh and GTK by
+# nwg-look.
 FILES=(
     "$HOME/.config/waybar/theme.css"
-    "$HOME/.config/alacritty/alacritty.toml"
     "$HOME/.config/fuzzel/fuzzel.ini"
     "$HOME/.config/swaync/style.css"
-    "$HOME/.config/gtk-3.0/settings.ini"
-    "$HOME/.config/gtk-4.0/settings.ini"
 )
+
+ALACRITTY_SYNC=/usr/local/bin/kayra-alacritty-sync.sh
 
 # Parameter check
 if [[ $# -ne 1 ]]; then
@@ -105,6 +109,16 @@ done
 if [[ "$FAILED" -eq 0 && "$CHANGED" -gt 0 ]]; then
     conf_set font "$NEW_TEXT"
     log INFO "font changed to $NEW_TEXT"
+
+    # Alacritty is a separate consumer: the sync script checks the
+    # auto_theme/alacritty_auto_theme switches and never touches the colors.
+    if "$ALACRITTY_SYNC" font; then
+        :
+    else
+        rc=$?
+        [ "$rc" -eq 1 ] ||
+            log WARN "Alacritty font sync failed (exit $rc)"
+    fi
 
     # Reload the GTK applications that read their stylesheet at runtime.
     pkill -SIGUSR2 -x waybar 2>/dev/null || true

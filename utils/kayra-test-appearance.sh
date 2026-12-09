@@ -166,6 +166,8 @@ backup_user_paths=(
   "${user_paths[@]}"
   .config/gtk-4.0/gtk-dark.css
   .config/gtk-4.0/assets
+  .config/alacritty/alacritty.toml
+  .config/alacritty/kayra-colors.toml
 )
 
 system_paths=()

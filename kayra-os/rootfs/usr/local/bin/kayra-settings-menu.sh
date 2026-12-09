@@ -7,10 +7,11 @@
 # false = radio_button_unchecked, same glyphs as removable-menu.sh).
 # Selecting an entry toggles the value (true <-> false) and saves it.
 #
-# Currently: automatic theme switching, interface animations, automatic paste
-# after a clipboard copy, the airplane mode icon, the game mode icon and hiding
-# the initial setup entries from the system menu for every user; automatic
-# package update checks and opt-in background downloads for kayra-admin members.
+# Currently: automatic theme switching, Alacritty automatic theming, interface
+# animations, automatic paste after a clipboard copy, the airplane mode icon,
+# the game mode icon and hiding the initial setup entries from the system menu
+# for every user; automatic package update checks and opt-in background
+# downloads for kayra-admin members.
 #
 # Add a user setting to USER_SETTING_KEYS or an admin-only setting to
 # ADMIN_SETTING_KEYS, and its translated label as [LABEL_<key>] in
@@ -45,6 +46,7 @@ source /usr/local/lib/kayra/notify.sh
 # Available to every user.
 USER_SETTING_KEYS=(
     auto_theme
+    alacritty_auto_theme
     animations
     clipboard_paste_on_select
     plane_mode_icon
@@ -66,6 +68,7 @@ declare -A SETTING_LABELS=()
 # Defaults used when the key is missing from an older settings file. Every
 # other setting falls back to false.
 declare -A SETTING_DEFAULTS=(
+    [alacritty_auto_theme]="true"
     [animations]="true"
 )
 
@@ -76,6 +79,11 @@ ICON_FALSE=$(printf '%b' '\U0000E836')    # radio_button_unchecked
 # Applies the generated motion stylesheets after the animations setting
 # changes. The script is a short-lived helper, not a service.
 APPLY_ANIMATIONS="/usr/local/bin/kayra-animations-apply.sh"
+
+# Applies the current theme colors and shell font to Alacritty when the
+# automatic theming setting is enabled. It is only called from this menu, not
+# at session startup.
+SYNC_ALACRITTY="/usr/local/bin/kayra-alacritty-sync.sh"
 
 # Reads a boolean setting, prints "true" or "false"
 setting_get() {
@@ -200,6 +208,41 @@ if [ "$TARGET_KEY" = "animations" ]; then
         notify_error "${MSG[NOTIFY_TITLE]}" \
             "${MSG[MSG_APPLY_FAILED]:-Could not apply the setting}"
         exit 1
+    fi
+fi
+
+# Alacritty theming is opt-in and depends on the global auto_theme switch.
+# Enabling it applies the current colors and shell font once. Disabling it only
+# stops future updates; the last values stay in place.
+if [ "$TARGET_KEY" = "alacritty_auto_theme" ] && [ "$NEW_VALUE" = "true" ]; then
+    if [ "$(setting_get auto_theme)" = "true" ]; then
+        if "$SYNC_ALACRITTY" all; then
+            :
+        else
+            rc=$?
+            if [ "$rc" -ne 1 ]; then
+                setting_toggle "$TARGET_KEY" >/dev/null
+                log ERROR "could not apply the Alacritty theme, value reverted"
+                notify_error "${MSG[NOTIFY_TITLE]}" \
+                    "${MSG[MSG_APPLY_FAILED]:-Could not apply the setting}"
+                exit 1
+            fi
+        fi
+    else
+        notify_info "${MSG[NOTIFY_TITLE]}" \
+            "${MSG[MSG_ALACRITTY_NEEDS_AUTO_THEME]}"
+    fi
+fi
+
+# Turning the global switch back on applies Alacritty once as well.
+if [ "$TARGET_KEY" = "auto_theme" ] && [ "$NEW_VALUE" = "true" ] &&
+   [ "$(setting_get alacritty_auto_theme)" = "true" ]; then
+    if "$SYNC_ALACRITTY" all; then
+        :
+    else
+        rc=$?
+        [ "$rc" -eq 1 ] ||
+            log WARN "could not sync Alacritty with the theme (exit $rc)"
     fi
 fi
 

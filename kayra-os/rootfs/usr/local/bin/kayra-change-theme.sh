@@ -13,6 +13,10 @@
 #   ~/.config/fuzzel/colors.ini        [colors] section
 #   ~/.config/gtk-4.0/gtk.css          libadwaita colors of the active theme
 #
+# When Alacritty automatic theming is enabled, the same palette is also passed
+# to kayra-alacritty-sync.sh colors. That script writes only
+# ~/.config/alacritty/kayra-colors.toml; it never changes the Alacritty font.
+#
 # The files are written atomically and only when their content changes. When
 # something changed, the running Sway session is updated with swaymsg and the
 # GTK applications are reloaded (Waybar with SIGUSR2, SwayNC with
@@ -24,7 +28,8 @@
 #
 # Used libraries: klog.sh
 # Used commands: jq, mktemp, cmp, cp, mv, chmod, mkdir, dirname, sed, head,
-#                gsettings, swaymsg, pkill, swaync-client
+#                gsettings, swaymsg, pkill, swaync-client,
+#                kayra-alacritty-sync.sh
 #
 
 set -euo pipefail
@@ -37,6 +42,7 @@ SWAYNC_COLORS="$CONFIG_HOME/swaync/theme.css"
 SWAY_COLORS="$CONFIG_HOME/sway/theme-colors.conf"
 FUZZEL_COLORS="$CONFIG_HOME/fuzzel/colors.ini"
 GTK4_CSS="$CONFIG_HOME/gtk-4.0/gtk.css"
+ALACRITTY_SYNC=/usr/local/bin/kayra-alacritty-sync.sh
 
 json=${1:-}
 if [ -z "$json" ]; then
@@ -210,6 +216,18 @@ if sync_libadwaita; then
 else
     rc=$?
     if [ "$rc" -ne 1 ]; then
+        exit 1
+    fi
+fi
+
+# Alacritty colors are independent from its font. The sync script is a no-op
+# when auto_theme or alacritty_auto_theme is disabled.
+if "$ALACRITTY_SYNC" colors "$json"; then
+    changed=1
+else
+    rc=$?
+    if [ "$rc" -ne 1 ]; then
+        log ERROR "failed to apply the Alacritty colors (exit $rc)"
         exit 1
     fi
 fi

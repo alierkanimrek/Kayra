@@ -363,11 +363,13 @@ set_conf_file_value() {
 }
 
 # migrate seeds the session locale, removes the legacy LANG/LC_ALL lines from
-# the user profile and prunes keys that moved out of the settings files. sed -i
-# replaces files, so the original owner and mode are restored afterwards.
+# the user profile, prunes keys that moved out of the settings files and moves
+# Alacritty colors to the generated kayra-colors.toml import. sed -i replaces
+# files, so the original owner and mode are restored afterwards.
 task_migrate() {
   local home profile conf owner mode old_lang lang locale sys_lang changed
-  local sway_conf inc line
+  local sway_conf inc line alacritty_conf alacritty_colors alacritty_tmp alacritty_new
+  local has_general has_import has_kayra
   local registry=$SRC/usr/local/share/kayra/lang/languages.tsv
   local -A REG_LOCALE=()
 
@@ -421,6 +423,93 @@ task_migrate() {
           die "cannot update: $sway_conf"
         printf 'kayra-deploy: added %s include to %s\n' "$inc" "$sway_conf"
       done
+    fi
+
+    # Alacritty: remove the old hard-coded color tables and load the generated
+    # kayra-colors.toml instead. The font section stays under user control until
+    # the shell font changes (or Alacritty automatic theming is enabled).
+    alacritty_conf=$home/.config/alacritty/alacritty.toml
+    alacritty_colors=$home/.config/alacritty/kayra-colors.toml
+    if [[ -f $alacritty_conf ]]; then
+      if [[ ! -e $alacritty_colors &&
+            -f $SRC/etc/skel/.config/alacritty/kayra-colors.toml ]]; then
+        owner=$(stat -c '%u:%g' "$alacritty_conf")
+        install -m 0644 "$SRC/etc/skel/.config/alacritty/kayra-colors.toml" \
+          "$alacritty_colors" ||
+          die "cannot seed: $alacritty_colors"
+        chown "$owner" "$alacritty_colors" ||
+          die "cannot chown: $alacritty_colors"
+        printf 'kayra-deploy: seeded %s\n' "$alacritty_colors"
+      fi
+
+      has_general=0
+      has_import=0
+      has_kayra=0
+      grep -q '^\[general\][[:space:]]*$' "$alacritty_conf" && has_general=1
+      if (( has_general )); then
+        awk '
+          /^\[general\][[:space:]]*$/ { g = 1; next }
+          /^\[/ { g = 0 }
+          g && /^import[[:space:]]*=/ { found = 1 }
+          END { exit !found }
+        ' "$alacritty_conf" && has_import=1
+      fi
+      grep -q 'kayra-colors.toml' "$alacritty_conf" && has_kayra=1
+
+      if (( has_general && has_import && ! has_kayra )); then
+        printf 'kayra-deploy: warning: %s has an import line without kayra-colors.toml; Alacritty colors were not migrated\n' \
+          "$alacritty_conf" >&2
+      else
+        owner=$(stat -c '%u:%g' "$alacritty_conf")
+        mode=$(stat -c '%a' "$alacritty_conf")
+        alacritty_tmp=$(mktemp "$home/.config/alacritty/.alacritty.XXXXXX") ||
+          die "cannot create a temporary file for $alacritty_conf"
+
+        # Drop every [colors.*] table. The next top-level table ends the block.
+        awk '
+          /^\[/ {
+            if ($0 ~ /^\[colors(\.|\])/) { skip = 1; next }
+            skip = 0
+          }
+          !skip { print }
+        ' "$alacritty_conf" >"$alacritty_tmp" ||
+          die "cannot update $alacritty_conf"
+
+        if (( ! has_kayra )); then
+          alacritty_new=$(mktemp "$home/.config/alacritty/.alacritty.XXXXXX") ||
+            die "cannot create a temporary file for $alacritty_conf"
+          if (( has_general )); then
+            awk '
+              /^\[general\][[:space:]]*$/ {
+                print
+                print "import = [\"kayra-colors.toml\"]"
+                next
+              }
+              { print }
+            ' "$alacritty_tmp" >"$alacritty_new" ||
+              die "cannot update $alacritty_conf"
+          else
+            {
+              printf '[general]\nimport = ["kayra-colors.toml"]\n\n'
+              cat "$alacritty_tmp"
+            } >"$alacritty_new" || die "cannot update $alacritty_conf"
+          fi
+          mv -f "$alacritty_new" "$alacritty_tmp" ||
+            die "cannot update $alacritty_conf"
+        fi
+
+        if cmp -s "$alacritty_tmp" "$alacritty_conf"; then
+          rm -f "$alacritty_tmp"
+        else
+          chown "$owner" "$alacritty_tmp" ||
+            die "cannot chown: $alacritty_tmp"
+          chmod "$mode" "$alacritty_tmp" ||
+            die "cannot chmod: $alacritty_tmp"
+          mv -f "$alacritty_tmp" "$alacritty_conf" ||
+            die "cannot replace: $alacritty_conf"
+          printf 'kayra-deploy: migrated Alacritty colors in %s\n' "$alacritty_conf"
+        fi
+      fi
     fi
 
     [[ -f $conf ]] || continue
@@ -529,8 +618,8 @@ task_cleanup() {
 
 # config copies the skel configuration into the user's home. Files the user
 # owns or edits are kept: settings.conf, app-pins.list, autostart.list, the
-# first-login flag, the generated motion stylesheets and a user or nwg-look
-# managed gtk-4.0/gtk.css are skipped.
+# first-login flag, the generated motion stylesheets, the Alacritty
+# configuration and a user or nwg-look managed gtk-4.0/gtk.css are skipped.
 task_config() {
   local src=$SRC/etc/skel/.config f rel dst gtkrc owner mode
   [[ -d $src ]] || return 0
@@ -538,10 +627,10 @@ task_config() {
     rel=${f#"$src/"}
     case $rel in
       kayra/settings.conf|kayra/app-pins.list|kayra/autostart.list|kayra/.firstlogin|waybar/config) continue ;;
-      sway/input-touchpad.conf|sway/input-pointer.conf|sway/input-touch.conf|sway/input-devices.conf|sway/output.conf|sway/layout.conf|waybar/motion.css|swaync/motion.css|cliphist/config)
+      sway/input-touchpad.conf|sway/input-pointer.conf|sway/input-touch.conf|sway/input-devices.conf|sway/output.conf|sway/layout.conf|waybar/motion.css|swaync/motion.css|cliphist/config|alacritty/alacritty.toml|alacritty/kayra-colors.toml)
         # Keep the user's input, display and window layout settings, the
-        # generated motion stylesheets and the clipboard limits; only seed a
-        # missing file.
+        # generated motion stylesheets, the clipboard limits and the Alacritty
+        # configuration; only seed a missing file.
         [[ -e $DEPLOY_HOME/.config/$rel ]] && continue
         ;;
       gtk-4.0/gtk.css)

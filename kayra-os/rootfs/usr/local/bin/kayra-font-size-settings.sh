@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# kayra-font-size-settings.sh - Select the global font size.
+# kayra-font-size-settings.sh - Select the shell font size.
 #
 # Shows the available sizes in fuzzel and applies the selection with
 # kayra-change-font-size.sh. The current size is read from settings.conf.
