@@ -7,11 +7,17 @@
 # device and the advanced pwvucontrol mixer. The menu is shown again after a
 # change; Esc or losing focus closes it.
 #
+# The optional first argument limits the menu to one direction, so the Waybar
+# output and microphone modules can open their own section:
+#   --output   output volume, mute, device and mixer
+#   --input    input volume, mute, device and mixer
+#   --all      both sections (default)
+#
 # Runtime state is read from and written to WirePlumber with wpctl. The
 # settings are not copied into ~/.config/kayra/settings.conf, so Waybar, the
 # media keys and the applications always see the same state.
 #
-# Usage: kayra-sound-settings.sh [fuzzel parameters...]
+# Usage: kayra-sound-settings.sh [--output|--input|--all] [fuzzel parameters...]
 #
 # Used commands: fuzzel, pkill, swaymsg, awk, jq, printf, wpctl, pw-dump,
 #                pwvucontrol, notify-send (via notify.sh)
@@ -35,6 +41,15 @@ ICON_CHECK=$(printf '%b' '\U0000E5CA')      # check
 
 SINK='@DEFAULT_AUDIO_SINK@'
 SOURCE='@DEFAULT_AUDIO_SOURCE@'
+
+# Menu scope. The first argument may be consumed here; the remaining arguments
+# are passed to fuzzel.
+SCOPE=all
+case "${1:-}" in
+    --output|output) SCOPE=output; shift ;;
+    --input|input)   SCOPE=input; shift ;;
+    --all|all)       SCOPE=all; shift ;;
+esac
 
 # ------------------------------------------------------------------
 # WirePlumber state
@@ -197,16 +212,36 @@ choose_node() {  # choose_node <prompt> <media-class> <target> <empty-message> -
 # ------------------------------------------------------------------
 # Menu and actions
 # ------------------------------------------------------------------
-declare -a ORDER=(
-    OUTPUT_VOLUME
-    OUTPUT_MUTE
-    INPUT_VOLUME
-    INPUT_MUTE
-    OUTPUT_DEVICE
-    INPUT_DEVICE
-    ADVANCED_OUTPUT
-    ADVANCED_INPUT
-)
+case "$SCOPE" in
+    output)
+        declare -a ORDER=(
+            OUTPUT_VOLUME
+            OUTPUT_MUTE
+            OUTPUT_DEVICE
+            ADVANCED_OUTPUT
+        )
+        ;;
+    input)
+        declare -a ORDER=(
+            INPUT_VOLUME
+            INPUT_MUTE
+            INPUT_DEVICE
+            ADVANCED_INPUT
+        )
+        ;;
+    *)
+        declare -a ORDER=(
+            OUTPUT_VOLUME
+            OUTPUT_MUTE
+            INPUT_VOLUME
+            INPUT_MUTE
+            OUTPUT_DEVICE
+            INPUT_DEVICE
+            ADVANCED_OUTPUT
+            ADVANCED_INPUT
+        )
+        ;;
+esac
 
 declare -A ICONS=(
     [OUTPUT_VOLUME]="E050"     # volume_up
