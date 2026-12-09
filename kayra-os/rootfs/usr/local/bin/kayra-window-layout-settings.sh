@@ -2,9 +2,10 @@
 #
 # kayra-window-layout-settings.sh - Window layout settings menu for Kayra OS.
 #
-# Opens the "Window Layout" submenu of the system menu. It edits the managed
-# sway fragment ~/.config/sway/layout.conf and applies each change to the
-# running session. The menu is shown again after each change; Esc closes it.
+# Opens the "Window Layout" submenu of the appearance and theme menu. It edits
+# the managed sway fragment ~/.config/sway/layout.conf and applies each change
+# to the running session. The menu is shown again after each change; Esc closes
+# it.
 # The rows cover gaps, borders, focus and mouse behaviour, workspace layout
 # and titlebar metrics.
 #

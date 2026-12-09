@@ -2,11 +2,11 @@
 #
 # kayra-system-menu.sh - Kayra OS system menu.
 #
-# Launches the different system tools from a fuzzel dmenu: appearance, window
-# layout, language, keyboard settings, touch and mouse, display, date/time,
-# sound, network, devices, printers, power mode, lock/suspend, notification
-# behavior, default applications, settings, startup commands, services, user
-# administration and the software update check.
+# Launches the different system tools from a fuzzel dmenu: appearance, language,
+# keyboard settings, touch and mouse, display, date/time, sound, network,
+# devices, printers, power mode, lock/suspend, notification behavior, default
+# applications, settings, startup commands, services, user administration and
+# the software update check.
 #
 # The initial setup entries (APPEARANCE_THEME, LANGUAGE, KEYBOARD, TOUCH_MOUSE,
 # DISPLAY, DATETIME) can be hidden with the hide_setup_items setting; the
@@ -34,7 +34,6 @@ declare -n MSG=i18n_SYSTEM_MENU
 # fuzzel dmenu treats every input line as a selectable entry.
 declare -a ORDER=(
     APPEARANCE_THEME
-    WINDOW
     LANGUAGE
     KEYBOARD
     TOUCH_MOUSE
@@ -91,7 +90,6 @@ fi
 # Material Design Nerd Font icons per menu key
 declare -A ICONS=(
     [APPEARANCE_THEME]="E40A"
-    [WINDOW]="E871"
     [LANGUAGE]="E894"
     [KEYBOARD]="E312"
     [TOUCH_MOUSE]="E8B8"
@@ -153,9 +151,6 @@ unset KAYRA_MOVE_POINTER
 case "${SELECTED#* }" in
     "${system_menu[APPEARANCE_THEME]}")
         "/usr/local/bin/kayra-appearance-settings.sh" &
-        ;;
-    "${system_menu[WINDOW]}")
-        "/usr/local/bin/kayra-window-layout-settings.sh" &
         ;;
     "${system_menu[LANGUAGE]}")
         "/usr/local/bin/kayra-language-settings.sh" &

@@ -12,7 +12,6 @@ declare -A user_menu=(
 # System menu labels (icons and commands are defined in system-menu.sh)
 declare -A system_menu=(
   [APPEARANCE_THEME]="Appearance & Theme"
-  [WINDOW]="Window Layout"
   [LANGUAGE]="Language"
   [KEYBOARD]="Keyboard"
   [TOUCH_MOUSE]="Touch & Mouse"
@@ -39,6 +38,7 @@ declare -A appearance_menu=(
   [FONT]="Font"
   [FONT_SIZE]="Font Size"
   [CHANGE_THEME]="Change Theme"
+  [WINDOW]="Window Layout"
   [WALLPAPER]="Wallpaper"
 )
 

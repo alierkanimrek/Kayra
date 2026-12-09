@@ -24,6 +24,7 @@ declare -a ORDER=(
     FONT
     FONT_SIZE
     CHANGE_THEME
+    WINDOW
     WALLPAPER
 )
 
@@ -32,6 +33,7 @@ declare -A ICONS=(
     [FONT]="E262"
     [FONT_SIZE]="E245"
     [CHANGE_THEME]="E3B7"
+    [WINDOW]="E871"
     [WALLPAPER]="E1BC"
 )
 
@@ -75,6 +77,9 @@ case "$SELECTED_LABEL" in
         ;;
     "${appearance_menu[CHANGE_THEME]}")
         TARGET_COMMAND="/usr/bin/nwg-look"
+        ;;
+    "${appearance_menu[WINDOW]}")
+        TARGET_COMMAND="/usr/local/bin/kayra-window-layout-settings.sh"
         ;;
     "${appearance_menu[WALLPAPER]}")
         TARGET_COMMAND="/usr/local/bin/kayra-change-wallpaper.sh"
