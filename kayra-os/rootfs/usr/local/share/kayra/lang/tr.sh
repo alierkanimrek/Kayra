@@ -24,6 +24,7 @@ declare -A system_menu=(
   [DEVICES]="Donanım İnceleme"
   [LOCK_SUSPEND]="Kilit ve Askıya Alma"
   [NOTIFICATIONS]="Bildirimler"
+  [DEFAULT_APPS]="Varsayılan Uygulamalar"
   [SERVICES]="Servisler"
   [USERS]="Kullanıcılar"
   [SETTINGS]="Ayarlar"
@@ -444,6 +445,34 @@ declare -A i18n_LOCK_SUSPEND=(
 declare -A i18n_SYSTEM_MENU=(
   [NOTIFY_TITLE]="Sistem Menüsü"
   [MSG_NO_ITEMS]="Öğe bulunamadı"
+)
+
+# Default application categories and messages (kayra-default-apps.sh)
+declare -A i18n_DEFAULT_APPS=(
+  [NOTIFY_TITLE]="Varsayılan Uygulamalar"
+  [PROMPT_APP]="Uygulama seçin: "
+  [ITEM_FORMAT]="{LABEL}: {VALUE}"
+  [VALUE_NONE]="Ayarlanmamış"
+  [SYSTEM_DEFAULT]="Sistem varsayılanı ({APP})"
+  [BROWSER]="Tarayıcı"
+  [EMAIL]="E-posta"
+  [FILE_MANAGER]="Dosya Yöneticisi"
+  [TEXT_EDITOR]="Metin Düzenleyici"
+  [IMAGE_VIEWER]="Görsel Görüntüleyici"
+  [VIDEO_PLAYER]="Video Oynatıcı"
+  [AUDIO_PLAYER]="Ses Oynatıcı"
+  [PDF_VIEWER]="PDF Görüntüleyici"
+  [ARCHIVE_MANAGER]="Arşiv Yöneticisi"
+  [MSG_SAVED]="{LABEL}: {APP}"
+  [MSG_RESET]="{LABEL}: sistem varsayılanı ({APP})"
+  [MSG_FAILED]="Varsayılan uygulama kaydedilemedi"
+  [MSG_NO_APPS]="Bu dosya türü için kayıtlı uygulama yok"
+  [MSG_TOOLS_MISSING]="Gerekli araçlar eksik (gio, xdg-settings, xdg-mime)"
+  [MSG_SHADOWED]="Kaydedildi, ancak {FILE} bu ayarı geçersiz kılıyor"
+  [MSG_NOT_APPLIED]="Ayar kaydedildi ancak etkin değil: {APP}"
+  [MSG_BROWSER_ENV]="BROWSER ortam değişkeni varsayılan tarayıcıyı eziyor"
+  [MSG_ALREADY]="Değişiklik yok: {APP} zaten varsayılan"
+  [MSG_INVALID]="Geçersiz seçim"
 )
 
 declare -A i18n_DATETIME_SETTINGS=(

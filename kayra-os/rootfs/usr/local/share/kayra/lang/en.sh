@@ -24,6 +24,7 @@ declare -A system_menu=(
   [DEVICES]="Hardware Inspector"
   [LOCK_SUSPEND]="Lock & Suspend"
   [NOTIFICATIONS]="Notifications"
+  [DEFAULT_APPS]="Default Applications"
   [SERVICES]="Services"
   [USERS]="Users"
   [SETTINGS]="Settings"
@@ -444,6 +445,34 @@ declare -A i18n_LOCK_SUSPEND=(
 declare -A i18n_SYSTEM_MENU=(
   [NOTIFY_TITLE]="System Menu"
   [MSG_NO_ITEMS]="No items found"
+)
+
+# Default application categories and messages (kayra-default-apps.sh)
+declare -A i18n_DEFAULT_APPS=(
+  [NOTIFY_TITLE]="Default Applications"
+  [PROMPT_APP]="Select application: "
+  [ITEM_FORMAT]="{LABEL}: {VALUE}"
+  [VALUE_NONE]="Not set"
+  [SYSTEM_DEFAULT]="System default ({APP})"
+  [BROWSER]="Browser"
+  [EMAIL]="Email"
+  [FILE_MANAGER]="File Manager"
+  [TEXT_EDITOR]="Text Editor"
+  [IMAGE_VIEWER]="Image Viewer"
+  [VIDEO_PLAYER]="Video Player"
+  [AUDIO_PLAYER]="Audio Player"
+  [PDF_VIEWER]="PDF Viewer"
+  [ARCHIVE_MANAGER]="Archive Manager"
+  [MSG_SAVED]="{LABEL}: {APP}"
+  [MSG_RESET]="{LABEL}: system default ({APP})"
+  [MSG_FAILED]="Could not save the default application"
+  [MSG_NO_APPS]="No application is registered for this file type"
+  [MSG_TOOLS_MISSING]="Required tools are missing (gio, xdg-settings, xdg-mime)"
+  [MSG_SHADOWED]="Saved, but {FILE} overrides this setting"
+  [MSG_NOT_APPLIED]="The setting was saved but is not active: {APP}"
+  [MSG_BROWSER_ENV]="The BROWSER environment variable overrides the default browser"
+  [MSG_ALREADY]="No change: {APP} is already the default"
+  [MSG_INVALID]="Invalid selection"
 )
 
 declare -A i18n_DATETIME_SETTINGS=(
