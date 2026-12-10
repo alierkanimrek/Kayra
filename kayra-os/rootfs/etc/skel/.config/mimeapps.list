@@ -20,14 +20,23 @@ image/webp=org.gnome.Loupe.desktop
 image/svg+xml=org.gnome.Loupe.desktop
 image/tiff=org.gnome.Loupe.desktop
 image/bmp=org.gnome.Loupe.desktop
+image/avif=org.gnome.Loupe.desktop
+# image/heic is an alias of image/heif; GIO resolves both.
+image/heic=org.gnome.Loupe.desktop
+image/jxl=org.gnome.Loupe.desktop
+image/apng=org.gnome.Loupe.desktop
 
 # Audio player
 audio/mpeg=org.gnome.Decibels.desktop
 audio/flac=org.gnome.Decibels.desktop
 audio/ogg=org.gnome.Decibels.desktop
 audio/x-wav=org.gnome.Decibels.desktop
+# audio/x-m4a is an alias of audio/mp4.
 audio/mp4=org.gnome.Decibels.desktop
 audio/x-opus+ogg=org.gnome.Decibels.desktop
+# audio/x-aac is an alias of audio/aac.
+audio/aac=org.gnome.Decibels.desktop
+audio/opus=org.gnome.Decibels.desktop
 
 # Video player
 video/mp4=io.github.celluloid_player.Celluloid.desktop
@@ -36,6 +45,7 @@ video/webm=io.github.celluloid_player.Celluloid.desktop
 video/quicktime=io.github.celluloid_player.Celluloid.desktop
 video/x-msvideo=io.github.celluloid_player.Celluloid.desktop
 video/mpeg=io.github.celluloid_player.Celluloid.desktop
+video/ogg=io.github.celluloid_player.Celluloid.desktop
 
 # PDF viewer
 application/pdf=org.gnome.Papers.desktop
@@ -48,3 +58,9 @@ application/x-7z-compressed=org.gnome.FileRoller.desktop
 application/x-rar-compressed=org.gnome.FileRoller.desktop
 application/x-xz=org.gnome.FileRoller.desktop
 application/x-bzip2=org.gnome.FileRoller.desktop
+# GIO reports .tar.gz/.tar.bz2/.tar.xz as compressed-tar types,
+# not as the bare gzip/bzip2/xz types above.
+application/x-compressed-tar=org.gnome.FileRoller.desktop
+application/x-bzip2-compressed-tar=org.gnome.FileRoller.desktop
+application/x-xz-compressed-tar=org.gnome.FileRoller.desktop
+application/x-zstd-compressed-tar=org.gnome.FileRoller.desktop

@@ -80,16 +80,18 @@ declare -A QUERY_MIME=(
 )
 
 # MIME types written together when a category is changed.
+# GIO resolves alias types (audio/x-m4a, audio/x-aac, image/heif);
+# canonical types are written here.
 declare -A MIME_LIST=(
     [BROWSER]="x-scheme-handler/http;x-scheme-handler/https;text/html;application/xhtml+xml"
     [EMAIL]="x-scheme-handler/mailto;message/rfc822"
     [FILE_MANAGER]="inode/directory"
     [TEXT_EDITOR]="text/plain"
-    [IMAGE_VIEWER]="image/png;image/jpeg;image/gif;image/webp;image/svg+xml;image/tiff;image/bmp"
-    [VIDEO_PLAYER]="video/mp4;video/x-matroska;video/webm;video/quicktime;video/x-msvideo;video/mpeg"
-    [AUDIO_PLAYER]="audio/mpeg;audio/flac;audio/ogg;audio/x-wav;audio/mp4;audio/x-opus+ogg"
+    [IMAGE_VIEWER]="image/png;image/jpeg;image/gif;image/webp;image/svg+xml;image/tiff;image/bmp;image/avif;image/heic;image/jxl;image/apng"
+    [VIDEO_PLAYER]="video/mp4;video/x-matroska;video/webm;video/quicktime;video/x-msvideo;video/mpeg;video/ogg"
+    [AUDIO_PLAYER]="audio/mpeg;audio/flac;audio/ogg;audio/x-wav;audio/mp4;audio/x-opus+ogg;audio/aac;audio/opus"
     [PDF_VIEWER]="application/pdf"
-    [ARCHIVE_MANAGER]="application/zip;application/x-tar;application/gzip;application/x-7z-compressed;application/x-rar-compressed;application/x-xz;application/x-bzip2"
+    [ARCHIVE_MANAGER]="application/zip;application/x-tar;application/gzip;application/x-7z-compressed;application/x-rar-compressed;application/x-xz;application/x-bzip2;application/x-compressed-tar;application/x-bzip2-compressed-tar;application/x-xz-compressed-tar;application/x-zstd-compressed-tar"
 )
 
 # Material Icons glyphs per category.

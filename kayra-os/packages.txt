@@ -77,6 +77,8 @@ pavucontrol
 pwvucontrol
 playerctl
 libspa-bluetooth
+# GStreamer AAC decoder for Decibels (audio/mp4, audio/aac)
+gst-libav
 bluez
 
 # Authorization and Portals
