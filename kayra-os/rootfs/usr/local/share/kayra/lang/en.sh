@@ -1323,6 +1323,19 @@ declare -A i18n_FLATPAK_SETUP=(
   [ACTION_CLOSE]="Close"
 )
 
+# Screenshot helper (kayra-screenshot.sh)
+declare -A i18n_SCREENSHOT=(
+  [NOTIFY_TITLE]="Screenshot"
+  [SAVED]="Screenshot saved: {PATH}"
+  [SAVE_FAILED]="Could not save the screenshot."
+  [DIR_FAILED]="Could not create the screenshot directory: {PATH}"
+  [COPIED]="Screenshot copied to the clipboard."
+  [COPY_FAILED]="Could not copy the screenshot to the clipboard."
+  [WINDOW_NOT_FOUND]="Could not find the focused window."
+  [INVALID_MODE]="Unknown screenshot mode: {MODE}"
+  [USAGE]="Usage: kayra-screenshot.sh <full|region|window|copy|copy-region|edit>"
+)
+
 # Keyboard shortcut manager (kayra-keybinding-settings.sh)
 declare -A i18n_KEYBINDINGS=(
   [NOTIFY_TITLE]="Keyboard Shortcuts"
@@ -1369,6 +1382,11 @@ declare -A i18n_KEYBINDINGS=(
   [PRESENTATION_MODE]="Presentation Mode"
   [GAME_MODE]="Game Mode"
   [SCREENSHOT]="Screenshot"
+  [SCREENSHOT_REGION]="Screenshot Region"
+  [SCREENSHOT_WINDOW]="Screenshot Window"
+  [SCREENSHOT_COPY]="Screenshot to Clipboard"
+  [SCREENSHOT_COPY_REGION]="Screenshot Region to Clipboard"
+  [SCREENSHOT_EDIT]="Edit Screenshot"
   [CLIPBOARD_MANAGE]="Clipboard Management"
   [SOUND_MENU]="Sound Settings"
   [AUDIO_MIXER]="Audio Mixer"

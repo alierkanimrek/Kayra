@@ -1,3 +1,50 @@
 [Default Applications]
 inode/directory=thunar.desktop
-text/plain=mousepad.desktop
+
+# Web browser and e-mail
+x-scheme-handler/http=firefox.desktop
+x-scheme-handler/https=firefox.desktop
+x-scheme-handler/mailto=firefox.desktop
+message/rfc822=firefox.desktop
+text/html=firefox.desktop
+application/xhtml+xml=firefox.desktop
+
+# Text editor
+text/plain=org.gnome.TextEditor.desktop
+
+# Image viewer
+image/png=org.gnome.Loupe.desktop
+image/jpeg=org.gnome.Loupe.desktop
+image/gif=org.gnome.Loupe.desktop
+image/webp=org.gnome.Loupe.desktop
+image/svg+xml=org.gnome.Loupe.desktop
+image/tiff=org.gnome.Loupe.desktop
+image/bmp=org.gnome.Loupe.desktop
+
+# Audio player
+audio/mpeg=org.gnome.Decibels.desktop
+audio/flac=org.gnome.Decibels.desktop
+audio/ogg=org.gnome.Decibels.desktop
+audio/x-wav=org.gnome.Decibels.desktop
+audio/mp4=org.gnome.Decibels.desktop
+audio/x-opus+ogg=org.gnome.Decibels.desktop
+
+# Video player
+video/mp4=io.github.celluloid_player.Celluloid.desktop
+video/x-matroska=io.github.celluloid_player.Celluloid.desktop
+video/webm=io.github.celluloid_player.Celluloid.desktop
+video/quicktime=io.github.celluloid_player.Celluloid.desktop
+video/x-msvideo=io.github.celluloid_player.Celluloid.desktop
+video/mpeg=io.github.celluloid_player.Celluloid.desktop
+
+# PDF viewer
+application/pdf=org.gnome.Papers.desktop
+
+# Archive manager
+application/zip=org.gnome.FileRoller.desktop
+application/x-tar=org.gnome.FileRoller.desktop
+application/gzip=org.gnome.FileRoller.desktop
+application/x-7z-compressed=org.gnome.FileRoller.desktop
+application/x-rar-compressed=org.gnome.FileRoller.desktop
+application/x-xz=org.gnome.FileRoller.desktop
+application/x-bzip2=org.gnome.FileRoller.desktop

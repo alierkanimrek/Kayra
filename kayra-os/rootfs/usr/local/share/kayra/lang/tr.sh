@@ -1323,6 +1323,19 @@ declare -A i18n_FLATPAK_SETUP=(
   [ACTION_CLOSE]="Kapat"
 )
 
+# Screenshot helper (kayra-screenshot.sh)
+declare -A i18n_SCREENSHOT=(
+  [NOTIFY_TITLE]="Ekran Görüntüsü"
+  [SAVED]="Ekran görüntüsü kaydedildi: {PATH}"
+  [SAVE_FAILED]="Ekran görüntüsü kaydedilemedi."
+  [DIR_FAILED]="Ekran görüntüsü klasörü oluşturulamadı: {PATH}"
+  [COPIED]="Ekran görüntüsü panoya kopyalandı."
+  [COPY_FAILED]="Ekran görüntüsü panoya kopyalanamadı."
+  [WINDOW_NOT_FOUND]="Odaklanmış pencere bulunamadı."
+  [INVALID_MODE]="Bilinmeyen ekran görüntüsü modu: {MODE}"
+  [USAGE]="Kullanım: kayra-screenshot.sh <full|region|window|copy|copy-region|edit>"
+)
+
 # Klavye kısayolu yönetimi (kayra-keybinding-settings.sh)
 declare -A i18n_KEYBINDINGS=(
   [NOTIFY_TITLE]="Klavye Kısayolları"
@@ -1369,6 +1382,11 @@ declare -A i18n_KEYBINDINGS=(
   [PRESENTATION_MODE]="Sunum Modu"
   [GAME_MODE]="Oyun Modu"
   [SCREENSHOT]="Ekran Görüntüsü"
+  [SCREENSHOT_REGION]="Ekran Görüntüsü Bölgesi"
+  [SCREENSHOT_WINDOW]="Ekran Görüntüsü Penceresi"
+  [SCREENSHOT_COPY]="Panoya Ekran Görüntüsü"
+  [SCREENSHOT_COPY_REGION]="Panoya Bölge Görüntüsü"
+  [SCREENSHOT_EDIT]="Ekran Görüntüsünü Düzenle"
   [CLIPBOARD_MANAGE]="Pano Yönetimi"
   [SOUND_MENU]="Ses Ayarları"
   [AUDIO_MIXER]="Ses Mikseri"

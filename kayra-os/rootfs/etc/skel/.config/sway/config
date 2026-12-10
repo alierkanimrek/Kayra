@@ -234,8 +234,15 @@ bindsym $mod+r mode "resize"
     bindsym --locked XF86MonBrightnessDown exec "brightnessctl set 2%- && gjs -m /usr/local/bin/kayra-backlight-image.gjs"
     bindsym --locked XF86MonBrightnessUp exec "brightnessctl set 2%+ && gjs -m /usr/local/bin/kayra-backlight-image.gjs"
 
-    # Special key to take a screenshot with grim
-    bindsym Print exec grim
+    # Screenshot keys. Full screen, region, focused window, clipboard and
+    # swappy editing are handled by one helper. Do not use --locked here:
+    # screenshots must not be available from the lock screen.
+    bindsym Print            exec /usr/local/bin/kayra-screenshot.sh full
+    bindsym Shift+Print      exec /usr/local/bin/kayra-screenshot.sh region
+    bindsym Alt+Print        exec /usr/local/bin/kayra-screenshot.sh window
+    bindsym Ctrl+Print       exec /usr/local/bin/kayra-screenshot.sh copy
+    bindsym Ctrl+Shift+Print exec /usr/local/bin/kayra-screenshot.sh copy-region
+    bindsym $mod+Print       exec /usr/local/bin/kayra-screenshot.sh edit
 
     # Toggle the manual Waybar idle inhibitor (presentation mode).
     bindsym $mod+Shift+i exec "pkill -SIGRTMIN+8 -x waybar 2>/dev/null || true"

@@ -169,7 +169,57 @@
       "locked": false,
       "admin": false,
       "waybar": false,
-      "command": "exec grim"
+      "command": "exec /usr/local/bin/kayra-screenshot.sh full"
+    },
+    {
+      "id": "SCREENSHOT_REGION",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:SCREENSHOT_REGION",
+      "default": "Shift+Print",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/local/bin/kayra-screenshot.sh region"
+    },
+    {
+      "id": "SCREENSHOT_WINDOW",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:SCREENSHOT_WINDOW",
+      "default": "Alt+Print",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/local/bin/kayra-screenshot.sh window"
+    },
+    {
+      "id": "SCREENSHOT_COPY",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:SCREENSHOT_COPY",
+      "default": "Ctrl+Print",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/local/bin/kayra-screenshot.sh copy"
+    },
+    {
+      "id": "SCREENSHOT_COPY_REGION",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:SCREENSHOT_COPY_REGION",
+      "default": "Ctrl+Shift+Print",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/local/bin/kayra-screenshot.sh copy-region"
+    },
+    {
+      "id": "SCREENSHOT_EDIT",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:SCREENSHOT_EDIT",
+      "default": "Mod4+Print",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/local/bin/kayra-screenshot.sh edit"
     },
     {
       "id": "CLIPBOARD_CLEAR",

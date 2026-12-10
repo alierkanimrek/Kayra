@@ -45,12 +45,15 @@ tecla
 gjs
 xkeyboard-config
 plymouth
+wlsunset
+gammastep
 
 # Desktop Shell and Menus
 sway
 swaybg
 swaylock
 swayidle
+wvkbd
 Waybar
 SwayNotificationCenter
 libnotify
@@ -73,6 +76,7 @@ wireplumber
 alsa-pipewire
 pavucontrol
 pwvucontrol
+playerctl
 libspa-bluetooth
 bluez
 
@@ -82,11 +86,19 @@ lxqt-policykit
 xdg-desktop-portal-wlr
 xdg-desktop-portal-gtk
 accountsservice
+gnome-keyring
+libsecret
 
 # Files, Disks, Clipboard and Screen
 udisks2
 gvfs
+gvfs-mtp
+gvfs-smb
+gvfs-afc
+gvfs-gphoto2
 Thunar
+tumbler
+thunar-archive-plugin
 gnome-disk-utility
 exfatprogs
 dosfstools
@@ -99,15 +111,25 @@ cliphist
 wl-clipboard
 wtype
 grim
+slurp
+swappy
+wf-recorder
 
 # Applications
 alacritty
 nano
-mousepad
-firefox
 flatpak
 baobab
 gnome-system-monitor
+
+# Default Applications
+firefox
+gnome-text-editor
+loupe
+decibels
+celluloid
+papers
+file-roller
 
 # Gaming
 gamemode
@@ -132,6 +154,11 @@ cups-pdf
 cups-pk-helper
 gutenprint
 system-config-printer
+simple-scan
+sane
+
+# Firmware Updates
+fwupd
 
 # Virtualization
 spice-vdagent
