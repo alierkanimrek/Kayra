@@ -1406,6 +1406,7 @@ declare -A i18n_KEYBINDINGS=(
   [SCREENSHOT_COPY_REGION]="Panoya Bölge Görüntüsü"
   [SCREENSHOT_EDIT]="Ekran Görüntüsünü Düzenle"
   [SCREEN_RECORD]="Ekran Kaydı"
+  [VIRTUAL_KEYBOARD]="Ekran Klavyesi"
   [CLIPBOARD_MANAGE]="Pano Yönetimi"
   [SOUND_MENU]="Ses Ayarları"
   [AUDIO_MIXER]="Ses Mikseri"

@@ -1406,6 +1406,7 @@ declare -A i18n_KEYBINDINGS=(
   [SCREENSHOT_COPY_REGION]="Screenshot Region to Clipboard"
   [SCREENSHOT_EDIT]="Edit Screenshot"
   [SCREEN_RECORD]="Screen Recording"
+  [VIRTUAL_KEYBOARD]="On-Screen Keyboard"
   [CLIPBOARD_MANAGE]="Clipboard Management"
   [SOUND_MENU]="Sound Settings"
   [AUDIO_MIXER]="Audio Mixer"

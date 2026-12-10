@@ -232,6 +232,16 @@
       "command": "exec /usr/local/bin/kayra-record.sh toggle"
     },
     {
+      "id": "VIRTUAL_KEYBOARD",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:VIRTUAL_KEYBOARD",
+      "default": "Mod4+Shift+o",
+      "locked": false,
+      "admin": false,
+      "waybar": true,
+      "command": "exec \"pkill -SIGRTMIN -x wvkbd-mobintl 2>/dev/null || setsid wvkbd-mobintl\""
+    },
+    {
       "id": "CLIPBOARD_CLEAR",
       "type": "tool",
       "name_ref": "i18n_KEYBINDINGS:CLIPBOARD_MANAGE",

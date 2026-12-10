@@ -248,6 +248,11 @@ bindsym $mod+r mode "resize"
     # from the lock screen.
     bindsym $mod+Shift+r exec /usr/local/bin/kayra-record.sh toggle
 
+    # On-screen keyboard (wvkbd) show/hide. Starts the keyboard when it is not
+    # running, otherwise toggles its visibility with SIGRTMIN. Do not use
+    # --locked: the on-screen keyboard is not available from the lock screen.
+    bindsym $mod+Shift+o exec "pkill -SIGRTMIN -x wvkbd-mobintl 2>/dev/null || setsid wvkbd-mobintl"
+
     # Toggle the manual Waybar idle inhibitor (presentation mode).
     bindsym $mod+Shift+i exec "pkill -SIGRTMIN+8 -x waybar 2>/dev/null || true"
 
