@@ -43,6 +43,10 @@ include ~/.config/sway/theme-colors.conf
 # the kayra-power-monitor service and the "Lock & Suspend" menu.
 exec /usr/local/bin/kayra-power-daemon.sh
 
+# Night light (gammastep). The supervisor follows settings.conf and starts
+# gammastep only while night_light_enabled is true.
+exec /usr/local/bin/kayra-night-light.sh run
+
 # Keep the session awake while a fullscreen window is visible. The first rule
 # covers native Wayland windows, the second XWayland windows. The same idle
 # inhibitors suppress the idle hint used by the automatic suspend service.

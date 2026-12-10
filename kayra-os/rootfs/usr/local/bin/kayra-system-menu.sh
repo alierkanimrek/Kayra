@@ -3,10 +3,10 @@
 # kayra-system-menu.sh - Kayra OS system menu.
 #
 # Launches the different system tools from a fuzzel dmenu: appearance, language,
-# keyboard settings, touch and mouse, display, date/time, sound, network,
-# devices, printing and scanning, power mode, lock/suspend, notification
-# behavior, default applications, settings, startup commands, services, user
-# administration and the software update check.
+# keyboard settings, touch and mouse, display, night light, date/time, sound,
+# network, devices, printing and scanning, power mode, lock/suspend,
+# notification behavior, default applications, settings, startup commands,
+# services, user administration and the software update check.
 #
 # The initial setup entries (APPEARANCE_THEME, LANGUAGE, KEYBOARD, TOUCH_MOUSE,
 # DISPLAY, DATETIME) can be hidden with the hide_setup_items setting; the
@@ -39,6 +39,7 @@ declare -a ORDER=(
     TOUCH_MOUSE
     KEYBINDINGS
     DISPLAY
+    NIGHT_LIGHT
     DATETIME
     SOUND
     NETWORK
@@ -95,6 +96,7 @@ declare -A ICONS=(
     [TOUCH_MOUSE]="E8B8"
     [KEYBINDINGS]="E312"
     [DISPLAY]="E30C"
+    [NIGHT_LIGHT]="E51C"
     [DATETIME]="E8B5"
     [SOUND]="E050"
     [NETWORK]="E9F4"
@@ -167,6 +169,10 @@ case "${SELECTED#* }" in
         ;;
     "${system_menu[DISPLAY]}")
         "/usr/local/bin/kayra-display-settings.sh" &
+        ;;
+    "${system_menu[NIGHT_LIGHT]}")
+        # Manual color temperature and dusk/dawn schedule (gammastep).
+        "/usr/local/bin/kayra-night-light.sh" menu &
         ;;
     "${system_menu[DATETIME]}")
         # System time zone and NTP/chrony status.

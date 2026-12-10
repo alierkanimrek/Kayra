@@ -45,7 +45,6 @@ tecla
 gjs
 xkeyboard-config
 plymouth
-wlsunset
 gammastep
 
 # Desktop Shell and Menus
