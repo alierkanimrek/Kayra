@@ -44,7 +44,8 @@
 #   migrate    seed the locale key of every user settings.conf, ensure the
 #              managed sway fragments (input-*, output.conf, layout.conf) are
 #              present and included, remove the legacy LANG/LC_ALL lines from
-#              ~/.profile and prune obsolete keys, keeping owner and mode
+#              ~/.profile, seed KAYRA_RECORD_DIR and prune obsolete keys,
+#              keeping owner and mode
 #   cleanup    remove the retired Kayra helpers, the kayra-check-groups line,
 #              the old greetd session wrapper/desktop and the old wallpaper
 #   config     etc/skel/.config/         -> $HOME/.config/          (0644, user owned)
@@ -403,6 +404,21 @@ task_migrate() {
         chmod "$mode" "$profile"
         printf 'kayra-deploy: removed legacy locale lines from %s\n' "$profile"
       fi
+    fi
+
+    # Seed the screen recording output directory for existing profiles. The
+    # user can edit this line later; an existing assignment is left untouched.
+    if [[ -f $profile ]] &&
+       ! grep -qE '^[[:space:]]*(export[[:space:]]+)?KAYRA_RECORD_DIR=' "$profile" 2>/dev/null; then
+      owner=$(stat -c '%u:%g' "$profile")
+      mode=$(stat -c '%a' "$profile")
+      printf '\n# Screen recording output directory (kayra-record.sh).\nexport KAYRA_RECORD_DIR="$HOME/Videos/recordings"\n' >>"$profile" ||
+        die "cannot update: $profile"
+      chown "$owner" "$profile" ||
+        die "cannot chown: $profile"
+      chmod "$mode" "$profile" ||
+        die "cannot chmod: $profile"
+      printf 'kayra-deploy: added KAYRA_RECORD_DIR to %s\n' "$profile"
     fi
 
     sway_conf=$home/.config/sway/config

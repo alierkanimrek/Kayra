@@ -47,6 +47,7 @@ tooltip label {
 #image-power-trigger,
 #custom-power-button,
 #custom-notification,
+#custom-record,
 #custom-network,
 #custom-airplane,
 #custom-game-mode,
@@ -112,6 +113,8 @@ tooltip label {
 box:hover > #custom-power-button,
 #custom-notification:hover,
 box:hover > #custom-notification,
+#custom-record:hover,
+box:hover > #custom-record,
 #custom-network:hover,
 box:hover > #custom-network,
 #custom-airplane:hover,
@@ -228,6 +231,7 @@ box:hover > #custom-cups-monitor {
 /* Problem / error / attention */
 #custom-notification.notification,
 #custom-notification.dnd-notification,
+#custom-record.recording,
 #custom-memory-monitor,
 #custom-connection-warning.warning,
 #custom-temp-monitor.warning,
@@ -242,8 +246,9 @@ box:hover > #custom-cups-monitor {
     color: @color-error;
 }
 
-/* When plane_mode_icon or game_mode_icon is off the module stays empty and
- * takes no space */
+/* When plane_mode_icon, game_mode_icon or record_icon hides the module it
+ * stays empty and takes no space */
+#custom-record.hidden,
 #custom-airplane.hidden,
 #custom-game-mode.hidden,
 #custom-connection-warning.hidden,
@@ -267,6 +272,7 @@ box:hover > #custom-cups-monitor {
 #wireplumber,
 #wireplumber.mic,
 #custom-notification,
+#custom-record,
 #custom-memory-monitor,
 #custom-temp-monitor,
 #custom-cups-monitor,

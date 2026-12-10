@@ -9,9 +9,9 @@
 #
 # Currently: automatic theme switching, Alacritty automatic theming, interface
 # animations, automatic paste after a clipboard copy, the airplane mode icon,
-# the game mode icon and hiding the initial setup entries from the system menu
-# for every user; automatic package update checks and opt-in background
-# downloads for kayra-admin members.
+# the game mode icon, the screen recording icon and hiding the initial setup
+# entries from the system menu for every user; automatic package update checks
+# and opt-in background downloads for kayra-admin members.
 #
 # Add a user setting to USER_SETTING_KEYS or an admin-only setting to
 # ADMIN_SETTING_KEYS, and its translated label as [LABEL_<key>] in
@@ -51,6 +51,7 @@ USER_SETTING_KEYS=(
     clipboard_paste_on_select
     plane_mode_icon
     game_mode_icon
+    record_icon
     hide_setup_items
 )
 
@@ -70,6 +71,7 @@ declare -A SETTING_LABELS=()
 declare -A SETTING_DEFAULTS=(
     [alacritty_auto_theme]="true"
     [animations]="true"
+    [record_icon]="true"
 )
 
 # State icons (Material Icons, matched to the removable storage menu)

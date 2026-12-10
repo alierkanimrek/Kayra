@@ -330,6 +330,7 @@ declare -A i18n_SETTINGS_MENU=(
   [LABEL_auto_download]="Güncellemeleri Arka Planda İndir"
   [LABEL_plane_mode_icon]="Uçak Modu Simgesi"
   [LABEL_game_mode_icon]="Oyun Modu Simgesi"
+  [LABEL_record_icon]="Ekran Kaydı Simgesi"
   [LABEL_hide_setup_items]="İlk Kurulum Ayarlarını Gizle"
   [NOTIFY_TITLE]="Sistem Ayarları"
   [GAME_MODE_TITLE]="Oyun Modu"
@@ -1336,6 +1337,23 @@ declare -A i18n_SCREENSHOT=(
   [USAGE]="Kullanım: kayra-screenshot.sh <full|region|window|copy|copy-region|edit>"
 )
 
+# Ekran kaydı yardımcısı (kayra-record.sh)
+declare -A i18n_RECORD=(
+  [NOTIFY_TITLE]="Ekran Kaydı"
+  [SAVED]="Kayıt bitti: {PATH}"
+  [START_FAILED]="Ekran kaydı başlatılamadı: {PATH}"
+  [STOP_FAILED]="Ekran kaydı durdurulamadı: {PATH}"
+  [DIR_FAILED]="Kayıt klasörü oluşturulamadı: {PATH}"
+  [USAGE]="Kullanım: kayra-record.sh [toggle]"
+)
+
+# Ekran kaydı Waybar modülü (kayra-record-monitor.sh)
+declare -A i18n_RECORD_MONITOR=(
+  [TOOLTIP_IDLE]="Kaydı başlatmak için tıkla"
+  [TOOLTIP_RECORDING]="Kayıt: {PATH}"
+  [TOOLTIP_STOP]="Sol tık: Kaydı durdur"
+)
+
 # Klavye kısayolu yönetimi (kayra-keybinding-settings.sh)
 declare -A i18n_KEYBINDINGS=(
   [NOTIFY_TITLE]="Klavye Kısayolları"
@@ -1387,6 +1405,7 @@ declare -A i18n_KEYBINDINGS=(
   [SCREENSHOT_COPY]="Panoya Ekran Görüntüsü"
   [SCREENSHOT_COPY_REGION]="Panoya Bölge Görüntüsü"
   [SCREENSHOT_EDIT]="Ekran Görüntüsünü Düzenle"
+  [SCREEN_RECORD]="Ekran Kaydı"
   [CLIPBOARD_MANAGE]="Pano Yönetimi"
   [SOUND_MENU]="Ses Ayarları"
   [AUDIO_MIXER]="Ses Mikseri"

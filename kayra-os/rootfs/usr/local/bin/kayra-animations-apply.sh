@@ -150,6 +150,7 @@ if [ "$enabled" -eq 1 ]; then
 #wireplumber,
 #wireplumber.mic,
 #custom-notification,
+#custom-record,
 #custom-network,
 #custom-bluetooth,
 #custom-wifi,

@@ -244,6 +244,10 @@ bindsym $mod+r mode "resize"
     bindsym Ctrl+Shift+Print exec /usr/local/bin/kayra-screenshot.sh copy-region
     bindsym $mod+Print       exec /usr/local/bin/kayra-screenshot.sh edit
 
+    # Screen recording toggle. Do not use --locked: recording is not available
+    # from the lock screen.
+    bindsym $mod+Shift+r exec /usr/local/bin/kayra-record.sh toggle
+
     # Toggle the manual Waybar idle inhibitor (presentation mode).
     bindsym $mod+Shift+i exec "pkill -SIGRTMIN+8 -x waybar 2>/dev/null || true"
 

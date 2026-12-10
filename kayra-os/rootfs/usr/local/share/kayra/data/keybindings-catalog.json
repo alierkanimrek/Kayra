@@ -222,6 +222,16 @@
       "command": "exec /usr/local/bin/kayra-screenshot.sh edit"
     },
     {
+      "id": "SCREEN_RECORD",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:SCREEN_RECORD",
+      "default": "Mod4+Shift+r",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/local/bin/kayra-record.sh toggle"
+    },
+    {
       "id": "CLIPBOARD_CLEAR",
       "type": "tool",
       "name_ref": "i18n_KEYBINDINGS:CLIPBOARD_MANAGE",

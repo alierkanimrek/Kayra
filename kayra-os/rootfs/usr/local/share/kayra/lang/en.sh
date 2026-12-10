@@ -330,6 +330,7 @@ declare -A i18n_SETTINGS_MENU=(
   [LABEL_auto_download]="Download Updates in Background"
   [LABEL_plane_mode_icon]="Airplane Mode Icon"
   [LABEL_game_mode_icon]="Game Mode Icon"
+  [LABEL_record_icon]="Screen Recording Icon"
   [LABEL_hide_setup_items]="Hide Initial Setup Items"
   [NOTIFY_TITLE]="System Settings"
   [GAME_MODE_TITLE]="Game Mode"
@@ -1336,6 +1337,23 @@ declare -A i18n_SCREENSHOT=(
   [USAGE]="Usage: kayra-screenshot.sh <full|region|window|copy|copy-region|edit>"
 )
 
+# Screen recording helper (kayra-record.sh)
+declare -A i18n_RECORD=(
+  [NOTIFY_TITLE]="Screen Recording"
+  [SAVED]="Recording saved: {PATH}"
+  [START_FAILED]="Could not start the screen recording: {PATH}"
+  [STOP_FAILED]="Could not stop the screen recording: {PATH}"
+  [DIR_FAILED]="Could not create the recording directory: {PATH}"
+  [USAGE]="Usage: kayra-record.sh [toggle]"
+)
+
+# Screen recording Waybar module (kayra-record-monitor.sh)
+declare -A i18n_RECORD_MONITOR=(
+  [TOOLTIP_IDLE]="Click to start recording"
+  [TOOLTIP_RECORDING]="Recording: {PATH}"
+  [TOOLTIP_STOP]="Left click: Stop recording"
+)
+
 # Keyboard shortcut manager (kayra-keybinding-settings.sh)
 declare -A i18n_KEYBINDINGS=(
   [NOTIFY_TITLE]="Keyboard Shortcuts"
@@ -1387,6 +1405,7 @@ declare -A i18n_KEYBINDINGS=(
   [SCREENSHOT_COPY]="Screenshot to Clipboard"
   [SCREENSHOT_COPY_REGION]="Screenshot Region to Clipboard"
   [SCREENSHOT_EDIT]="Edit Screenshot"
+  [SCREEN_RECORD]="Screen Recording"
   [CLIPBOARD_MANAGE]="Clipboard Management"
   [SOUND_MENU]="Sound Settings"
   [AUDIO_MIXER]="Audio Mixer"

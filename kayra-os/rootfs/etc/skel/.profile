@@ -16,3 +16,6 @@ export QT_SCALE_FACTOR=1.25
 export QT_QPA_PLATFORMTHEME=gtk3
 
 export GRIM_DEFAULT_DIR="$HOME/Pictures/screenshots"
+
+# Screen recording output directory (kayra-record.sh).
+export KAYRA_RECORD_DIR="$HOME/Videos/recordings"
