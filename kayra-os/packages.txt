@@ -88,6 +88,7 @@ xdg-desktop-portal-gtk
 accountsservice
 gnome-keyring
 libsecret
+seahorse
 
 # Files, Disks, Clipboard and Screen
 udisks2
@@ -156,6 +157,8 @@ gutenprint
 system-config-printer
 simple-scan
 sane
+sane-airscan
+ipp-usb
 
 # Firmware Updates
 fwupd

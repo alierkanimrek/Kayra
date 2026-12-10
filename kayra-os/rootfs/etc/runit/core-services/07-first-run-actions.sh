@@ -45,6 +45,12 @@ ln -s /etc/sv/uuidd /etc/runit/runsvdir/current
 ln -s /etc/sv/chronyd /etc/runit/runsvdir/current
 ln -s /etc/sv/cupsd /etc/runit/runsvdir/current
 ln -s /etc/sv/avahi-daemon /etc/runit/runsvdir/current
+
+# IPP-over-USB scanner/printer support (package ships /etc/sv/ipp-usb)
+if [ -d /etc/sv/ipp-usb ] && [ ! -e /etc/runit/runsvdir/current/ipp-usb ]; then
+    ln -s /etc/sv/ipp-usb /etc/runit/runsvdir/current/ipp-usb
+fi
+
 ln -s /etc/sv/tlp /etc/runit/runsvdir/current
 ln -s /etc/sv/tlp-pd /etc/runit/runsvdir/current
 ln -s /etc/sv/bluetoothd /etc/runit/runsvdir/current

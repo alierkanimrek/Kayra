@@ -19,7 +19,7 @@ declare -A system_menu=(
   [DATETIME]="Tarih ve Saat"
   [SOUND]="Ses"
   [NETWORK]="Ağ"
-  [PRINTING]="Yazıcıları Yönet"
+  [PRINTING]="Yazdırma ve Tarama"
   [POWER_MODE]="Güç Modu"
   [DEVICES]="Donanım İnceleme"
   [LOCK_SUSPEND]="Kilit ve Askıya Alma"
@@ -312,6 +312,11 @@ declare -A i18n_CUPS_MENU=(
   [CANCEL_NO]="Vazgeç"
   [CANCEL_FAIL_TITLE]="İptal başarısız"
   [CANCEL_FAIL]="{PRINTER} yazıcısındaki {JOB} işi iptal edilemedi."
+)
+
+declare -A i18n_PRINT_SCAN_MENU=(
+  [ITEM_PRINTERS]="Yazıcıları Yönet"
+  [ITEM_SCAN]="Tara"
 )
 
 declare -A i18n_APPEARANCE_MENU=(

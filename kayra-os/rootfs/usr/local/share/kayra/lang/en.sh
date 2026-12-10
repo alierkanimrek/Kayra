@@ -19,7 +19,7 @@ declare -A system_menu=(
   [DATETIME]="Date & Time"
   [SOUND]="Sound"
   [NETWORK]="Network"
-  [PRINTING]="Manage Printers"
+  [PRINTING]="Printing & Scanning"
   [POWER_MODE]="Power Mode"
   [DEVICES]="Hardware Inspector"
   [LOCK_SUSPEND]="Lock & Suspend"
@@ -312,6 +312,11 @@ declare -A i18n_CUPS_MENU=(
   [CANCEL_NO]="Keep"
   [CANCEL_FAIL_TITLE]="Cancel failed"
   [CANCEL_FAIL]="Job {JOB} on {PRINTER} could not be canceled."
+)
+
+declare -A i18n_PRINT_SCAN_MENU=(
+  [ITEM_PRINTERS]="Manage Printers"
+  [ITEM_SCAN]="Scan"
 )
 
 declare -A i18n_APPEARANCE_MENU=(

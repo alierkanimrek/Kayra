@@ -4,9 +4,9 @@
 #
 # Launches the different system tools from a fuzzel dmenu: appearance, language,
 # keyboard settings, touch and mouse, display, date/time, sound, network,
-# devices, printers, power mode, lock/suspend, notification behavior, default
-# applications, settings, startup commands, services, user administration and
-# the software update check.
+# devices, printing and scanning, power mode, lock/suspend, notification
+# behavior, default applications, settings, startup commands, services, user
+# administration and the software update check.
 #
 # The initial setup entries (APPEARANCE_THEME, LANGUAGE, KEYBOARD, TOUCH_MOUSE,
 # DISPLAY, DATETIME) can be hidden with the hide_setup_items setting; the
@@ -182,8 +182,8 @@ case "${SELECTED#* }" in
         "/usr/local/bin/kayra-network-menu.sh" &
         ;;
     "${system_menu[PRINTING]}")
-        # CUPS printer management (system-config-printer).
-        "/usr/bin/system-config-printer" &
+        # Printer management and document scanning submenu.
+        "/usr/local/bin/kayra-print-scan-menu.sh" &
         ;;
     "${system_menu[POWER_MODE]}")
         # TLP power profile submenu (Performance / Balanced / Power Saver / Automatic).

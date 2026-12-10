@@ -33,7 +33,8 @@
 #   applications usr/share/applications/ -> /usr/share/applications/ (0644)
 #              installs the Kayra desktop entries
 #   greetd     etc/greetd/               -> /etc/greetd/            (0644)
-#              installs the ReGreet configuration and CSS
+#              etc/pam.d/               -> /etc/pam.d/             (0644)
+#              installs the ReGreet configuration, CSS and greetd PAM stack
 #   system     etc/default/kayra.conf    -> /etc/default/kayra.conf  (0644,
 #              replaced on every run)
 #              etc/kayra/kayra.conf      -> /etc/kayra/kayra.conf    (0644,
@@ -216,10 +217,12 @@ task_applications() {
   sync_dir usr/share/applications /usr/share/applications 0644
 }
 
-# greetd installs the ReGreet configuration. ReGreet reads regreet.toml and
-# its optional regreet.css from this directory.
+# greetd installs the ReGreet configuration and the greetd PAM stack. ReGreet
+# reads regreet.toml and its optional regreet.css from /etc/greetd. The PAM
+# stack unlocks the GNOME login keyring with the password entered at login.
 task_greetd() {
   sync_dir etc/greetd /etc/greetd 0644
+  sync_dir etc/pam.d /etc/pam.d 0644
 }
 
 # migrate_system_overrides <old-defaults> <new-defaults>

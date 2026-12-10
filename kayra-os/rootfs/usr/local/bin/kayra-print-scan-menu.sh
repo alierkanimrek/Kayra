@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+#
+# kayra-print-scan-menu.sh - Printing and scanning submenu for the system menu.
+#
+# Purpose:
+#   Put one small level between the system menu and the print/scan tools:
+#     - Manage Printers: CUPS printer management (system-config-printer)
+#     - Scan: document scanning with simple-scan
+#
+#   Network scanning uses the SANE backends, including sane-airscan for
+#   eSCL/AirScan and WSD devices. IPP-over-USB devices are provided by the
+#   ipp-usb service.
+#
+# Usage:
+#   kayra-print-scan-menu.sh   (kayra-system-menu.sh "PRINTING" entry)
+#
+# Commands used: fuzzel, pkill, swaymsg, system-config-printer, simple-scan,
+#                log (via klog.sh), fuzzel labels (via i18n.sh)
+#
+# Dependencies: fuzzel, system-config-printer, simple-scan, sane,
+#               sane-airscan, ipp-usb (all in kayra-os/packages.txt).
+#
+# Design:
+#   This is a short fixed menu, so --minimal-lines and --hide-prompt are used.
+
+set -uo pipefail
+export LC_ALL=C.UTF-8
+
+source /usr/local/lib/kayra/i18n.sh
+source /usr/local/lib/kayra/klog.sh
+declare -n MSG=i18n_PRINT_SCAN_MENU
+
+# Material Symbols codepoints used in the menu entries.
+ICON_PRINT=$(printf '%b' '\U0000E8AD')   # print
+ICON_SCAN=$(printf '%b' '\U0000E329')    # scanner
+
+declare -a LINES=(
+    "$ICON_PRINT  ${MSG[ITEM_PRINTERS]}"
+    "$ICON_SCAN  ${MSG[ITEM_SCAN]}"
+)
+
+pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
+
+MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+SELECTION=$(printf '%s\n' "${LINES[@]}" \
+    | fuzzel --dmenu --anchor=top-right --log-no-syslog --minimal-lines --hide-prompt \
+        --width="$MAX_WIDTH")
+unset KAYRA_MOVE_POINTER
+
+[[ -n "$SELECTION" ]] || exit 0
+
+case "$SELECTION" in
+    "$ICON_PRINT  ${MSG[ITEM_PRINTERS]}")
+        log INFO "Print/scan menu: opening printer management" >&2
+        "/usr/bin/system-config-printer" &
+        ;;
+    "$ICON_SCAN  ${MSG[ITEM_SCAN]}")
+        log INFO "Print/scan menu: opening simple-scan" >&2
+        "/usr/bin/simple-scan" &
+        ;;
+esac
