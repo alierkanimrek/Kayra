@@ -44,8 +44,7 @@
 #   migrate    seed the locale key of every user settings.conf, ensure the
 #              managed sway fragments (input-*, output.conf, layout.conf) are
 #              present and included, remove the legacy LANG/LC_ALL lines from
-#              ~/.profile, seed KAYRA_RECORD_DIR and prune obsolete keys,
-#              keeping owner and mode
+#              ~/.profile and prune obsolete keys, keeping owner and mode
 #   cleanup    remove the retired Kayra helpers, the kayra-check-groups line,
 #              the old greetd session wrapper/desktop and the old wallpaper
 #   config     etc/skel/.config/         -> $HOME/.config/          (0644, user owned)
@@ -406,21 +405,6 @@ task_migrate() {
       fi
     fi
 
-    # Seed the screen recording output directory for existing profiles. The
-    # user can edit this line later; an existing assignment is left untouched.
-    if [[ -f $profile ]] &&
-       ! grep -qE '^[[:space:]]*(export[[:space:]]+)?KAYRA_RECORD_DIR=' "$profile" 2>/dev/null; then
-      owner=$(stat -c '%u:%g' "$profile")
-      mode=$(stat -c '%a' "$profile")
-      printf '\n# Screen recording output directory (kayra-record.sh).\nexport KAYRA_RECORD_DIR="$HOME/Videos/recordings"\n' >>"$profile" ||
-        die "cannot update: $profile"
-      chown "$owner" "$profile" ||
-        die "cannot chown: $profile"
-      chmod "$mode" "$profile" ||
-        die "cannot chmod: $profile"
-      printf 'kayra-deploy: added KAYRA_RECORD_DIR to %s\n' "$profile"
-    fi
-
     sway_conf=$home/.config/sway/config
     if [[ -f $sway_conf ]]; then
       for inc in input-touchpad.conf input-pointer.conf input-touch.conf input-devices.conf output.conf layout.conf; do
@@ -633,16 +617,17 @@ task_cleanup() {
 }
 
 # config copies the skel configuration into the user's home. Files the user
-# owns or edits are kept: settings.conf, app-pins.list, autostart.list, the
-# first-login flag, the generated motion stylesheets, the Alacritty
-# configuration and a user or nwg-look managed gtk-4.0/gtk.css are skipped.
+# owns or edits are kept: settings.conf, env.json, env.sh, app-pins.list,
+# autostart.list, the first-login flag, the generated motion stylesheets, the
+# Alacritty configuration and a user or nwg-look managed gtk-4.0/gtk.css are
+# skipped.
 task_config() {
   local src=$SRC/etc/skel/.config f rel dst gtkrc owner mode
   [[ -d $src ]] || return 0
   while IFS= read -r -d '' f; do
     rel=${f#"$src/"}
     case $rel in
-      kayra/settings.conf|kayra/app-pins.list|kayra/autostart.list|kayra/.firstlogin|waybar/config) continue ;;
+      kayra/settings.conf|kayra/env.json|kayra/env.sh|kayra/app-pins.list|kayra/autostart.list|kayra/.firstlogin|waybar/config) continue ;;
       sway/input-touchpad.conf|sway/input-pointer.conf|sway/input-touch.conf|sway/input-devices.conf|sway/output.conf|sway/layout.conf|waybar/motion.css|swaync/motion.css|cliphist/config|alacritty/alacritty.toml|alacritty/kayra-colors.toml)
         # Keep the user's input, display and window layout settings, the
         # generated motion stylesheets, the clipboard limits and the Alacritty

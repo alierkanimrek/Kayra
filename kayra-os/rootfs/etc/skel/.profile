@@ -11,11 +11,13 @@
 # SDL_VIDEODRIVER are not forced here, so TTY/SSH sessions and XWayland
 # applications keep working; Qt and SDL detect Wayland from WAYLAND_DISPLAY.
 # If an EFL application needs ELM_DISPLAY=wl, set it in kayra-session.
+#
+# User-managed variables (for example GRIM_DEFAULT_DIR, KAYRA_RECORD_DIR and
+# QT_SCALE_FACTOR) live in ~/.config/kayra/env.json and are exported by the
+# generated ~/.config/kayra/env.sh. kayra-env-settings.sh maintains that file.
 
-export QT_SCALE_FACTOR=1.25
 export QT_QPA_PLATFORMTHEME=gtk3
 
-export GRIM_DEFAULT_DIR="$HOME/Pictures/screenshots"
-
-# Screen recording output directory (kayra-record.sh).
-export KAYRA_RECORD_DIR="$HOME/Videos/recordings"
+# >>> kayra-env >>>
+if [ -r "$HOME/.config/kayra/env.sh" ]; then . "$HOME/.config/kayra/env.sh"; fi
+# <<< kayra-env <<<
