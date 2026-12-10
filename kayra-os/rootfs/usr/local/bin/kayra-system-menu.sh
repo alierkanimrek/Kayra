@@ -43,6 +43,7 @@ declare -a ORDER=(
     DATETIME
     SOUND
     NETWORK
+    FILE_SHARING
     DEVICES
     PRINTING
     POWER_MODE
@@ -100,6 +101,7 @@ declare -A ICONS=(
     [DATETIME]="E8B5"
     [SOUND]="E050"
     [NETWORK]="E9F4"
+    [FILE_SHARING]="E80D"
     [PRINTING]="E8AD"
     [POWER_MODE]="EA0B"
     [DEVICES]="E1B1"
@@ -186,6 +188,10 @@ case "${SELECTED#* }" in
         # One level between the system menu and the network tools: Wi-Fi,
         # saved networks and NetworkManager's connection editor.
         "/usr/local/bin/kayra-network-menu.sh" &
+        ;;
+    "${system_menu[FILE_SHARING]}")
+        # Connect to a server, open the public folder or send selected files.
+        "/usr/local/bin/kayra-share-menu.sh" &
         ;;
     "${system_menu[PRINTING]}")
         # Printer management and document scanning submenu.

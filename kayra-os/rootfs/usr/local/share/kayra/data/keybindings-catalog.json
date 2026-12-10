@@ -272,6 +272,16 @@
       "command": "exec /usr/local/bin/kayra-removable-menu.sh"
     },
     {
+      "id": "SHARE_MENU",
+      "type": "tool",
+      "name_ref": "i18n_SHARE_MENU:NOTIFY_TITLE",
+      "default": "Mod4+Shift+f",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/local/bin/kayra-share-menu.sh"
+    },
+    {
       "id": "VOLUME_MUTE",
       "type": "tool",
       "name_ref": "i18n_KEYBINDINGS:VOLUME_MUTE",

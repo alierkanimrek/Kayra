@@ -20,6 +20,7 @@ declare -A system_menu=(
   [DATETIME]="Tarih ve Saat"
   [SOUND]="Ses"
   [NETWORK]="Ağ"
+  [FILE_SHARING]="Dosya Paylaşımı"
   [PRINTING]="Yazdırma ve Tarama"
   [POWER_MODE]="Güç Modu"
   [DEVICES]="Donanım İnceleme"
@@ -318,6 +319,20 @@ declare -A i18n_CUPS_MENU=(
 declare -A i18n_PRINT_SCAN_MENU=(
   [ITEM_PRINTERS]="Yazıcıları Yönet"
   [ITEM_SCAN]="Tara"
+)
+
+declare -A i18n_SHARE_MENU=(
+  [NOTIFY_TITLE]="Dosya Paylaşımı"
+  [ITEM_CONNECT]="Sunucuya Bağlan"
+  [ITEM_PUBLIC]="Genel Klasörü Aç"
+  [ITEM_EMAIL]="E-posta ile Gönder"
+  [ITEM_COPY]="Yolu Kopyala"
+  [PROMPT_SERVER]="Sunucu adresi (smb://sunucu/paylaşım): "
+  [MSG_BAD_ADDRESS]="Geçerli bir sunucu adresi girin: smb://sunucu/paylaşım"
+  [MSG_NO_FILES]="Hiç dosya seçilmedi."
+  [MSG_EMAIL_FAILED]="E-posta taslağı açılamadı. Varsayılan e-posta uygulamasını kontrol edin."
+  [MSG_COPY_FAILED]="Yol panoya kopyalanamadı."
+  [MSG_COPIED]="Yol panoya kopyalandı."
 )
 
 declare -A i18n_APPEARANCE_MENU=(

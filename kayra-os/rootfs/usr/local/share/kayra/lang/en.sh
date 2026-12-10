@@ -20,6 +20,7 @@ declare -A system_menu=(
   [DATETIME]="Date & Time"
   [SOUND]="Sound"
   [NETWORK]="Network"
+  [FILE_SHARING]="File Sharing"
   [PRINTING]="Printing & Scanning"
   [POWER_MODE]="Power Mode"
   [DEVICES]="Hardware Inspector"
@@ -318,6 +319,20 @@ declare -A i18n_CUPS_MENU=(
 declare -A i18n_PRINT_SCAN_MENU=(
   [ITEM_PRINTERS]="Manage Printers"
   [ITEM_SCAN]="Scan"
+)
+
+declare -A i18n_SHARE_MENU=(
+  [NOTIFY_TITLE]="File Sharing"
+  [ITEM_CONNECT]="Connect to Server"
+  [ITEM_PUBLIC]="Open Public Folder"
+  [ITEM_EMAIL]="Send by Email"
+  [ITEM_COPY]="Copy Path"
+  [PROMPT_SERVER]="Server address (smb://server/share): "
+  [MSG_BAD_ADDRESS]="Enter a valid server address: smb://server/share"
+  [MSG_NO_FILES]="No files were selected."
+  [MSG_EMAIL_FAILED]="Could not open a mail draft. Check the default mail application."
+  [MSG_COPY_FAILED]="Could not copy the path to the clipboard."
+  [MSG_COPIED]="Path copied to the clipboard."
 )
 
 declare -A i18n_APPEARANCE_MENU=(
