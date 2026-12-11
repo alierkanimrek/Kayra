@@ -6,11 +6,12 @@
 # keyboard settings, touch and mouse, display, night light, date/time, sound,
 # network, devices, printing and scanning, power mode, lock/suspend,
 # notification behavior, default applications, settings, startup commands,
-# services, user administration and the software update check.
+# services, system health limits, user administration and the software update
+# check.
 #
-# The initial setup entries (APPEARANCE_THEME, LANGUAGE, KEYBOARD, TOUCH_MOUSE,
-# DISPLAY, DATETIME) can be hidden with the hide_setup_items setting; the
-# Settings entry always stays visible so the setting can be turned off again.
+# The initial setup entries listed in SETUP_ONLY can be hidden with the
+# hide_setup_items setting; the Settings entry always stays visible so the
+# setting can be turned off again.
 #
 # The menu labels come from the system_menu array in the language file
 # (lang/en.sh, lang/tr.sh). The icons and the commands are hard coded here and
@@ -53,6 +54,7 @@ declare -a ORDER=(
     SETTINGS
     STARTUP
     SERVICES
+    HEALTH
     USERS
     UPDATES
 )
@@ -61,12 +63,14 @@ declare -a ORDER=(
 declare -A ADMIN_ONLY=(
     [POWER_MODE]=1
     [SERVICES]=1
+    [HEALTH]=1
     [USERS]=1
     [UPDATES]=1
 )
 
-# Initial setup entries, hidden when hide_setup_items is true. They are set once
-# during installation and rarely changed afterwards.
+# Menus grouped as initial setup entries. They stay visible by default and are
+# hidden when hide_setup_items is true. Some configure the system once; others
+# are management or preference menus typically used during initial setup.
 declare -A SETUP_ONLY=(
     [APPEARANCE_THEME]=1
     [LANGUAGE]=1
@@ -74,6 +78,11 @@ declare -A SETUP_ONLY=(
     [TOUCH_MOUSE]=1
     [DISPLAY]=1
     [DATETIME]=1
+    [DEVICES]=1
+    [NOTIFICATIONS]=1
+    [DEFAULT_APPS]=1
+    [STARTUP]=1
+    [USERS]=1
 )
 
 # Resolve the admin state once; is_kayra_admin returns non-zero for others.
@@ -109,6 +118,7 @@ declare -A ICONS=(
     [NOTIFICATIONS]="E7F4"
     [DEFAULT_APPS]="E5C3"
     [SERVICES]="E726"
+    [HEALTH]="E429"
     [USERS]="E7FB"
     [SETTINGS]="F560"
     [STARTUP]="E9A8"
@@ -219,6 +229,11 @@ case "${SELECTED#* }" in
         ;;
     "${system_menu[SERVICES]}")
         "/usr/local/bin/kayra-show-services.sh" &
+        ;;
+    "${system_menu[HEALTH]}")
+        # Health service limits; the Waybar module preferences are added here
+        # when their user settings are defined.
+        "/usr/local/bin/kayra-health-settings.sh" &
         ;;
     "${system_menu[USERS]}")
         # Create users and manage the groups/passwords of other users.

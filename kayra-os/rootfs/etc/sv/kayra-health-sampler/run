@@ -1,0 +1,48 @@
+#!/bin/bash
+#
+# run - runit service for the Kayra system health sampler
+#       (kayra-health-sampler).
+#
+# The sampler runs as root because it is a system service and reads sysfs
+# sensor files that may be root only. It owns no socket; the companion
+# kayra-health-services service exposes the job socket.
+#
+# Runtime layout:
+#   /run/kayra-health/state.json   0644 root:root  current health document
+#   /run/kayra-health/events.ndjson 0644 root:root event stream (job service)
+#
+# The state file is created here so the sampler inherits the world readable
+# mode and can replace it with an atomic rename on every tick.
+#
+# Used commands: install, logger, socat (via the companion service)
+#
+
+exec 2>&1
+
+export LC_ALL=C.UTF-8
+PATH=/usr/bin:/usr/sbin:/bin:/sbin
+umask 027
+
+RUN_DIR="/run/kayra-health"
+STATE_FILE="$RUN_DIR/state.json"
+SAMPLER="/usr/local/libexec/kayra-health-sampler/sampler.sh"
+
+install -d -m 0755 -o root -g root "$RUN_DIR" || exit 1
+[ -e "$STATE_FILE" ] ||
+    install -m 0644 -o root -g root /dev/null "$STATE_FILE" || exit 1
+chown root:root "$STATE_FILE" 2>/dev/null || true
+chmod 0644 "$STATE_FILE" 2>/dev/null || true
+
+if ! command -v jq >/dev/null 2>&1; then
+    logger -t kayra-health-sampler -p user.err \
+        "jq is not installed" 2>/dev/null || true
+    exit 1
+fi
+
+if [ ! -x "$SAMPLER" ]; then
+    logger -t kayra-health-sampler -p user.err \
+        "Sampler not found: $SAMPLER" 2>/dev/null || true
+    exit 1
+fi
+
+exec "$SAMPLER"

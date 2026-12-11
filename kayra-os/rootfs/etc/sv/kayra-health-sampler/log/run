@@ -1,0 +1,24 @@
+#!/bin/sh
+#
+# log/run - runit log service for kayra-health-sampler.
+#
+# The sampler logs threshold transitions through logger (socklog). Its
+# standard error is only used for startup errors and unexpected output; it is
+# kept here so a crash loop stays visible.
+#
+# Rotation: current is rotated at 1000000 bytes and 10 old files are kept.
+# The config is created once; an existing administrator config is kept.
+#
+# Used commands: install, printf, svlogd
+
+LOG_DIR=/var/log/kayra-health-sampler
+CONFIG=$LOG_DIR/config
+
+install -d -m 0755 -o root -g root "$LOG_DIR" || exit 1
+
+if [ ! -e "$CONFIG" ]; then
+    umask 022
+    printf 's1000000\nn10\n' >"$CONFIG" || exit 1
+fi
+
+exec svlogd -tt "$LOG_DIR"
