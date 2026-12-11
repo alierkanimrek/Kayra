@@ -28,9 +28,9 @@ DATA_FILE="$DATA_DIR/keyboard-data"
 MENU_FILE="$DATA_DIR/fuzzel-keyboard-menu"
 CONFIG_FILE="$HOME/.config/sway/input-keyboard.conf"
 
-# Material symbols that are used in the menu.
-ICON_CHECK=$(printf '%b' '\U000E5E0')
-ICON_KEYBOARD=$(printf '%b' '\U000E30C')
+# Nerd Font glyphs used in the menu.
+ICON_CHECK=$(printf '%b' '\U000F012C')
+ICON_KEYBOARD=$(printf '%b' '\U000F030C')
 
 # The icon of the notifications.
 NOTIFY_ICON="$ICON_KEYBOARD"
@@ -98,8 +98,8 @@ if [[ ${#MENU_LINES[@]} -eq 0 ]]; then
     exit 1
 fi
 
-# Window width of the longest menu entry (icon counted as 3 characters).
-MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+# Window width of the longest menu entry (Nerd Font glyphs are one cell).
+MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
 # Close any existing fuzzel process before opening the menu.
 pkill -x fuzzel 2>/dev/null || true

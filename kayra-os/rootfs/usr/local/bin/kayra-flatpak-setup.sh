@@ -62,10 +62,10 @@ SOFTWARE_PACKAGE="gnome-software"
 FLATPAK_BIN="/usr/bin/flatpak"
 [[ -x $FLATPAK_BIN ]] || FLATPAK_BIN="/usr/sbin/flatpak"
 
-# Material Symbols codepoints: package (E48F), computer (E30A), person (E7FD).
-NOTIFY_ICON="$(printf '%b' '\U0000E48F')"
-ICON_SYSTEM="$(printf '%b' '\U0000E30A')"
-ICON_USER="$(printf '%b' '\U0000E7FD')"
+# Symbols Nerd Font Mono (MDI) codepoints: package (E48F), computer (E30A), person (E7FD).
+NOTIFY_ICON="$(printf '%b' '\U000F03D3')"
+ICON_SYSTEM="$(printf '%b' '\U000F0379')"
+ICON_USER="$(printf '%b' '\U000F0004')"
 NOTIFY_APP="${MSG[APP_NAME]}"
 
 REPAIR=0
@@ -121,8 +121,8 @@ LINES=(
 
 pkill -x fuzzel 2>/dev/null || true
 
-# Window width of the longest menu entry (icon counted as 3 characters).
-MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+# Window width of the longest menu entry (Nerd Font glyphs are one cell).
+MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
 SELECTED=$(printf '%s\n' "${LINES[@]}" |
     fuzzel --dmenu --anchor=top-left --log-no-syslog --minimal-lines \

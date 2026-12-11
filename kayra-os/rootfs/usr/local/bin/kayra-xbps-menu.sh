@@ -37,8 +37,8 @@ source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/package-client.sh
 
-# Material Symbols "check": only installed packages carry a leading icon.
-ICON_INSTALLED=$(printf '%b' '\U0000E5CA')
+# Symbols Nerd Font Mono "check": only installed packages carry a leading icon.
+ICON_INSTALLED=$(printf '%b' '\U000F012C')
 
 # Strip the revision and version from a pkgver without spawning a subshell per
 # package. The old menu called a helper in $(...) for every repository entry,

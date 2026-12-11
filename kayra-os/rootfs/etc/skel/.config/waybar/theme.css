@@ -3,14 +3,15 @@
  *
  * Most colors are GTK theme colors. Waybar is a GTK application, so it reads
  * the active GTK palette directly and follows theme changes without a
- * separate color file. The error color is fixed to the Kayra palette so
- * problem states keep a consistent red. The font stays in this file because
- * the font helpers update it here.
+ * separate color file. Warning states follow the module hover color, while
+ * the error color is fixed to the Kayra palette so critical states keep a
+ * consistent red. The font stays in this file because the font helpers
+ * update it here.
  */
 
 /* Font */
 * {
-    font-family: "Adwaita Mono", "Material Symbols Outlined", monospace;
+    font-family: "Adwaita Mono", "Symbols Nerd Font Mono", monospace;
     font-size: 14px;
     font-weight: normal;
     min-height: 0;
@@ -23,4 +24,4 @@
 @define-color color-fg-hover   @theme_selected_bg_color;
 @define-color color-accent     @theme_selected_bg_color;
 @define-color color-error      #ff8a8f;
-@define-color color-warning    #f5c451;
+@define-color color-warning    @color-fg-hover;

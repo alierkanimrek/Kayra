@@ -41,8 +41,8 @@ source /usr/local/lib/kayra/settings-conf.sh
 source /usr/local/lib/kayra/keybindings.sh
 declare -n MSG=i18n_RECORD_MONITOR
 
-# Material Symbols "videocam" glyph.
-ICON=$(printf '%b' '\U0000E04B')
+# Symbols Nerd Font Mono (md-record_circle) glyph.
+ICON=$(printf '%b' '\U000F0EC2')
 
 CONF_DIR="${XDG_CONFIG_HOME:-${HOME:-}/.config}/kayra"
 CATALOG_DIR=${KEYBINDINGS_CATALOG%/*}

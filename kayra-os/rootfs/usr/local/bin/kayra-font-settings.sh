@@ -26,8 +26,8 @@ fi
 CURRENT_FONT=$(conf_get font)
 CURRENT_FONT=${CURRENT_FONT:-Adwaita Mono}
 
-# Material Icons "check" glyph, same as the power mode menu.
-ICON_CHECK=$(printf '%b' '\U0000E5CA')
+# Nerd Font "check" glyph, same as the power mode menu.
+ICON_CHECK=$(printf '%b' '\U000F012C')
 
 # Get list of monospace fonts (by name containing "Mono")
 # Use ANSI-C quoting to properly interpret \n as newline
@@ -52,11 +52,10 @@ mapfile -t FONT_LINES < <(
 LINES+=("${FONT_LINES[@]}")
 
 # Window width of the longest plain entry. Only the current-font line carries
-# an icon, and Material icons are counted as 3 columns (1 character + 2), so
-# that line is measured separately instead of applying the icon formula to
-# every line.
+# an icon; Nerd Font glyphs are one character cell wide, so the plain length is
+# enough.
 MAX_WIDTH=$(printf '%s\n' "${FONT_LINES[@]}" \
-    | awk '{ n = length($0); if (n > m) m = n } END { print m+0 }')
+    | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 if [[ -n "$CURRENT_LINE" ]]; then
     MARKED_WIDTH=$(( ${#CURRENT_LINE} + 2 ))
     if (( MARKED_WIDTH > MAX_WIDTH )); then

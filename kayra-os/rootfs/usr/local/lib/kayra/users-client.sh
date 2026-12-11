@@ -86,7 +86,7 @@ _users_pick_from_list() {  # _users_pick_from_list <prompt> <list-function> [arg
 
     local max_width selected
     max_width=$(printf '%s\n' "${names[@]}" |
-        awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
     pkill -x fuzzel 2>/dev/null || true
     selected=$(printf '%s\n' "${names[@]}" |

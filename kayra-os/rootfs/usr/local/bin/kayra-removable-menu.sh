@@ -20,15 +20,15 @@ source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/i18n.sh
 declare -n MSG=I18N_REMOVABLE_MENU
 
-# Material Symbols codepoints for the mount-state markers and the actions row.
-ICON_MOUNTED=$(printf '%b' '\U0000E837')     # radio_button_checked
-ICON_UNMOUNTED=$(printf '%b' '\U0000E836')   # radio_button_unchecked
-ICON_ACTIONS=$(printf '%b' '\U0000E8B8')     # settings
+# Symbols Nerd Font Mono (MDI) codepoints for the mount-state markers and the actions row.
+ICON_MOUNTED=$(printf '%b' '\U000F043E')     # radio_button_checked
+ICON_UNMOUNTED=$(printf '%b' '\U000F043D')   # radio_button_unchecked
+ICON_ACTIONS=$(printf '%b' '\U000F0493')     # settings
 ACTIONS_LABEL="$ICON_ACTIONS ${MSG[ACTION_STORAGE_ACTIONS]}"
 ACTIONS_MENU=/usr/local/bin/kayra-removable-actions-menu.sh
 
-# The notifications use the same Material glyph (notify.sh renders it).
-NOTIFY_ICON=$(printf '%b' '\U0000E1DB')      # storage
+# Notifications use the same Nerd Font glyph (notify.sh renders it).
+NOTIFY_ICON=$(printf '%b' '\U000F02CA')      # storage
 source /usr/local/lib/kayra/notify.sh
 
 mapfile -t LINES < <(lsblk -J -o PATH,TYPE,LABEL,FSTYPE,SIZE,RM,MOUNTPOINTS |
@@ -47,7 +47,7 @@ else
     LINES+=("$ACTIONS_LABEL")
 fi
 
-MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
 pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
 sel=$(printf '%s\n' "${LINES[@]}" | fuzzel --dmenu --anchor=top-right --log-no-syslog \

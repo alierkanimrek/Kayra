@@ -139,7 +139,6 @@ libgamemode-32bit
 
 # Appearance, Themes and Fonts
 nwg-look
-ttf-material-icons
 adwaita-icon-theme
 adwaita-fonts
 fontconfig

@@ -8,6 +8,15 @@
 @import url("theme.css");
 @import url("motion.css");
 
+/* Module spacing model:
+ * "spacing" in config.template is 0. Modules carry a 0.4em horizontal
+ * margin (40% of the font size); groups add their own 0.4em horizontal
+ * margin to separate the groups, while their children keep the 0.4em
+ * margins for the internal gaps.
+ * The vertical margin is 3px on both sides; workspaces is the only
+ * exception, its bottom margin is 0 so the active tab touches the bar edge.
+ * The outer bar edges use 3px to match the vertical margin. */
+
 /* sway/window */
 #window {
     background-color: transparent;
@@ -70,7 +79,6 @@ tooltip label {
 #custom-cups-monitor,
 #custom-connection-warning,
 #custom-xbps-lock-monitor,
-#custom-spacer,
 #wireplumber,
 #wireplumber.mic,
 #clock{
@@ -78,11 +86,11 @@ tooltip label {
     background-color: transparent;
     border: none;
 	padding: 0 0px;
-	margin: 0 3px;
+	margin: 3px 0.4em;
 }
 
-/* Health modules use a little more space between each other than the
- * default three pixel margin of the bar modules. */
+/* Health modules use the same spacing as every other module. The rule stays
+ * explicit so the health block can be found quickly. */
 #custom-health-cpu-load,
 #custom-health-cpu-temp,
 #custom-health-gpu-load,
@@ -90,7 +98,7 @@ tooltip label {
 #custom-health-mem,
 #custom-health-disk,
 #custom-health-net {
-    margin: 0 6px;
+    margin: 3px 0.4em;
 }
 
 /* ------------------------------------------------------------------
@@ -179,24 +187,44 @@ box:hover > #custom-cups-monitor {
     color: @color-fg-hover;
 }
 
-/* ---------------- Power Drawer group ---------------- */
-#group-power-drawer {
-
+/* ---------------- Group spacing ---------------- */
+/* Groups carry the horizontal margin that separates them from each other;
+ * their child modules keep the 0.4em margins for the internal gaps. */
+#app,
+#workspace,
+#app-pins,
+#health,
+#status,
+#power-drawer {
+    margin: 0 0.4em;
 }
 
-#group-power-drawer:hover #image-power-trigger {
+/* Bar edge alignment: the outer horizontal margin matches the 3px vertical
+ * margin. The leftmost group is the app group, the rightmost is the power
+ * drawer group. */
+#app {
+    margin-left: 3px;
+}
+
+/* ---------------- Power Drawer group ---------------- */
+#power-drawer {
+    margin-right: 3px;
+}
+
+#power-drawer:hover #image-power-trigger {
     opacity: 0.8;
 }
 
 #image-power-trigger,
-#group-power-drawer button {
+#power-drawer button {
     min-height: 0;
     min-width: 0;
 }
 
 /* ---------------- Workspaces ---------------- */
+/* Exception: no bottom margin, so the active tab touches the bar edge. */
 #workspaces {
-
+    margin-bottom: 0;
 }
 
 #workspaces button {
@@ -271,6 +299,12 @@ box:hover > #custom-cups-monitor {
     color: @color-error;
 }
 
+/* Weak Wi-Fi signal and low battery */
+#custom-wifi.weak,
+#battery.warning {
+    color: @color-warning;
+}
+
 /* Health module thresholds */
 #custom-health-cpu-load.warning,
 #custom-health-cpu-temp.warning,
@@ -321,7 +355,7 @@ box:hover > #custom-cups-monitor {
     color: @color-fg-hover;
 }
 
-/* Glyph-only modules use Material Symbols, while the text modules use
+/* Glyph-only modules use Symbols Nerd Font Mono, while the text modules use
  * Adwaita Mono. Medium weight brings the icon stroke closer to the text
  * without changing any font size. */
 #battery,
@@ -358,16 +392,15 @@ box:hover > #custom-cups-monitor {
 
 /* ---------------- App pinning group ---------------- */
 /* image#app-pin-N modules: an empty slot (empty) collapses to zero width.
-   Since the body padding (4px) is not applied inside the group, a 5px
-   margin is used to match the same effect as top-level modules
-   (3+4+3=10px). */
+   Groups do not get the bar spacing, so the 0.4em child margins alone
+   produce the same gap as top-level modules. */
 #image {
 	padding: 0;
-	margin: 0 5px;
+	margin: 3px 0.4em;
 }
 
 #custom-app-pin-trigger {
-	margin: 0 5px;
+	margin: 3px 0.4em;
 }
 
 #image.empty {

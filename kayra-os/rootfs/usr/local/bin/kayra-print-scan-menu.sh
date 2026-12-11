@@ -30,9 +30,9 @@ source /usr/local/lib/kayra/i18n.sh
 source /usr/local/lib/kayra/klog.sh
 declare -n MSG=i18n_PRINT_SCAN_MENU
 
-# Material Symbols codepoints used in the menu entries.
-ICON_PRINT=$(printf '%b' '\U0000E8AD')   # print
-ICON_SCAN=$(printf '%b' '\U0000E329')    # scanner
+# Symbols Nerd Font Mono (MDI) codepoints used in the menu entries.
+ICON_PRINT=$(printf '%b' '\U000F042A')   # print
+ICON_SCAN=$(printf '%b' '\U000F06AB')    # scanner
 
 declare -a LINES=(
     "$ICON_PRINT  ${MSG[ITEM_PRINTERS]}"
@@ -41,7 +41,7 @@ declare -a LINES=(
 
 pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
 
-MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 SELECTION=$(printf '%s\n' "${LINES[@]}" \
     | fuzzel --dmenu --anchor=top-right --log-no-syslog --minimal-lines --hide-prompt \
         --width="$MAX_WIDTH")

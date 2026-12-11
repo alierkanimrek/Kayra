@@ -43,16 +43,16 @@ SWAY_CONFIG=$HOME/.config/sway/config
 SWAY_INCLUDE=$HOME/.config/sway/keybindings.conf
 WAYBAR_BUILDER=/usr/local/bin/kayra-waybar-config-builder.sh
 
-ICON_APPLY=$(printf '%b' '\U000E5CA')
-ICON_DELETE=$(printf '%b' '\U000E872')
-ICON_KEY=$(printf '%b' '\U000E312')
-ICON_EDIT=$(printf '%b' '\U000E3C9')
-ICON_ADD=$(printf '%b' '\U000E145')
-ICON_BACK=$(printf '%b' '\U000E5C4')
-ICON_TOOL=$(printf '%b' '\U000E312')
-ICON_APP=$(printf '%b' '\U000E037')
-ICON_FLATPAK=$(printf '%b' '\U000E1B1')
-ICON_USER=$(printf '%b' '\U000E145')
+ICON_APPLY=$(printf '%b' '\U000F012C')
+ICON_DELETE=$(printf '%b' '\U000F01B4')
+ICON_KEY=$(printf '%b' '\U000F030C')
+ICON_EDIT=$(printf '%b' '\U000F03EB')
+ICON_ADD=$(printf '%b' '\U000F0415')
+ICON_BACK=$(printf '%b' '\U000F004D')
+ICON_TOOL=$(printf '%b' '\U000F030C')
+ICON_APP=$(printf '%b' '\U000F040A')
+ICON_FLATPAK=$(printf '%b' '\U000F0FB0')
+ICON_USER=$(printf '%b' '\U000F0415')
 
 IS_ADMIN=0
 is_kayra_admin && IS_ADMIN=1
@@ -82,7 +82,7 @@ WORK=""
 # ---------------------------------------------------------------------------
 
 width_of() {
-    printf '%s\n' "$@" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }'
+    printf '%s\n' "$@" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }'
 }
 
 show_short_menu() {

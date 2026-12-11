@@ -46,8 +46,8 @@ declare -n MSG=i18n_LOCK_SUSPEND
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 
-# Material Symbols "battery_alert".
-NOTIFY_ICON=$(printf '%b' '\U0000E19C')
+# Symbols Nerd Font Mono "battery_alert".
+NOTIFY_ICON=$(printf '%b' '\U000F0083')
 
 LOG_DIR="$HOME/.local/var/log"
 DAEMON_LOG="$LOG_DIR/kayra-power-daemon.log"

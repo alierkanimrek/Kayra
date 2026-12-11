@@ -10,7 +10,7 @@
 #   /etc/sv/<name>       installed service definitions
 #   /var/service/<name>  enabled (supervised) service
 #
-# Every service is marked with a Material Symbols icon:
+# Every service is marked with a Symbols Nerd Font Mono icon:
 #   ▶  running   (the service is up)
 #   ■  down      (the service is stopped now, starts at boot)
 #   ⛔  disabled  (there is no /var/service link)
@@ -36,8 +36,8 @@
 #     input makes fuzzel select the first entry right away and that service
 #     would be toggled. The script is therefore meant to be started from a
 #     keybinding or from a terminal.
-#   * The icons are Material Symbols codepoints, they need the Material
-#     Symbols font. The fontconfig fallback of the menu font renders them.
+#   * The icons are Symbols Nerd Font Mono (MDI) codepoints. The explicit
+#     fontconfig fallback in fuzzel.ini renders them.
 #
 # Usage: kayra-show-services.sh
 #
@@ -67,7 +67,7 @@ msg_text() {
     printf '%s' "$value"
 }
 
-# Material Symbols icons of the service states.
+# Symbols Nerd Font Mono icons of the service states.
 declare -A ICONS=(
     [running]="E037"   # play_arrow
     [down]="E047"      # stop
@@ -154,8 +154,8 @@ fi
 # Close any open menus
 pkill -x fuzzel 2>/dev/null || true
 
-# Window width of the longest menu entry (icon counted as 3 characters)
-MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+# Window width of the longest menu entry (Nerd Font glyphs are one cell)
+MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
 SELECTED=$(printf '%s\n' "${LINES[@]}" | fuzzel --dmenu --anchor=top-right \
     --log-no-syslog --minimal-lines \

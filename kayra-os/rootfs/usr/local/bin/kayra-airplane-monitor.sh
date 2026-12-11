@@ -34,9 +34,9 @@ source /usr/local/lib/kayra/i18n.sh
 source /usr/local/lib/kayra/settings-conf.sh
 declare -n MSG=i18n_AIRPLANE_MONITOR
 
-# Material Symbols codepoints used by the Waybar module.
-ICON_ON=$(printf '%b' '\U0000E539')    # flight
-ICON_OFF=$(printf '%b' '\U0000E194')   # airplanemode_inactive
+# Symbols Nerd Font Mono (MDI) codepoints used by the Waybar module.
+ICON_ON=$(printf '%b' '\U000F001D')    # md-airplane
+ICON_OFF=$(printf '%b' '\U000F001E')   # md-airplane_off
 
 POLL_INTERVAL=3      # safety refresh in seconds (when no rfkill event arrives)
 LAST_STATUS=""

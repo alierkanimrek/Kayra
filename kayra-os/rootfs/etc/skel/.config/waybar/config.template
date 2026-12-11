@@ -1,47 +1,91 @@
 // -*- mode: jsonc -*-
 {
     "include": ["~/.config/waybar/app-pins.conf"],
-    "spacing": 4,
+    "spacing": 0, // module and group gaps come from the margins in style.css
     "modules-left": [
-        "custom/app-menu",
-        "custom/xbps-updates-monitor",
-        "custom/xbps-lock-monitor",        
-        "sway/workspaces",
-        "sway/mode",
-        "sway/scratchpad",
+        "group/app",
+        "group/workspace",
         "group/app-pins"
     ],
     "modules-center": [
         "sway/window"
     ],
     "modules-right": [
-        "custom/health-net",
-        "custom/health-disk",
-        "custom/health-mem",
-        "custom/health-gpu-load",
-        "custom/health-gpu-temp",
-        "custom/health-cpu-load",
-        "custom/health-cpu-temp",
-        "custom/notification",
-        "custom/record",
-        "custom/cups-monitor",
-        "custom/removable-monitor",
-        "custom/clipboard",        
-        "tray",
-        "custom/game-mode",
-        "idle_inhibitor",
-        "wireplumber",
-        "wireplumber#mic",
-        "custom/network",
-        "custom/connection-warning",        
-        "custom/airplane",
-        "custom/wifi",
-        "custom/bluetooth",
-        "battery",
-        "clock",
-        "custom/spacer",
+        "group/health",
+        "group/status",
         "group/power-drawer"
     ],
+
+    "group/app": {
+        "orientation": "horizontal",
+        "modules": [
+            "custom/app-menu",
+            "custom/xbps-updates-monitor",
+            "custom/xbps-lock-monitor"
+        ]
+    },
+
+    "group/workspace": {
+        "orientation": "horizontal",
+        "modules": [
+            "sway/workspaces",
+            "sway/mode",
+            "sway/scratchpad"
+        ]
+    },
+
+    "sway/mode": {
+        "format": "󰒓", // md-cog U+F0493
+        "tooltip": true,
+        "on-click": "swaymsg mode default"
+    },
+
+    "sway/scratchpad": {
+        "format": "{icon}",
+        "show-empty": false,
+        "format-icons": ["󰖲"], // md-window_restore U+F05B2
+        "tooltip": true,
+        "tooltip-format": "{app}: {title}",
+        "on-click": "swaymsg scratchpad show",
+        "on-click-right": "swaymsg move scratchpad"
+    },
+
+    "group/health": {
+        "orientation": "horizontal",
+        "modules": [
+            "custom/health-net",
+            "custom/health-disk",
+            "custom/health-mem",
+            "custom/health-gpu-load",
+            "custom/health-gpu-temp",
+            "custom/health-cpu-load",
+            "custom/health-cpu-temp"
+        ]
+    },
+
+    "group/status": {
+        "orientation": "horizontal",
+        "modules": [
+            "custom/notification",
+            "custom/record",
+            "custom/cups-monitor",
+            "custom/removable-monitor",
+            "custom/clipboard",
+            "tray",
+            "custom/game-mode",
+            "idle_inhibitor",
+            "wireplumber",
+            "wireplumber#mic",
+            "custom/network",
+            "custom/connection-warning",
+            "custom/airplane",
+            "custom/wifi",
+            "custom/bluetooth",
+            "battery",
+            "clock"
+        ]
+    },
+
     "tray": {
         "icon-size": 12,
         "spacing": 10
@@ -67,7 +111,7 @@
     },
 
     "custom/power-button": {
-        "format": "", // power
+        "format": "󰐥", // md-power U+F0425
         "tooltip": true,
         "tooltip-format": "{{POWER_MENU_TOOLTIP}}\n{{KEYBIND:POWER_MENU}}",
         "on-click": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-power-menu.sh"
@@ -78,11 +122,11 @@
         "tooltip-format": "{{NOTIFICATION_TOOLTIP}}\n{{KEYBIND:CONTROL_CENTER}}",
         "format": "{icon}",
         "format-icons": {
-            "notification": "",
+            "notification": "󰵙", // md-bell_alert U+F0D59
             "none": "",
-            "dnd-notification": "",
+            "dnd-notification": "󰂛", // md-bell_off U+F009B
             "dnd-none": "",
-            "inhibited-notification": "",
+            "inhibited-notification": "󱅫", // md-bell_badge U+F116B
             "inhibited-none": ""
         },
         "return-type": "json",
@@ -170,7 +214,7 @@
     },
 
     "custom/clipboard": {
-        "format": "",
+        "format": "󰅇", // md-clipboard U+F0147
         "on-click": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-clipboard-menu.sh",
         "on-click-right": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-clipboard-menu.sh manage",
         "tooltip": true,
@@ -178,7 +222,7 @@
     },
 
     "custom/app-menu": {
-        "format": "",
+        "format": "󰀻", // md-apps U+F003B
         "tooltip": true,
         "tooltip-format": "{{APP_MENU_TOOLTIP}}\n{{KEYBIND:APP_MENU}}",
         "on-click": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-app-launcher.sh",
@@ -186,7 +230,7 @@
     },
 
     "custom/user-info": {
-        "format": "\ue853",
+        "format": "󰀉", // md-account_circle U+F0009
         "tooltip": true,
         "tooltip-format": "{{USER_MENU_TOOLTIP}}\n{{KEYBIND:USER_MENU}}",
         "on-click": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-user-menu.sh",
@@ -194,7 +238,7 @@
     },
 
     "custom/system-info": {
-        "format": "\ue8b8",
+        "format": "󰒓", // md-cog U+F0493
         "tooltip": true,
         "tooltip-format": "{{SYSTEM_MENU_TOOLTIP}}\n{{KEYBIND:SYSTEM_MENU}}",
         "on-click": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-system-menu.sh",
@@ -202,7 +246,7 @@
     },
 
     "custom/app-pin-trigger": {
-        "format": "\uEF40",
+        "format": "󰐃", // md-pin U+F0403
         "tooltip": true,
         "tooltip-format": "{{APP_PINS_TOOLTIP}}",
         "on-click": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-waybar-app-pins.sh menu",
@@ -217,8 +261,8 @@
         "format": "{icon}",
         "format-charging": "{icon}",
         "format-icons": {
-            "default": ["", "", "", "", "", "", ""],
-            "charging": ["", "", "", "", "", ""]
+            "default": ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"], // md-battery_outline, md-battery_10..100
+            "charging": ["󰢟", "󰢜", "󰂆", "󰂇", "󰂈", "󰢝", "󰂉", "󰢞", "󰂊", "󰂋", "󰂅"] // md-battery_charging_outline, md-battery_charging_10..100
         },
         "max-length": 25,
         "tooltip": true,
@@ -230,8 +274,8 @@
     "idle_inhibitor": {
         "format": "{icon}",
         "format-icons": {
-            "activated": "\ue8f4",
-            "deactivated": "\ue8f5"
+            "activated": "󰈈", // md-eye U+F0208
+            "deactivated": "󰈉" // md-eye_off U+F0209
         },
         "start-activated": false,
         "signal": 8,
@@ -242,8 +286,8 @@
 
     "wireplumber": {
         "format": "{icon}",
-        "format-muted": "\ue04f",
-        "format-icons": ["\ue04d", "\ue04d", "\ue050"],
+        "format-muted": "󰖁", // md-volume_off U+F0581
+        "format-icons": ["󰕿", "󰖀", "󰕾"], // md-volume_low/medium/high
         "max-volume": 100,
         "scroll-step": 5,
         "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
@@ -255,8 +299,8 @@
     "wireplumber#mic": {
         "node-type": "Audio/Source",
         "format": "{icon}",
-        "format-muted": "\ue02b",
-        "format-icons": ["\ue029", "\ue029", "\ue029"],
+        "format-muted": "󰍭", // md-microphone_off U+F036D
+        "format-icons": ["󰍬", "󰍬", "󰍬"], // md-microphone
         "max-volume": 100,
         "scroll-step": 5,
         "on-click": "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",
@@ -371,11 +415,6 @@
         "tooltip": true,
         "on-click": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-xbps-updates-menu.sh",
         "restart-interval": 0
-    },
-    
-    "custom/spacer": {
-        "format": " ",
-        "tooltip": false
     }
 
 }

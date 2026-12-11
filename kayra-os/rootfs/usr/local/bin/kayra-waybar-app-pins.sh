@@ -223,7 +223,7 @@ cmd_menu() {
     mapfile -t paths < <(cut -f3 "$TMP_DATA")
 
     width=$(cut -f1 "$TMP_DATA" |
-        awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
     pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
     # Name in column 1, the icon is appended with Rofi's dmenu icon protocol.
@@ -366,7 +366,7 @@ cmd_remove() {
 
     option="${MSG[REMOVE_ACTION]} $label"
     width=$(printf '%s\n' "$option" |
-        awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
     # remove is only called from the Waybar slot right-click, so nudge
     # unconditionally instead of relying on KAYRA_MOVE_POINTER.

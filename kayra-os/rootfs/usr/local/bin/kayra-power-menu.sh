@@ -33,12 +33,12 @@ source /usr/local/lib/kayra/package-client.sh
 # The current user is used for the logout action.
 CURRENT_USER="${USER:-$(id -un)}"
 
-# Material symbols used in the menu labels.
-ICON_SHUTDOWN=$(printf '%b' '\U000F16F')
-ICON_REBOOT=$(printf '%b' '\U000E042')
-ICON_SUSPEND=$(printf '%b' '\U000F159')   # bedtime
-ICON_LOGOUT=$(printf '%b' '\U000E9BA')
-ICON_LOCK=$(printf '%b' '\U000E897')
+# Nerd Font glyphs used in the menu labels.
+ICON_SHUTDOWN=$(printf '%b' '\U000F0425')
+ICON_REBOOT=$(printf '%b' '\U000F0709')
+ICON_SUSPEND=$(printf '%b' '\U000F0904')   # bedtime
+ICON_LOGOUT=$(printf '%b' '\U000F0343')
+ICON_LOCK=$(printf '%b' '\U000F033E')
 
 # Stable action ids in display order. The visible labels are read from
 # i18n_POWER_MENU (ITEM_<ACTION_ID>) so the menu follows the active language.
@@ -179,8 +179,8 @@ build_menu_lines() {
 # Build the menu entries once, then calculate the window width.
 build_menu_lines
 
-# Window width of the longest menu entry (icon counted as 3 characters).
-MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+# Window width of the longest menu entry (Nerd Font glyphs are one cell).
+MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
 # Close any existing fuzzel process before opening the menu.
 pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true

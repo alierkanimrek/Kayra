@@ -24,11 +24,17 @@
 #   health_temp_gpu_crit_c         1..150
 #   health_disk_warn_percent       1..100
 #   health_disk_crit_percent       1..100
+#   health_net_err_delta           1..1000000  error counter increase
+#   health_net_drop_delta          1..1000000  drop counter increase
+#   health_net_hold_seconds        0..3600     keep net critical after event
+#   health_net_cooldown_seconds    0..86400    minimum seconds between net notifications
 #
 # The processor thresholds are shared by the CPU usage sample and the GPU busy
 # percentage. The memory threshold uses the available-memory percentage, so a
 # lower value is worse. Every other numeric threshold treats a higher value as
-# worse.
+# worse. The net_* keys are event limits, not sampled thresholds: a counter
+# increase of at least the delta triggers the net event, the hold keeps the
+# module critical, and the cooldown limits notifications.
 #
 # GLOBALS
 #   HS_KEYS        ordered numeric/interval key list
@@ -56,6 +62,10 @@ HS_KEYS=(
     health_temp_gpu_crit_c
     health_disk_warn_percent
     health_disk_crit_percent
+    health_net_err_delta
+    health_net_drop_delta
+    health_net_hold_seconds
+    health_net_cooldown_seconds
 )
 
 HS_TEXT_KEYS=(health_disk_mounts)
@@ -82,6 +92,10 @@ declare -A HS_DEFAULT=(
     [health_temp_gpu_crit_c]=100
     [health_disk_warn_percent]=80
     [health_disk_crit_percent]=90
+    [health_net_err_delta]=1
+    [health_net_drop_delta]=1
+    [health_net_hold_seconds]=30
+    [health_net_cooldown_seconds]=300
 )
 
 declare -A HS_MIN=(
@@ -97,6 +111,10 @@ declare -A HS_MIN=(
     [health_temp_gpu_crit_c]=1
     [health_disk_warn_percent]=1
     [health_disk_crit_percent]=1
+    [health_net_err_delta]=1
+    [health_net_drop_delta]=1
+    [health_net_hold_seconds]=0
+    [health_net_cooldown_seconds]=0
 )
 
 declare -A HS_MAX=(
@@ -112,6 +130,10 @@ declare -A HS_MAX=(
     [health_temp_gpu_crit_c]=150
     [health_disk_warn_percent]=100
     [health_disk_crit_percent]=100
+    [health_net_err_delta]=1000000
+    [health_net_drop_delta]=1000000
+    [health_net_hold_seconds]=3600
+    [health_net_cooldown_seconds]=86400
 )
 
 declare -A HS_DIR=(

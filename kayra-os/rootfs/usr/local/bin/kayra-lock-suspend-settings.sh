@@ -40,14 +40,14 @@ source /usr/local/lib/kayra/power-client.sh
 
 STATE_FILE=${STATE_FILE:-/run/kayra-power-monitor/state.json}
 
-ICON_LOCK=$(printf '%b' '\U0000E897')
-ICON_DISPLAY=$(printf '%b' '\U0000E30C')
-ICON_SUSPEND=$(printf '%b' '\U0000F159')
-ICON_AC=$(printf '%b' '\U0000F8C7')
-ICON_BATTERY=$(printf '%b' '\U0000E19C')
-ICON_STATUS=$(printf '%b' '\U0000E8B8')
-ICON_RESET=$(printf '%b' '\U0000E042')
-ICON_CHECK=$(printf '%b' '\U0000E5CA')
+ICON_LOCK=$(printf '%b' '\U000F033E')
+ICON_DISPLAY=$(printf '%b' '\U000F0379')
+ICON_SUSPEND=$(printf '%b' '\U000F0904')
+ICON_AC=$(printf '%b' '\U000F06A5')
+ICON_BATTERY=$(printf '%b' '\U000F0083')
+ICON_STATUS=$(printf '%b' '\U000F0493')
+ICON_RESET=$(printf '%b' '\U000F099B')
+ICON_CHECK=$(printf '%b' '\U000F012C')
 
 normalize_int() {  # normalize_int <value> <default> <min> <max>
     local value=${1:-} default=$2 min=$3 max=$4
@@ -242,7 +242,7 @@ choose_value() {  # choose_value <prompt> <current> <value...>
 
     local max_width
     max_width=$(printf '%s\n' "${lines[@]}" |
-        awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
     local prompt_width=$(( ${#prompt} + 1 ))
     (( prompt_width > max_width )) && max_width=$prompt_width
 
@@ -357,7 +357,7 @@ while :; do
     build_menu
 
     MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" |
-        awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
     pkill -x fuzzel 2>/dev/null || true
 

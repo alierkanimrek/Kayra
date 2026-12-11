@@ -26,12 +26,12 @@ source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/layout-conf.sh
 
 # Notification icon (dashboard).
-NOTIFY_ICON=$(printf '%b' '\U000E871')
+NOTIFY_ICON=$(printf '%b' '\U000F056E')
 
-# Material Symbols codepoints used in the menu.
-ICON_VALUE=$(printf '%b' '\U000E429')   # tune
-ICON_CHECK=$(printf '%b' '\U000E5E0')   # check
-ICON_RESET=$(printf '%b' '\U000E5C9')   # restore
+# Symbols Nerd Font Mono (MDI) codepoints used in the menu.
+ICON_VALUE=$(printf '%b' '\U000F062E')   # tune
+ICON_CHECK=$(printf '%b' '\U000F012C')   # check
+ICON_RESET=$(printf '%b' '\U000F099B')   # restore
 
 # Keep the dmenu window on screen.
 MAX_MENU_WIDTH=80
@@ -146,7 +146,7 @@ pick_from_list() {
     done
 
     max_width=$(printf '%s\n' "${lines[@]}" |
-        awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
     max_width=$(( ${#prompt} + 1 > max_width ? ${#prompt} + 1 : max_width ))
     (( max_width > MAX_MENU_WIDTH )) && max_width=$MAX_MENU_WIDTH
 
@@ -324,7 +324,7 @@ while :; do
     pkill -x fuzzel 2>/dev/null || true
 
     MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" |
-        awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
     (( MAX_WIDTH > MAX_MENU_WIDTH )) && MAX_WIDTH=$MAX_MENU_WIDTH
 
     SELECTED=$(printf '%s\n' "${MENU_LINES[@]}" |

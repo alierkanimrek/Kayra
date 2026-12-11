@@ -27,8 +27,8 @@ source /usr/local/lib/kayra/notify.sh
 DATA_FILE="/usr/local/share/kayra/data/keyboard-data"
 CONFIG_FILE="$HOME/.config/sway/input-keyboard.conf"
 
-# Material symbol of the keyboard, it is used as the notification icon.
-ICON_KEYBOARD=$(printf '%b' '\U000E30C')
+# Nerd Font keyboard glyph used as the notification icon.
+ICON_KEYBOARD=$(printf '%b' '\U000F030C')
 
 NOTIFY_ICON="$ICON_KEYBOARD"
 

@@ -42,8 +42,8 @@ source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/power-client.sh
 
-# Notification icon (Material Icons "bolt"), rendered by notify.sh.
-NOTIFY_ICON=$(printf '%b' '\U0000EA0B')
+# Notification icon (Nerd Font "bolt"), rendered by notify.sh.
+NOTIFY_ICON=$(printf '%b' '\U000F140B')
 
 # Stable profile ids in display order. The visible labels come from
 # i18n_POWER_MODE_MENU (PROFILE_<ID_UPPER>) so the menu follows the language.
@@ -54,12 +54,12 @@ declare -a PROFILE_IDS=(
     auto
 )
 
-# Material Icons glyphs (verified present in the installed font).
-ICON_PERFORMANCE=$(printf '%b' '\U0000E9E4')  # speed
-ICON_BALANCED=$(printf '%b' '\U0000E429')     # tune
-ICON_POWER_SAVER=$(printf '%b' '\U0000EA35')  # eco
-ICON_AUTO=$(printf '%b' '\U0000E863')         # autorenew
-ICON_CHECK=$(printf '%b' '\U0000E5CA')        # check (active marker)
+# Nerd Font glyphs (verified present in the installed font).
+ICON_PERFORMANCE=$(printf '%b' '\U000F04C5')  # speed
+ICON_BALANCED=$(printf '%b' '\U000F062E')     # tune
+ICON_POWER_SAVER=$(printf '%b' '\U000F032A')  # eco
+ICON_AUTO=$(printf '%b' '\U000F006A')         # autorenew
+ICON_CHECK=$(printf '%b' '\U000F012C')        # check (active marker)
 
 # The power service is required: without it no profile can be changed.
 if ! power_call status; then
@@ -107,8 +107,8 @@ for id in "${PROFILE_IDS[@]}"; do
     MENU_MAP["$line"]="$id"
 done
 
-# Window width of the longest menu entry (icon counted as 3 characters).
-MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+# Window width of the longest menu entry (Nerd Font glyphs are one cell).
+MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
 # Close any existing fuzzel menu before opening this one.
 pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true

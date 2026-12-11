@@ -66,10 +66,10 @@ if [[ -z "$ETH_PATTERNS" && -z "$OTHER_PATTERNS" && -z "$VPN_PATTERNS" ]]; then
     exit 1
 fi
 
-# Material Symbols codepoints used by the Waybar module.
-ETH_ICON=$(printf '%b' '\U0000EB2F')
-OTHER_ICON=$(printf '%b' '\U0000E9F4')
-VPN_ICON=$(printf '%b' '\U0000E0DA')
+# Symbols Nerd Font Mono (MDI) codepoints used by the Waybar module.
+ETH_ICON=$(printf '%b' '\U000F0317')     # md-lan
+OTHER_ICON=$(printf '%b' '\U000F062C')   # md-source_branch
+VPN_ICON=$(printf '%b' '\U000F0582')     # md-vpn
 
 # Convert comma-separated glob list (e.g. "docker*,veth*") to ERE alternation
 # (e.g. "^docker.*$|^veth.*$"). jq's test() function (Oniguruma) supports this.

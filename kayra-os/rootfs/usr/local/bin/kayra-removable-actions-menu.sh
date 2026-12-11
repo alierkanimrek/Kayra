@@ -25,12 +25,12 @@ source /usr/local/lib/kayra/i18n.sh
 declare -n MSG=I18N_REMOVABLE_ACTIONS_MENU
 source /usr/local/lib/kayra/storage-guard.sh
 
-# Material Symbols codepoints for the action rows.
-ICON_EJECT=$(printf '%b' '\U0000E8FB')    # eject
-ICON_FORMAT=$(printf '%b' '\U0000E243')   # format_paint
+# Symbols Nerd Font Mono (MDI) codepoints for the action rows.
+ICON_EJECT=$(printf '%b' '\U000F01EA')    # eject
+ICON_FORMAT=$(printf '%b' '\U000F027C')   # format_paint
 
-# The notifications use the same Material glyph (notify.sh renders it).
-NOTIFY_ICON=$(printf '%b' '\U0000E1DB')   # storage
+# Notifications use the same Nerd Font glyph (notify.sh renders it).
+NOTIFY_ICON=$(printf '%b' '\U000F02CA')   # storage
 source /usr/local/lib/kayra/notify.sh
 
 FORMAT_SCRIPT=/usr/local/bin/kayra-removable-format.sh
@@ -82,7 +82,7 @@ if [ "${#LINES[@]}" -eq 0 ]; then
     exit 0
 fi
 
-MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
 pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
 sel=$(printf '%s\n' "${LINES[@]}" | fuzzel --dmenu --anchor=top-right --log-no-syslog \

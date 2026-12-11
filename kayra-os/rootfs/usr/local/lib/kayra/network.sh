@@ -231,9 +231,9 @@ net_signal_level() {
     local signal="${1:-0}"
 
     [[ "$signal" =~ ^[0-9]+$ ]] || signal=0
-    if   (( signal >= 80 )); then echo 4
-    elif (( signal >= 55 )); then echo 3
-    elif (( signal >= 30 )); then echo 2
+    if   (( signal >= 75 )); then echo 4
+    elif (( signal >= 50 )); then echo 3
+    elif (( signal >= 25 )); then echo 2
     else                          echo 1
     fi
 }

@@ -32,7 +32,7 @@ declare -n MSG=i18n_NOTIFICATION_SETTINGS
 
 source /usr/local/lib/kayra/klog.sh
 
-NOTIFY_ICON=$(printf '%b' '\U0000E7F4')     # notifications
+NOTIFY_ICON=$(printf '%b' '\U000F009A')     # notifications
 source /usr/local/lib/kayra/notify.sh
 
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -68,17 +68,17 @@ declare -A TYPES=(
     [notification-2fa-action]=bool
 )
 
-ICON_CHECK=$(printf '%b' '\U0000E5CA')     # check
-ICON_DND=$(printf '%b' '\U0000E7F4')       # notifications
-ICON_TIMEOUT=$(printf '%b' '\U0000E8B5')   # schedule
-ICON_CRITICAL=$(printf '%b' '\U0000E002')  # warning
-ICON_POSITION=$(printf '%b' '\U0000E8B8')  # open_with
-ICON_GROUP=$(printf '%b' '\U0000E8B0')     # group_work
-ICON_HIDE=$(printf '%b' '\U0000E8F4')      # visibility_off
-ICON_TIME=$(printf '%b' '\U0000E8B5')      # schedule
-ICON_IMAGE=$(printf '%b' '\U0000E3F4')     # image
-ICON_2FA=$(printf '%b' '\U0000E14D')       # content_copy
-ICON_RESET=$(printf '%b' '\U0000E042')     # restore
+ICON_CHECK=$(printf '%b' '\U000F012C')     # check
+ICON_DND=$(printf '%b' '\U000F009B')       # notifications
+ICON_TIMEOUT=$(printf '%b' '\U000F0150')   # schedule
+ICON_CRITICAL=$(printf '%b' '\U000F0026')  # warning
+ICON_POSITION=$(printf '%b' '\U000F0493')  # open_with
+ICON_GROUP=$(printf '%b' '\U000F0849')     # group_work
+ICON_HIDE=$(printf '%b' '\U000F0209')      # visibility_off
+ICON_TIME=$(printf '%b' '\U000F0150')      # schedule
+ICON_IMAGE=$(printf '%b' '\U000F02E9')     # image
+ICON_2FA=$(printf '%b' '\U000F018F')       # content_copy
+ICON_RESET=$(printf '%b' '\U000F099B')     # restore
 
 # ------------------------------------------------------------------
 # Value helpers
@@ -332,7 +332,7 @@ choose_value() {  # choose_value <prompt> <current> <value...>
 
     local max_width
     max_width=$(printf '%s\n' "${lines[@]}" |
-        awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
     local prompt_width=$(( ${#prompt} + 1 ))
     (( prompt_width > max_width )) && max_width=$prompt_width
 
@@ -534,7 +534,7 @@ for id in "${ORDER[@]}"; do
 done
 
 MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" |
-    awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+    awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
 pkill -x fuzzel 2>/dev/null || true
 

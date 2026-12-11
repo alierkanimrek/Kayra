@@ -32,13 +32,13 @@ if is_kayra_admin; then
     ORDER+=(ADD_TO_GROUP REMOVE_FROM_GROUP)
 fi
 
-# Material Design Nerd Font icons per menu key
+# Symbols Nerd Font Mono (MDI) icons per menu key
 declare -A ICONS=(
-    [ADD_TO_GROUP]="E7F0"
-    [REMOVE_FROM_GROUP]="E7AD"
-    [CHANGE_PASSWORD]="E73C"
-    [ENV_VARS]="E86D"
-    [HOME_USAGE]="E88A"
+    [ADD_TO_GROUP]="F0014"
+    [REMOVE_FROM_GROUP]="F000D"
+    [CHANGE_PASSWORD]="F0306"
+    [ENV_VARS]="F0AE7"
+    [HOME_USAGE]="F02DC"
 )
 
 # Build the icon lines
@@ -50,8 +50,8 @@ done
 # Close any existing fuzzel processes
 pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
 
-# Window width of the longest menu entry (icon counted as 3 characters)
-MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+# Window width of the longest menu entry (Nerd Font glyphs are one cell)
+MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
 # Get selection from fuzzel dmenu
 SELECTED=$(printf '%s\n' "${LINES[@]}" | fuzzel --dmenu --anchor=top-right --log-no-syslog --minimal-lines --width="$MAX_WIDTH" --hide-prompt "$@") || true

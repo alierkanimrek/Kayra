@@ -149,6 +149,10 @@ declare -a KEY_ORDER=(
     health_temp_gpu_crit_c
     health_disk_warn_percent
     health_disk_crit_percent
+    health_net_err_delta
+    health_net_drop_delta
+    health_net_hold_seconds
+    health_net_cooldown_seconds
 )
 
 # The limit menu filter names are stable command-line ids used by the module
@@ -159,6 +163,7 @@ declare -A FILTER_KEYS=(
     [gpu-temp]="health_temp_gpu_warn_c health_temp_gpu_crit_c"
     [memory]="health_mem_avail_warn_percent health_mem_avail_crit_percent"
     [disk]="health_disk_warn_percent health_disk_crit_percent health_disk_mounts"
+    [net]="health_net_drop_delta health_net_err_delta health_net_hold_seconds health_net_cooldown_seconds health_interval_seconds"
     [general]="health_interval_seconds health_relog_seconds"
     [all]="${KEY_ORDER[*]}"
 )
@@ -225,19 +230,19 @@ declare -A MODULE_LIMIT_FILTERS=(
 )
 
 declare -A MODULE_ICONS=(
-    [cpu-load]=$(printf '%b' '\U0000E9E4')
-    [cpu-temp]=$(printf '%b' '\U000F15D')
-    [gpu-load]=$(printf '%b' '\U0000E30C')
-    [gpu-temp]=$(printf '%b' '\U0000E1FF')
-    [mem]=$(printf '%b' '\U000F7A3')
-    [disk]=$(printf '%b' '\U0000E1DB')
-    [net]=$(printf '%b' '\U0000E9F4')
+    [cpu-load]=$(printf '%b' '\U000F09D1')
+    [cpu-temp]=$(printf '%b' '\U000F09D1')
+    [gpu-load]=$(printf '%b' '\U000F08AE')
+    [gpu-temp]=$(printf '%b' '\U000F08AE')
+    [mem]=$(printf '%b' '\U000F035B')
+    [disk]=$(printf '%b' '\U000F02CA')
+    [net]=$(printf '%b' '\U000F0317')
 )
 
-# State icons (Material Icons, same as kayra-settings-menu.sh)
-ICON_TRUE=$(printf '%b' '\U0000E837')      # radio_button_checked
-ICON_FALSE=$(printf '%b' '\U0000E836')     # radio_button_unchecked
-ICON_LIMITS=$(printf '%b' '\U0000E429')    # tune
+# State icons (Nerd Font, same as kayra-settings-menu.sh)
+ICON_TRUE=$(printf '%b' '\U000F043E')      # radio_button_checked
+ICON_FALSE=$(printf '%b' '\U000F043D')     # radio_button_unchecked
+ICON_LIMITS=$(printf '%b' '\U000F062E')    # tune
 
 # Language keys for the variable labels and units.
 declare -A LABEL_KEYS=(
@@ -254,6 +259,10 @@ declare -A LABEL_KEYS=(
     [health_temp_gpu_crit_c]=LABEL_TEMP_GPU_CRIT
     [health_disk_warn_percent]=LABEL_DISK_WARN
     [health_disk_crit_percent]=LABEL_DISK_CRIT
+    [health_net_err_delta]=LABEL_NET_ERR_DELTA
+    [health_net_drop_delta]=LABEL_NET_DROP_DELTA
+    [health_net_hold_seconds]=LABEL_NET_HOLD
+    [health_net_cooldown_seconds]=LABEL_NET_COOLDOWN
 )
 
 declare -A UNIT_KEYS=(
@@ -269,6 +278,8 @@ declare -A UNIT_KEYS=(
     [health_temp_gpu_crit_c]=UNIT_CELSIUS
     [health_disk_warn_percent]=UNIT_PERCENT
     [health_disk_crit_percent]=UNIT_PERCENT
+    [health_net_hold_seconds]=UNIT_SECONDS
+    [health_net_cooldown_seconds]=UNIT_SECONDS
 )
 
 declare -A VALUES=()
@@ -284,7 +295,10 @@ key_label() {  # key_label <key>
 }
 
 unit_text() {  # unit_text <key>
-    msg_text "${UNIT_KEYS[$1]:-}" ""
+    local key=$1 ukey
+    ukey=${UNIT_KEYS[$key]:-}
+    [ -n "$ukey" ] || return 0
+    msg_text "$ukey" ""
 }
 
 format_value() {  # format_value <key> <value>
@@ -456,7 +470,7 @@ show_short_menu() {  # show_short_menu <line...> -> prints selection
     (( ${#lines[@]} > 0 )) || return 1
 
     width=$(printf '%s\n' "${lines[@]}" |
-        awk '{ n = length($0); if (n > m) m = n } END { print m+0 }')
+        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
     (( width < 20 )) && width=20
     (( width += 4 ))
 
@@ -478,7 +492,7 @@ show_long_menu() {  # show_long_menu <prompt> <line...> -> prints selection
     (( ${#lines[@]} > 0 )) || return 1
 
     width=$(printf '%s\n' "${lines[@]}" |
-        awk '{ n = length($0); if (n > m) m = n } END { print m+0 }')
+        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
     prompt_width=${#prompt}
     (( prompt_width > width )) && width=$prompt_width
     (( width < 20 )) && width=20
@@ -699,30 +713,6 @@ limits_menu() {  # limits_menu <filter> -> 0 cancelled/closed, 1 error
     done
 }
 
-net_menu() {  # net_menu -> only admin reaches this
-    local -a lines=()
-    local selection
-    local interval
-
-    interval=$(msg_text MSG_NET_HOLD 'Alert hold: {SECONDS} s')
-    interval=$(i18n_template "$interval" SECONDS=30)
-
-    lines+=("$(msg_text MSG_NET_DROP_CRITICAL 'Drop increase: critical')")
-    lines+=("$(msg_text MSG_NET_ERROR_CRITICAL 'Error increase: critical')")
-    lines+=("$interval")
-    lines+=("$(msg_text MSG_NET_SAMPLING 'Sampling interval')")
-
-    while :; do
-        selection=$(show_short_menu "${lines[@]}") || return 0
-        case $selection in
-            "$(msg_text MSG_NET_SAMPLING 'Sampling interval')")
-                limits_menu general || return 1
-                ;;
-            *) ;;
-        esac
-    done
-}
-
 module_menu() {  # module_menu <id>
     local id=${1:-}
     local -a lines=()
@@ -784,11 +774,7 @@ module_menu() {  # module_menu <id>
                         "$(msg_text MSG_ADMIN_ONLY 'This setting is managed by the system administrator')"
                     continue
                 fi
-                if [ "$id" = "net" ]; then
-                    net_menu || return 1
-                else
-                    limits_menu "${MODULE_LIMIT_FILTERS[$id]}" || return 1
-                fi
+                limits_menu "${MODULE_LIMIT_FILTERS[$id]}" || return 1
                 ;;
             *) ;;
         esac
@@ -866,16 +852,6 @@ if [ -n "$MODULE_FILTER" ]; then
 fi
 
 if [ -n "$FILTER" ]; then
-    if [ "$FILTER" = "net" ]; then
-        if ! is_kayra_admin; then
-            notify_info "$(msg_text NOTIFY_TITLE 'System Health')" \
-                "$(msg_text MSG_ADMIN_ONLY 'This setting is managed by the system administrator')"
-            exit 0
-        fi
-        net_menu || exit 1
-        exit 0
-    fi
-
     if [[ -z ${FILTER_KEYS[$FILTER]+x} ]]; then
         log ERROR "unknown health filter: $FILTER" >&2
         notify_error "$(msg_text NOTIFY_TITLE 'System Health')" \

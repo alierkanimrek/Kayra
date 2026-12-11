@@ -21,7 +21,7 @@ declare -n MSG=i18n_XBPS_MANAGER
 
 source /usr/local/lib/kayra/kayra-xbps-lock.sh
 
-ICON=$(printf '%b' '\U000E897')
+ICON=$(printf '%b' '\U000F033E')  # md-lock
 STATE_FILE=${STATE_FILE:-/run/kayra-package-services/state.json}
 IDLE_INTERVAL=2
 BUSY_INTERVAL=1

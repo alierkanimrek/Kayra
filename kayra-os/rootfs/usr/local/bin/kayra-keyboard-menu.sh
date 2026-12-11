@@ -40,16 +40,16 @@ DATA_DIR="${KAYRA_DATA_DIR:-/usr/local/share/kayra/data}"
 LAYOUT_DATA="$DATA_DIR/keyboard-data"
 CONFIG_FILE="$HOME/.config/sway/input-keyboard.conf"
 
-# Material Symbols used in the menu and the notifications.
-ICON_CHECK=$(printf '%b' '\U000E5E0')
-ICON_KEYBOARD=$(printf '%b' '\U000E30C')
-ICON_DELAY=$(printf '%b' '\U000E425')
-ICON_RATE=$(printf '%b' '\U000E9E4')
-ICON_XKB=$(printf '%b' '\U000E8B8')
-ICON_NUMLOCK=$(printf '%b' '\U000E9F6')
-ICON_CLEAR=$(printf '%b' '\U000E872')
-ICON_ADD=$(printf '%b' '\U000E145')
-ICON_SYSTEM=$(printf '%b' '\U000E8B8')
+# Symbols Nerd Font Mono used in the menu and the notifications.
+ICON_CHECK=$(printf '%b' '\U000F012C')
+ICON_KEYBOARD=$(printf '%b' '\U000F030C')
+ICON_DELAY=$(printf '%b' '\U000F051B')
+ICON_RATE=$(printf '%b' '\U000F04C5')
+ICON_XKB=$(printf '%b' '\U000F0493')
+ICON_NUMLOCK=$(printf '%b' '\U000F0521')
+ICON_CLEAR=$(printf '%b' '\U000F01B4')
+ICON_ADD=$(printf '%b' '\U000F0415')
+ICON_SYSTEM=$(printf '%b' '\U000F0493')
 
 # Keep the dmenu windows on screen. Long custom option strings must not make
 # the window wider than the monitor.
@@ -374,7 +374,7 @@ choose_value() {  # choose_value <prompt> <current> <value...>
 
     local max_width prompt_width selected
     max_width=$(printf '%s\n' "${lines[@]}" |
-        awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
     prompt_width=$(( ${#prompt} + 1 ))
     (( prompt_width > max_width )) && max_width=$prompt_width
     max_width=$(clamp_width "$max_width")
@@ -463,7 +463,7 @@ edit_xkb_options() {
 
         local max_width prompt_width
         max_width=$(printf '%s\n' "${lines[@]}" |
-            awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+            awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
         prompt_width=$(( ${#MSG[PROMPT_XKB_OPTIONS]} + 1 ))
         (( prompt_width > max_width )) && max_width=$prompt_width
         max_width=$(clamp_width "$max_width")
@@ -653,7 +653,7 @@ read_keyboard_conf
 build_menu
 
 MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" |
-    awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+    awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 MAX_WIDTH=$(clamp_width "$MAX_WIDTH")
 
 pkill -x fuzzel 2>/dev/null || true

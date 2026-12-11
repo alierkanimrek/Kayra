@@ -31,7 +31,7 @@ source /usr/local/lib/kayra/settings-conf.sh
 source /usr/local/lib/kayra/game-mode-conf.sh
 declare -n MSG=i18n_GAME_MODE_MONITOR
 
-ICON=$(printf '%b' '\U0000EA28')  # sports_esports
+ICON=$(printf '%b' '\U000F0297')  # md-gamepad_variant
 POLL_INTERVAL=1
 LAST_STATUS=""
 

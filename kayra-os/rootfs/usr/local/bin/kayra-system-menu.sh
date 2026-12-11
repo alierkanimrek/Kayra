@@ -97,31 +97,31 @@ if [ "$(conf_get hide_setup_items | head -n1)" = "true" ]; then
     HIDE_SETUP=1
 fi
 
-# Material Design Nerd Font icons per menu key
+# Symbols Nerd Font Mono (MDI) icons per menu key
 declare -A ICONS=(
-    [APPEARANCE_THEME]="E40A"
-    [LANGUAGE]="E894"
-    [KEYBOARD]="E312"
-    [TOUCH_MOUSE]="E8B8"
-    [KEYBINDINGS]="E312"
-    [DISPLAY]="E30C"
-    [NIGHT_LIGHT]="E51C"
-    [DATETIME]="E8B5"
-    [SOUND]="E050"
-    [NETWORK]="E9F4"
-    [FILE_SHARING]="E80D"
-    [PRINTING]="E8AD"
-    [POWER_MODE]="EA0B"
-    [DEVICES]="E1B1"
-    [LOCK_SUSPEND]="F8C7"
-    [NOTIFICATIONS]="E7F4"
-    [DEFAULT_APPS]="E5C3"
-    [SERVICES]="E726"
-    [HEALTH]="E429"
-    [USERS]="E7FB"
-    [SETTINGS]="F560"
-    [STARTUP]="E9A8"
-    [UPDATES]="E923"
+    [APPEARANCE_THEME]="F03D8"
+    [LANGUAGE]="F05CA"
+    [KEYBOARD]="F030C"
+    [TOUCH_MOUSE]="F07CB"
+    [KEYBINDINGS]="F030C"
+    [DISPLAY]="F0379"
+    [NIGHT_LIGHT]="F0594"
+    [DATETIME]="F0150"
+    [SOUND]="F057E"
+    [NETWORK]="F0317"
+    [FILE_SHARING]="F0497"
+    [PRINTING]="F042A"
+    [POWER_MODE]="F140B"
+    [DEVICES]="F0FB0"
+    [LOCK_SUSPEND]="F06A5"
+    [NOTIFICATIONS]="F009A"
+    [DEFAULT_APPS]="F003B"
+    [SERVICES]="F0493"
+    [HEALTH]="F062E"
+    [USERS]="F0849"
+    [SETTINGS]="F0493"
+    [STARTUP]="F0463"
+    [UPDATES]="F06B0"
 )
 
 # Check if system_menu array exists
@@ -151,8 +151,8 @@ done
 # Close any existing fuzzel processes
 pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
 
-# Window width of the longest menu entry (icon counted as 3 characters)
-MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+# Window width of the longest menu entry (Nerd Font glyphs are one cell)
+MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
 # Get selection from fuzzel dmenu
 SELECTED=$(printf '%s\n' "${LINES[@]}" | fuzzel --dmenu --anchor=top-right --log-no-syslog --minimal-lines --lines="${#LINES[@]}" --width="$MAX_WIDTH" --hide-prompt "$@") || true

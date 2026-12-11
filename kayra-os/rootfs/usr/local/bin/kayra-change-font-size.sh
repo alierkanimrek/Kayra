@@ -55,10 +55,12 @@ if ! /usr/local/bin/kayra-waybar-sync-size.sh; then
     exit 1
 fi
 
-# Update Fuzzel config (remove old size and add new one)
+# Update Fuzzel config. The font line may hold a comma separated fallback
+# list, and every entry carries its own ":pixelsize=" value. Replace all of
+# them, not only the last one.
 if [[ -f "$FUZZEL_CONFIG" ]]; then
     if grep -q "^font=" "$FUZZEL_CONFIG"; then
-        sed -i "s/^font=\(.*\):pixelsize=[0-9]*/font=\1:pixelsize=$SIZE/" "$FUZZEL_CONFIG"
+        sed -i "/^font=/ s/:pixelsize=[0-9]*/:pixelsize=$SIZE/g" "$FUZZEL_CONFIG"
         log "DEBUG" "Font size changed to $SIZE in $FUZZEL_CONFIG"
     fi
 fi

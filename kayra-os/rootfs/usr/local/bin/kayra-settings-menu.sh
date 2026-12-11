@@ -79,9 +79,9 @@ declare -A SETTING_DEFAULTS=(
     [health_notify_game_mode]="true"
 )
 
-# State icons (Material Icons, matched to the removable storage menu)
-ICON_TRUE=$(printf '%b' '\U0000E837')     # radio_button_checked
-ICON_FALSE=$(printf '%b' '\U0000E836')    # radio_button_unchecked
+# State icons (Nerd Font, matched to the removable storage menu)
+ICON_TRUE=$(printf '%b' '\U000F043E')     # radio_button_checked
+ICON_FALSE=$(printf '%b' '\U000F043D')    # radio_button_unchecked
 
 # Applies the generated motion stylesheets after the animations setting
 # changes. The script is a short-lived helper, not a service.
@@ -182,8 +182,8 @@ fi
 # Close any open fuzzel menu before showing a new one
 pkill -x fuzzel 2>/dev/null || true
 
-# Window width of the longest menu entry (icon counted as 3 characters)
-MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+# Window width of the longest menu entry (Nerd Font glyphs are one cell)
+MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
 # --- Show the menu ------------------------------------------------
 SELECTED=$(printf '%s\n' "${MENU_LINES[@]}" | fuzzel --dmenu --log-no-syslog --width="$MAX_WIDTH" --hide-prompt "$@") || true

@@ -41,8 +41,8 @@ declare -n MSG=i18n_NVIDIA_DETECT
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 
-# Material Symbols "memory" (chip) icon for the notifications.
-ICON_GPU=$(printf '%b' '\U000E322')
+# Symbols Nerd Font Mono "memory" (chip) icon for the notifications.
+ICON_GPU=$(printf '%b' '\U000F08AE')
 
 # Secondary-GPU initramfs policy written once at first boot by
 # kayra-gpu-initramfs.sh. When the drop-in exists, the status notifications

@@ -31,10 +31,10 @@ source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 declare -n MSG=i18n_NETWORK_MENU
 
-# Material Symbols codepoints used in the menu entries.
-ICON_WIFI=$(printf '%b' '\U0000E1D8')
-ICON_SAVED=$(printf '%b' '\U0000E161')
-ICON_EDITOR=$(printf '%b' '\U0000E9F4')
+# Symbols Nerd Font Mono (MDI) codepoints used in the menu entries.
+ICON_WIFI=$(printf '%b' '\U000F0928')
+ICON_SAVED=$(printf '%b' '\U000F0193')
+ICON_EDITOR=$(printf '%b' '\U000F1616')
 
 declare -a LINES=(
     "$ICON_WIFI  ${MSG[ITEM_WIFI]}"
@@ -44,7 +44,7 @@ declare -a LINES=(
 
 pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
 
-MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 SELECTION=$(printf '%s\n' "${LINES[@]}" \
     | fuzzel --dmenu --anchor=top-right --log-no-syslog --minimal-lines --hide-prompt \
         --width="$MAX_WIDTH")

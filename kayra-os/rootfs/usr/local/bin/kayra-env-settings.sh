@@ -52,12 +52,12 @@ MAX_VALUE_LENGTH=4096
 readonly CONFIG_DIR ENV_FILE ENV_SHELL PROFILE BLOCK_BEGIN BLOCK_END \
     SOURCE_LINE MAX_NAME_LENGTH MAX_VALUE_LENGTH
 
-ICON_VAR=$(printf '%b' '\U0000E86D')
-ICON_ADD=$(printf '%b' '\U0000E145')
-ICON_EDIT=$(printf '%b' '\U0000E3C9')
-ICON_DELETE=$(printf '%b' '\U0000E872')
-ICON_BACK=$(printf '%b' '\U0000E5C4')
-ICON_CONFIRM=$(printf '%b' '\U0000E5CA')
+ICON_VAR=$(printf '%b' '\U000F0AE7')
+ICON_ADD=$(printf '%b' '\U000F0415')
+ICON_EDIT=$(printf '%b' '\U000F03EB')
+ICON_DELETE=$(printf '%b' '\U000F01B4')
+ICON_BACK=$(printf '%b' '\U000F004D')
+ICON_CONFIRM=$(printf '%b' '\U000F012C')
 
 FUZZEL_ARGS=("$@")
 MENU_RESULT=""
@@ -65,7 +65,7 @@ ASK_RESULT=""
 ASK_CANCELLED=0
 
 width_of() {
-    printf '%s\n' "$@" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }'
+    printf '%s\n' "$@" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }'
 }
 
 show_short_menu() {

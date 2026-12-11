@@ -25,7 +25,7 @@ source /usr/local/lib/kayra/settings-conf.sh
 source /usr/local/lib/kayra/package-client.sh
 source /usr/local/lib/kayra/kayra-xbps-lock.sh
 
-ICON=$(printf '%b' '\U000E923')
+ICON=$(printf '%b' '\U000F03D5')  # md-package_up
 UPDATES_FILE=${UPDATES_FILE:-/var/cache/kayra/package-updates.json}
 CHECK_PERIOD=5
 STALE_SECONDS=21600

@@ -53,11 +53,11 @@ SERVICE_DIR=/var/service
 SV_DIR=/etc/sv
 SERVICE_RUNSVDIR=/etc/runit/runsvdir/current
 
-# Material Symbols codepoints.
-ICON_TIMEZONE=$(printf '%b' '\U0000E8B5')   # schedule
-ICON_NTP=$(printf '%b' '\U0000E429')        # tune
-ICON_DETAILS=$(printf '%b' '\U0000E88E')    # info
-ICON_CHECK=$(printf '%b' '\U0000E5CA')      # check
+# Symbols Nerd Font Mono (MDI) codepoints.
+ICON_TIMEZONE=$(printf '%b' '\U000F0150')   # schedule
+ICON_NTP=$(printf '%b' '\U000F062E')        # tune
+ICON_DETAILS=$(printf '%b' '\U000F02FC')    # info
+ICON_CHECK=$(printf '%b' '\U000F012C')      # check
 NOTIFY_ICON="$ICON_TIMEZONE"
 
 # Returns the message of a key, the fallback is used when the key is missing.
@@ -218,7 +218,7 @@ choose_timezone() {
     pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
 
     max_width=$(printf '%s\n' "${TZ_LINES[@]}" \
-        | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+        | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
     # Long, searchable list: a translated prompt and fuzzel's own height.
     selected=$(printf '%s\n' "${TZ_LINES[@]}" \
@@ -400,7 +400,7 @@ fi
 pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
 
 MAX_WIDTH=$(printf '%s\n' "${MAIN_LINES[@]}" \
-    | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+    | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
 SELECTED=$(printf '%s\n' "${MAIN_LINES[@]}" \
     | fuzzel --dmenu --anchor=top-right --log-no-syslog \

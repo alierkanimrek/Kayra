@@ -28,13 +28,13 @@ declare -a ORDER=(
     WALLPAPER
 )
 
-# Material Design Nerd Font icons per menu key
+# Symbols Nerd Font Mono (MDI) icons per menu key
 declare -A ICONS=(
-    [FONT]="E262"
-    [FONT_SIZE]="E245"
-    [CHANGE_THEME]="E3B7"
-    [WINDOW]="E871"
-    [WALLPAPER]="E1BC"
+    [FONT]="F06D6"
+    [FONT_SIZE]="F027F"
+    [CHANGE_THEME]="F03D8"
+    [WINDOW]="F056E"
+    [WALLPAPER]="F02E9"
 )
 
 # Check if appearance_menu array exists
@@ -56,8 +56,8 @@ done
 # Close any existing fuzzel processes
 pkill -x fuzzel 2>/dev/null || true
 
-# Window width of the longest menu entry (icon counted as 3 characters)
-MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+# Window width of the longest menu entry (Nerd Font glyphs are one cell)
+MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
 # Get selection from fuzzel dmenu
 SELECTED=$(printf '%s\n' "${LINES[@]}" | fuzzel --dmenu --anchor=top-right --log-no-syslog --minimal-lines --lines="${#LINES[@]}" --width="$MAX_WIDTH" --hide-prompt "$@") || true

@@ -11,11 +11,10 @@
 # The running Waybar is reloaded with SIGUSR2 afterwards.
 #
 # Size model:
-#   font size = font_size
-#   icon size = round(font_size * 5 / 6)
-# Image modules, tray icons and app-pin icons are square pixel boxes, so they
-# do not follow a font size. The 5/6 ratio keeps them close to the glyph ink
-# height at the same font size (18 px text -> 15 px icon).
+#   text font size = font_size
+#   tray, power-trigger and app-pin image size = font_size
+# All image modules use the same pixel size as the text font. There is no
+# separate icon ratio, so text and images grow together at every size.
 #
 # Usage: kayra-waybar-sync-size.sh
 #
@@ -47,8 +46,7 @@ if ! [[ "$SIZE" =~ ^[0-9]+$ ]] || (( SIZE < FONT_MIN || SIZE > FONT_MAX )); then
     SIZE=14
 fi
 
-ICON_SIZE=$(( (SIZE * 5 + 3) / 6 ))
-TRAY_ICON_SIZE=$ICON_SIZE
+IMAGE_SIZE=$SIZE
 
 if [[ ! -f "$THEME" || ! -f "$TEMPLATE" ]]; then
     log "ERROR" "Waybar theme or template not found in $WAYBAR_DIR"
@@ -62,9 +60,9 @@ log "DEBUG" "theme.css font-size=${SIZE}px"
 
 # 2. Image and tray sizes in the template. The tray block must already carry
 #    an "icon-size" key; the shipped template does.
-sed -i '/"image#power-trigger"[[:space:]]*:[[:space:]]*{/,/}/ s/"size"[[:space:]]*:[[:space:]]*[0-9][0-9]*/"size": '"$ICON_SIZE"'/' "$TEMPLATE"
-sed -i '/"tray"[[:space:]]*:[[:space:]]*{/,/}/ s/"icon-size"[[:space:]]*:[[:space:]]*[0-9][0-9]*/"icon-size": '"$TRAY_ICON_SIZE"'/' "$TEMPLATE"
-log "DEBUG" "config.template image#power-trigger=${ICON_SIZE}, tray=${TRAY_ICON_SIZE}"
+sed -i '/"image#power-trigger"[[:space:]]*:[[:space:]]*{/,/}/ s/"size"[[:space:]]*:[[:space:]]*[0-9][0-9]*/"size": '"$IMAGE_SIZE"'/' "$TEMPLATE"
+sed -i '/"tray"[[:space:]]*:[[:space:]]*{/,/}/ s/"icon-size"[[:space:]]*:[[:space:]]*[0-9][0-9]*/"icon-size": '"$IMAGE_SIZE"'/' "$TEMPLATE"
+log "DEBUG" "config.template image#power-trigger=${IMAGE_SIZE}, tray=${IMAGE_SIZE}"
 
 # 3. Regenerate the live config from the template. The builder also resolves
 #    the translation placeholders, so the sizes and the UI language stay in
@@ -85,7 +83,7 @@ if [[ -f "$APP_PINS" ]] && grep -q '"image#app-pin-' "$APP_PINS"; then
         log "ERROR" "Cannot create a temporary file next to app-pins.conf"
         exit 1
     }
-    if jq --argjson size "$ICON_SIZE" '
+    if jq --argjson size "$IMAGE_SIZE" '
         with_entries(
             if (.key | test("^image#app-pin-[0-9]+$")) and (.value | type == "object")
             then .value.size = $size
@@ -94,7 +92,7 @@ if [[ -f "$APP_PINS" ]] && grep -q '"image#app-pin-' "$APP_PINS"; then
         )' "$APP_PINS" > "$tmp"; then
         cat "$tmp" > "$APP_PINS"
         rm -f "$tmp"
-        log "DEBUG" "app-pins.conf icon size=${ICON_SIZE}"
+        log "DEBUG" "app-pins.conf icon size=${IMAGE_SIZE}"
     else
         rm -f "$tmp"
         log "ERROR" "Cannot update app-pins.conf"
@@ -106,4 +104,4 @@ fi
 #    before the bar starts.
 pkill -SIGUSR2 -x waybar 2>/dev/null || true
 
-log "INFO" "Waybar sizes synced: font=${SIZE}, icon=${ICON_SIZE}"
+log "INFO" "Waybar sizes synced: font=${SIZE}, image=${IMAGE_SIZE}"

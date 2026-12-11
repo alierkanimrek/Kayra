@@ -22,10 +22,16 @@
 #
 # The module text is a summary or a detail view. Limits are never shown in
 # the detail view; they remain in the tooltip and in the admin limit menus.
+# Bar text separates tokens (including the icon gap) with a Pango gap
+# span; tooltips keep normal spaces.
+#
+# Network limits are read from the system settings on every sample:
+#   health_net_err_delta, health_net_drop_delta, health_net_hold_seconds,
+#   health_net_cooldown_seconds (defaults 1, 1, 30, 300).
 #
 # Used libraries: settings-conf.sh, i18n.sh, klog.sh, notify.sh,
 #                 single-instance.sh, game-mode-conf.sh.
-# Used commands: jq, awk, date, sleep, printf.
+# Used commands: jq, awk, sed, date, sleep, printf.
 #
 
 set -uo pipefail
@@ -43,8 +49,6 @@ source /usr/local/lib/kayra/i18n.sh
 declare -n HEALTH_MSG=i18n_HEALTH_MONITOR
 
 HEALTH_STATE_FILE=${HEALTH_STATE_FILE:-/run/kayra-health/state.json}
-HEALTH_NET_HOLD=30
-HEALTH_NET_COOLDOWN=300
 
 HEALTH_MODULES=(cpu-load cpu-temp gpu-load gpu-temp mem disk net)
 
@@ -78,16 +82,23 @@ declare -A HEALTH_DETAIL_SETTING=(
     [net]=health_module_net_detailed
 )
 
-# Material Symbols codepoints used by the modules and notifications.
-ICON_CPU_LOAD=$(printf '%b' '\U0000E9E4')   # speed
-ICON_CPU_TEMP=$(printf '%b' '\U000F15D')   # emergency_heat
-ICON_GPU_LOAD=$(printf '%b' '\U0000E30C')   # display/GPU
-ICON_GPU_TEMP=$(printf '%b' '\U0000E1FF')   # thermostat
-ICON_MEM=$(printf '%b' '\U000F7A3')         # memory
-ICON_DISK=$(printf '%b' '\U0000E1DB')       # storage
-ICON_NET=$(printf '%b' '\U0000E9F4')        # network
+# Symbols Nerd Font Mono (MDI) codepoints used by the Waybar modules.
+ICON_CPU_LOAD=$(printf '%b' '\U000F09D1')   # md-brain
+ICON_CPU_TEMP=$ICON_CPU_LOAD                # same glyph as the load module
+ICON_GPU_LOAD=$(printf '%b' '\U000F08AE')   # md-expansion_card
+ICON_GPU_TEMP=$ICON_GPU_LOAD                # same glyph as the load module
+ICON_MEM=$(printf '%b' '\U000F035B')         # md-memory
+ICON_DISK=$(printf '%b' '\U000F02CA')       # md-harddisk
+ICON_NET=$(printf '%b' '\U000F0317')        # md-lan
 
-declare -A HEALTH_ICON=(
+# Narrow Pango gap used between tokens and after icons in the bar text. The
+# relative span size keeps the gap at about 0.3em, independent of the primary
+# monospace font metrics.
+GAP='<span font_size="50%"> </span>'
+
+# Symbols Nerd Font Mono (MDI) codepoints used by the notifications. notify.sh renders
+# them with the same Nerd Font, keeping Waybar and notification glyphs aligned.
+declare -A HEALTH_NOTIFY_ICON=(
     [cpu-load]=$ICON_CPU_LOAD
     [cpu-temp]=$ICON_CPU_TEMP
     [gpu-load]=$ICON_GPU_LOAD
@@ -137,10 +148,33 @@ health_conf_bool() {  # health_conf_bool <key> <default>
     [ "$value" = "true" ]
 }
 
+health_system_int() {  # health_system_int <key> <default>
+    local key=$1 default=$2 value
+    value=$(system_conf_get "$key" 2>/dev/null) || value=""
+    [[ $value =~ ^[0-9]+$ ]] || value=$default
+    printf '%s' "$value"
+}
+
 health_module_visible() {  # health_module_visible <id>
     local id=${1:-}
     health_conf_bool show_health_info false || return 1
     health_conf_bool "${HEALTH_MODULE_SETTING[$id]:-}" true
+}
+
+health_load_shown() {  # health_load_shown <cpu-load|gpu-load> <state>
+    local id=${1:-} state=${2:-}
+    health_module_visible "$id" || return 1
+    case $id in
+        cpu-load)
+            jq -e '(.cpu.usage // null) | type == "number"' \
+                <<<"$state" >/dev/null 2>&1
+            ;;
+        gpu-load)
+            jq -e '(.gpu.busy_pct // null) | type == "number"' \
+                <<<"$state" >/dev/null 2>&1
+            ;;
+        *) return 1 ;;
+    esac
 }
 
 health_notify_enabled() {  # health_notify_enabled <id>
@@ -205,7 +239,9 @@ health_alert_level() {  # health_alert_level <state-json> <id...>
 health_disk_alert_level() {  # health_disk_alert_level <state-json>
     local state=${1:-}
     jq -r '
-        ([.alerts[]? | select(.id | startswith("disk@")) | .level]
+        ([.alerts[]?
+          | select((.id == "disk") or (.id | startswith("disk@")))
+          | .level]
          | if any(. == "critical") then "critical"
            elif any(. == "warning") then "warning"
            else "" end)
@@ -219,11 +255,13 @@ health_disk_selected_mount() {  # health_disk_selected_mount <state-json>
         | ($s.disk.mounts // []) as $mounts
         | (($mounts | to_entries
             | map({key: .value.path, value: .key}) | from_entries)) as $order
-        | ([ $s.alerts[]? | select(.id | startswith("disk@")) ]) as $alerts
+        | ([ $s.alerts[]?
+             | select((.id == "disk") or (.id | startswith("disk@")))
+           ]) as $alerts
         | if ($mounts | length) == 0 then empty
           else
             ($alerts
-              | map(. + {mount: (.id | sub("^disk@"; ""))})
+              | map(. + {mount: (.mount // (.id | sub("^disk@"; "")))})
               | map(select($order[.mount] != null))
               | sort_by(
                   (if .level == "critical" then 0 else 1 end),
@@ -248,9 +286,9 @@ health_disk_critical_mounts() {  # health_disk_critical_mounts <state-json>
     local state=${1:-}
     jq -r '
         [.alerts[]?
-         | select(.id | startswith("disk@"))
+         | select((.id == "disk") or (.id | startswith("disk@")))
          | select(.level == "critical")
-         | .id | sub("^disk@"; "")]
+         | (.mount // (.id | sub("^disk@"; "")))]
         | join(", ")
     ' <<<"$state" 2>/dev/null
 }
@@ -343,6 +381,16 @@ health_emit() {  # health_emit <text> <tooltip> <class>
         '{text: $text, tooltip: $tooltip, class: $class}'
 }
 
+health_markup_escape() {  # health_markup_escape <text>
+    local text=${1:-}
+    printf '%s' "$text" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'
+}
+
+health_gapify() {  # health_gapify <plain-text>
+    local text=${1:-}
+    printf '%s' "${text// /$GAP}"
+}
+
 health_hidden() {
     health_emit "" "" "hidden"
 }
@@ -366,9 +414,9 @@ health_eval_cpu_load() {  # health_eval_cpu_load <state> <detailed>
     EVAL_CLASS=$class
     [[ $class == critical ]] && EVAL_CRITICAL=1
 
-    text="$ICON_CPU_LOAD $usage%"
+    text="$ICON_CPU_LOAD$GAP$usage%"
     if (( detailed )) && [[ $freq =~ ^[0-9]+$ ]]; then
-        text+=" · $(health_format_freq "$freq")"
+        text+="$GAP$(health_gapify "$(health_format_freq "$freq")")"
     fi
     EVAL_TEXT=$text
 
@@ -407,8 +455,10 @@ health_eval_cpu_temp() {  # health_eval_cpu_temp <state> <detailed>
 
     text="${temp}°C"
     if (( detailed )) && [ -n "$avg" ]; then
-        text+=" · $(hmsg AVG_LABEL 'avg') $avg°C"
+        text+="$GAP~$avg°C"
     fi
+    # The load module normally carries the icon; add one when it is hidden.
+    health_load_shown cpu-load "$state" || text="$ICON_CPU_TEMP$GAP$text"
     EVAL_TEXT=$text
 
     EVAL_TOOLTIP=$(i18n_template \
@@ -438,9 +488,9 @@ health_eval_gpu_load() {  # health_eval_gpu_load <state> <detailed>
     EVAL_CLASS=$class
     [[ $class == critical ]] && EVAL_CRITICAL=1
 
-    text="$ICON_GPU_LOAD $busy%"
+    text="$ICON_GPU_LOAD$GAP$busy%"
     if (( detailed )); then
-        text+=" · $(health_format_vram_pair "$used" "$total")"
+        text+="$GAP$(health_gapify "$(health_format_vram_pair "$used" "$total")")"
     fi
     EVAL_TEXT=$text
 
@@ -479,8 +529,10 @@ health_eval_gpu_temp() {  # health_eval_gpu_temp <state> <detailed>
 
     text="${temp}°C"
     if (( detailed )) && [ -n "$avg" ]; then
-        text+=" · $(hmsg AVG_LABEL 'avg') $avg°C"
+        text+="$GAP~$avg°C"
     fi
+    # The load module normally carries the icon; add one when it is hidden.
+    health_load_shown gpu-load "$state" || text="$ICON_GPU_TEMP$GAP$text"
     EVAL_TEXT=$text
 
     EVAL_TOOLTIP=$(i18n_template \
@@ -522,9 +574,9 @@ health_eval_mem() {  # health_eval_mem <state> <detailed>
     EVAL_CLASS=$class
     [[ $class == critical ]] && EVAL_CRITICAL=1
 
-    text="$ICON_MEM ${used}%"
+    text="$ICON_MEM$GAP${used}%"
     if (( detailed )) && [[ $avail_mb =~ ^[0-9]+$ ]]; then
-        text+=" · $(health_format_gb "$avail_mb")"
+        text+="$GAP$(health_gapify "$(health_format_gb "$avail_mb")")"
     fi
     EVAL_TEXT=$text
 
@@ -544,7 +596,7 @@ health_eval_mem() {  # health_eval_mem <state> <detailed>
 
 health_eval_disk() {  # health_eval_disk <state> <detailed>
     local state=$1 detailed=$2
-    local selected pct class text parts joined path used free level level_label
+    local selected selected_text pct class text parts joined path used free level level_label
     local -a mount_parts=()
 
     selected=$(health_disk_selected_mount "$state")
@@ -556,15 +608,17 @@ health_eval_disk() {  # health_eval_disk <state> <detailed>
     EVAL_CLASS=$class
     [[ $class == critical ]] && EVAL_CRITICAL=1
 
+    selected_text=$(health_gapify "$(health_markup_escape "$selected")")
     if [[ $class == warning || $class == critical ]]; then
-        text="$ICON_DISK $selected ${pct}%"
+        text="$ICON_DISK$GAP$selected_text$GAP${pct}%"
     else
-        text="$ICON_DISK ${pct}%"
+        text="$ICON_DISK$GAP${pct}%"
     fi
 
     while IFS=$'\t' read -r path used free; do
         [ -n "$path" ] || continue
-        mount_parts+=("$path ${used}%")
+        path=$(health_gapify "$(health_markup_escape "$path")")
+        mount_parts+=("$path$GAP${used}%")
     done < <(jq -r '
         (.disk.mounts // [])[] | [.path, (.used_pct | tostring)] | @tsv
     ' <<<"$state" 2>/dev/null)
@@ -572,9 +626,9 @@ health_eval_disk() {  # health_eval_disk <state> <detailed>
     if (( detailed )) && (( ${#mount_parts[@]} > 0 )); then
         joined=""
         for parts in "${mount_parts[@]}"; do
-            [ -z "$joined" ] && joined=$parts || joined+=" · $parts"
+            [ -z "$joined" ] && joined=$parts || joined+="$GAP$parts"
         done
-        text="$ICON_DISK $joined"
+        text="$ICON_DISK$GAP$joined"
     fi
     EVAL_TEXT=$text
 
@@ -592,7 +646,12 @@ health_eval_disk() {  # health_eval_disk <state> <detailed>
     done < <(jq -r '
         (.alerts // []) as $alerts
         | (.disk.mounts // [])[] as $m
-        | (($alerts | map(select(.id == ("disk@" + $m.path))) | .[0].level) // "normal") as $lvl
+        | (($alerts
+             | map(select(
+                 (.id == "disk" and .mount == $m.path)
+                 or (.id == ("disk@" + $m.path))
+               ))
+             | .[0].level) // "normal") as $lvl
         | [$m.path, ($m.used_pct | tostring), ($m.free_gb | tostring), $lvl] | @tsv
     ' <<<"$state" 2>/dev/null)
 
@@ -606,6 +665,11 @@ health_eval_disk() {  # health_eval_disk <state> <detailed>
 health_eval_net() {  # health_eval_net <state> <detailed>
     local state=$1 detailed=$2
     local rx tx err drop now class text rx_compact tx_compact rx_full tx_full
+    local err_delta drop_delta hold
+
+    err_delta=$(health_system_int health_net_err_delta 1)
+    drop_delta=$(health_system_int health_net_drop_delta 1)
+    hold=$(health_system_int health_net_hold_seconds 30)
 
     read -r rx tx err drop < <(jq -r '
         [ (.net.rx_bps // "null"), (.net.tx_bps // "null"),
@@ -622,11 +686,11 @@ health_eval_net() {  # health_eval_net <state> <detailed>
                 NET_LAST_ERR_TS=0
                 NET_LAST_DROP_TS=0
             fi
-            if (( err > NET_PREV_ERR )); then
+            if (( err > NET_PREV_ERR && err - NET_PREV_ERR >= err_delta )); then
                 NET_EVENT_ERR=1
                 printf -v NET_LAST_ERR_TS '%(%s)T' -1
             fi
-            if (( drop > NET_PREV_DROP )); then
+            if (( drop > NET_PREV_DROP && drop - NET_PREV_DROP >= drop_delta )); then
                 NET_EVENT_DROP=1
                 printf -v NET_LAST_DROP_TS '%(%s)T' -1
             fi
@@ -637,8 +701,8 @@ health_eval_net() {  # health_eval_net <state> <detailed>
 
     printf -v now '%(%s)T' -1
     class=""
-    if (( now - NET_LAST_ERR_TS <= HEALTH_NET_HOLD ||
-          now - NET_LAST_DROP_TS <= HEALTH_NET_HOLD )); then
+    if (( now - NET_LAST_ERR_TS <= hold ||
+          now - NET_LAST_DROP_TS <= hold )); then
         class=critical
     fi
     EVAL_CLASS=$class
@@ -650,13 +714,13 @@ health_eval_net() {  # health_eval_net <state> <detailed>
     tx_full=$([[ $tx =~ ^[0-9]+$ ]] && health_format_rate "$tx" full || printf 'N/A')
 
     if (( detailed )); then
-        text="$ICON_NET ↓${rx_full} ↑${tx_full}"
+        text="$ICON_NET$GAP↓$(health_gapify "$rx_full")$GAP↑$(health_gapify "$tx_full")"
     else
-        text="$ICON_NET ↓${rx_compact} ↑${tx_compact}"
+        text="$ICON_NET$GAP↓${rx_compact}$GAP↑${tx_compact}"
     fi
     if [[ $class == critical ]]; then
         if [[ $err =~ ^[0-9]+$ && $drop =~ ^[0-9]+$ ]]; then
-            text+=" · e${err} d${drop}"
+            text+="${GAP}e${err}${GAP}d${drop}"
         fi
     fi
     EVAL_TEXT=$text
@@ -708,7 +772,7 @@ health_eval_module() {  # health_eval_module <id> <state> <detailed>
 health_send_notify() {  # health_send_notify <id>
     local id=${1:-}
     [ -n "$EVAL_NOTIFY_TITLE" ] || return 0
-    NOTIFY_ICON="${HEALTH_ICON[$id]:-}" notify_error \
+    NOTIFY_ICON="${HEALTH_NOTIFY_ICON[$id]:-}" notify_error \
         "$EVAL_NOTIFY_TITLE" "$EVAL_NOTIFY_BODY"
 }
 
@@ -732,14 +796,15 @@ health_threshold_notify() {  # health_threshold_notify <id> <notify-enabled>
 }
 
 health_net_notify() {  # health_net_notify <notify-enabled>
-    local notify=$1 now
+    local notify=$1 now cooldown
 
     (( EVAL_NET_EVENT )) || return 0
     (( notify )) || return 0
     health_notifications_suppressed && return 0
 
+    cooldown=$(health_system_int health_net_cooldown_seconds 300)
     printf -v now '%(%s)T' -1
-    (( now - NET_LAST_NOTIFY_TS >= HEALTH_NET_COOLDOWN )) || return 0
+    (( now - NET_LAST_NOTIFY_TS >= cooldown )) || return 0
     NET_LAST_NOTIFY_TS=$now
     health_send_notify net
 }

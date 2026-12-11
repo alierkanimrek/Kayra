@@ -40,7 +40,7 @@ source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/settings-conf.sh
 source /usr/local/lib/kayra/locale-client.sh
 
-ICON_LANGUAGE=$(printf '%b' '\U000F799')   # language
+ICON_LANGUAGE=$(printf '%b' '\U000F05CA')   # language
 NOTIFY_ICON="$ICON_LANGUAGE"
 
 LANG_DIR="/usr/local/share/kayra/lang"

@@ -37,8 +37,8 @@ source /usr/local/lib/kayra/groups-client.sh
 # The user the group is removed from.
 TARGET_USER="$(id -un)"
 
-# Material symbols used in front of every menu entry.
-ICON_MEMBER=$(printf '%b' '\U000E7EF')  # group
+# Nerd Font glyphs used in front of every menu entry.
+ICON_MEMBER=$(printf '%b' '\U000F0849')  # group
 
 # Groups that must never be removed through this menu. kayra-admin is the
 # authorization boundary of the Kayra root services: without it the service,
@@ -121,8 +121,8 @@ for group in "${USER_GROUPS[@]}"; do
     MENU_LINES+=("$ICON_MEMBER $group")
 done
 
-# Window width of the longest menu entry (icon counted as 3 characters).
-MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+# Window width of the longest menu entry (Nerd Font glyphs are one cell).
+MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
 # Close any open fuzzel windows
 pkill -x fuzzel 2>/dev/null || true

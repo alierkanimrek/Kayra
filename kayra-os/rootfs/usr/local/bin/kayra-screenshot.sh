@@ -32,8 +32,8 @@ source /usr/local/lib/kayra/i18n.sh
 source /usr/local/lib/kayra/notify.sh
 declare -n MSG=i18n_SCREENSHOT
 
-# Material Symbols "photo_camera" glyph for the notifications.
-export NOTIFY_ICON=$(printf '%b' '\U0000E412')
+# Symbols Nerd Font Mono "photo_camera" glyph for the notifications.
+export NOTIFY_ICON=$(printf '%b' '\U000F0100')
 
 MODE=${1:-full}
 OUT_DIR=${GRIM_DEFAULT_DIR:-${HOME:-}/Pictures/screenshots}

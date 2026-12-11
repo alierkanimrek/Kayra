@@ -5,10 +5,10 @@
 # The library only wraps notify-send. The i18n strings and the log messages
 # belong to the calling script, they are not handled here.
 #
-# The icon of the notification is a Material Symbols codepoint, the same
-# notation that the other Kayra scripts use. The glyph is rendered into an
-# SVG file, because the notification daemon shows icon files and icon names
-# of the icon theme, but not font glyphs.
+# The icon of the notification is a Symbols Nerd Font Mono (MDI) codepoint,
+# the same notation that the other Kayra scripts use. The glyph is rendered
+# into an SVG file, because the notification daemon shows icon files and icon
+# names of the icon theme, but not font glyphs.
 #
 # Usage:
 #   source /usr/local/lib/kayra/notify.sh
@@ -36,10 +36,10 @@
 #                   explicit timeout is also what makes notify-send's --wait
 #                   return instead of hanging forever when the notification
 #                   expires (swaync does not emit a close signal on expiry).
-#   NOTIFY_ICON     Optional icon of the notification. It is a Material
-#                   Symbols codepoint, either in the "\U000F799" or in the
-#                   "0xF799" notation. Default: none
-#   NOTIFY_ICON_FONT  Font of the icon. Default: "Material Symbols Outlined"
+#   NOTIFY_ICON     Optional icon of the notification. It is a Symbols Nerd
+#                   Font Mono (MDI) codepoint, either in the "\U000F0425" or
+#                   in the "0xF0425" notation. Default: none
+#   NOTIFY_ICON_FONT  Font of the icon. Default: "Symbols Nerd Font Mono"
 #   NOTIFY_ICON_COLOR  Color of the icon. Default: "#2e3436"
 #   NOTIFY_ICON_DIR    Directory of the generated icon files.
 #                      Default: "${XDG_CACHE_HOME:-$HOME/.cache}/kayra/notify-icons"
@@ -139,10 +139,10 @@ export LC_ALL=C.UTF-8
 : "${NOTIFY_ACTION_TIMEOUT:=300000}"
 : "${NOTIFY_ICON:=}"
 
-# Font that is used for the Material Symbols icon.
-: "${NOTIFY_ICON_FONT:=Material Symbols Outlined}"
+# Font that is used for the Nerd Font icon.
+: "${NOTIFY_ICON_FONT:=Symbols Nerd Font Mono}"
 
-# Color of the Material Symbols icon.
+# Color of the Nerd Font icon.
 : "${NOTIFY_ICON_COLOR:=#2e3436}"
 
 # Directory for the generated icon files.
@@ -150,7 +150,7 @@ export LC_ALL=C.UTF-8
 
 # notify_icon_codepoint <value>
 # Prints the Unicode codepoint of the given icon value. The value is either
-# a codepoint in the "\U000F799" or in the "0xF799" notation, or the symbol
+# a codepoint in the "\U000F0425" or in the "0xF0425" notation, or the symbol
 # itself. A value that is none of these is an icon name and has no
 # codepoint.
 notify_icon_codepoint() {
@@ -159,14 +159,14 @@ notify_icon_codepoint() {
 
     [[ -n "$value" ]] || return 1
 
-    # The "\U000F799" notation.
+    # The "\U000F0425" notation.
     if [[ "$value" =~ ^\\U([0-9A-Fa-f]{4,8})$ ]]; then
         hex="${BASH_REMATCH[1]}"
-    # The "0xF799" notation.
+    # The "0xF0425" notation.
     elif [[ "$value" =~ ^0[xX]([0-9A-Fa-f]{4,8})$ ]]; then
         hex="${BASH_REMATCH[1]}"
-    # The symbol itself. The Material Symbols are in the private use area,
-    # so a single character above U+2000 is a symbol and not a text.
+    # The symbol itself. Nerd Font glyphs are in the private use area, so a
+    # single character above U+2000 is a symbol and not text.
     elif [[ "${#value}" -eq 1 ]]; then
         local codepoint
         codepoint="$(printf '%d' "'$value")"
@@ -177,15 +177,14 @@ notify_icon_codepoint() {
         return 1
     fi
 
-    # The leading zeros of the codepoint are removed, so "\U000F799" and
-    # "\UF799" give the same result.
+    # The leading zeros of the codepoint are removed, so "\U000F0425" and
+    # "\UF0425" give the same result.
     printf '%X\n' "$((16#$hex))"
 }
 
 # notify_icon_svg <codepoint>
 # Prints the path of the icon file for the given codepoint. The file is an
-# SVG with the Material Symbols glyph as text. It is created once and then
-# reused.
+# SVG with the Nerd Font glyph as text. It is created once and then reused.
 notify_icon_svg() {
     local codepoint="${1:-}"
 
@@ -194,7 +193,10 @@ notify_icon_svg() {
     local dir="${NOTIFY_ICON_DIR}"
     mkdir -p "$dir" 2>/dev/null || return 1
 
-    local file="$dir/$codepoint.svg"
+    # Keep the font in the cache key: the same codepoint may look different
+    # when NOTIFY_ICON_FONT changes.
+    local font_key="${NOTIFY_ICON_FONT//[^A-Za-z0-9]/_}"
+    local file="$dir/${font_key}-$codepoint.svg"
 
     if [[ ! -f "$file" ]]; then
         local glyph
@@ -208,10 +210,10 @@ notify_icon_svg() {
 }
 
 # notify_icon_resolve <icon-value>
-# Prints the icon that is given to notify-send. The value is a Material
-# Symbols codepoint, for example "\U000F799". The glyph is rendered into an
-# SVG file, because the notification daemon only shows icon files and icon
-# names of the icon theme, but not font glyphs.
+# Prints the icon that is given to notify-send. The value is a Symbols Nerd
+# Font Mono (MDI) codepoint, for example "\U000F0425". The glyph is rendered
+# into an SVG file, because the notification daemon only shows icon files and
+# icon names of the icon theme, but not font glyphs.
 # A value that is no codepoint is an icon name and is passed through, so the
 # daemon looks it up in the icon theme.
 notify_icon_resolve() {

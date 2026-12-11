@@ -32,8 +32,8 @@ source /usr/local/lib/kayra/i18n.sh
 source /usr/local/lib/kayra/network.sh
 declare -n MSG=i18n_CONNECTION_CHECK
 
-# Material Symbols warning symbol.
-ICON_WARNING=$(printf '%b' '\U0000E1DA')
+# Symbols Nerd Font Mono (md-wifi_off) warning glyph.
+ICON_WARNING=$(printf '%b' '\U000F05AA')
 
 # Preserve the single-instance cleanup while still removing the PID file and
 # child processes on termination.

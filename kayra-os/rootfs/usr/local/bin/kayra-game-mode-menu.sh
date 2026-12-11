@@ -26,7 +26,7 @@ source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/game-mode-conf.sh
 
-ICON_CHECK=$(printf '%b' '\U0000E5CA')  # check
+ICON_CHECK=$(printf '%b' '\U000F012C')  # check
 
 OUTPUT=""
 while (( $# > 0 )); do
@@ -85,7 +85,7 @@ for profile in "${PROFILE_IDS[@]}"; do
 done
 
 pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
-MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 SELECTED=$(printf '%s\n' "${MENU_LINES[@]}" \
     | fuzzel --dmenu --log-no-syslog --minimal-lines --hide-prompt \
         --width="$MAX_WIDTH") || true

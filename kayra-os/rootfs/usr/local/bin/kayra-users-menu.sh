@@ -36,7 +36,7 @@ declare -a ORDER=(
     MENU_CHANGE_PASSWORD
 )
 
-# Material Symbols codepoints per menu key.
+# Symbols Nerd Font Mono (MDI) codepoints per menu key.
 declare -A ICONS=(
     [MENU_ADD_USER]="E7FE"          # person_add
     [MENU_ADD_ADMIN_USER]="E7EF"    # group
@@ -53,7 +53,7 @@ done
 pkill -x fuzzel 2>/dev/null || true
 
 # Short, fixed menu: no search input is needed.
-MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
 SELECTED=$(printf '%s\n' "${LINES[@]}" | fuzzel --dmenu --anchor=top-right \
     --log-no-syslog --minimal-lines --lines="${#LINES[@]}" \

@@ -22,6 +22,9 @@ Source -> live target:
 - Static data: `kayra-os/rootfs/usr/local/share/kayra/` -> `/usr/local/share/kayra/`
   (`lang/<code>.sh`, `data/`). `kayra-generate-keyboard-data.sh` regenerates
   `data/` and therefore runs as root.
+- Vendored font: `kayra-os/rootfs/usr/share/fonts/TTF/SymbolsNerdFontMono-Regular.ttf`
+  -> `/usr/share/fonts/TTF/`. It is shipped in the rootfs and is not an XBPS
+  package; do not add it to `packages.txt`.
 - Generated user data: `~/.cache/kayra/` (for example `devices.json`); the
   scripts that produce it run as the user, so it never goes under `/usr/local`.
 - Services: `usr/local/libexec/<service>/` and `etc/sv/<service>/`.
@@ -36,7 +39,9 @@ Source -> live target:
 
 **Do**
 - Use bash, simple design, understandable algorithms and minimal dependencies.
-- Add required packages to `kayra-os/packages.txt` and document them in the script header.
+- Add required packages to `kayra-os/packages.txt` and document them in the
+  script header. Files vendored under `rootfs/` (for example the Nerd font)
+  are not packages and must not be listed there.
 - `export LC_ALL=C.UTF-8`.
 - Write comments, variable names, and log messages in English.
 - Quote variables, validate input, and fail with a clear message.
@@ -61,7 +66,9 @@ Source -> live target:
 - Read the UI language from `lang` in `settings.conf` via `settings-conf.sh`;
   never use a `lang/current.sh` symlink.
 - Log with `klog.sh` ; with embedded only English messages.
-- Notify with `notify.sh`; use translated messages with `i18n.sh`. use Material Symbols codepoints.
+- Notify with `notify.sh`; use translated messages with `i18n.sh`.
+  Waybar, Fuzzel, notifications and SwayNC glyphs use Symbols Nerd Font Mono
+  (MDI) codepoints.
 - Read/write settings with `settings-conf.sh`.
 - Guard continuous loops with `single_instance.sh`.
 - Fuzzel: `--log-no-syslog`; `pkill -x fuzzel 2>/dev/null || true` before opening.

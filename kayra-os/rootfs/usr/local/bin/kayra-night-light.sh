@@ -43,17 +43,17 @@ source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/single-instance.sh
 
-# Material Symbols "dark_mode".
-NOTIFY_ICON=$(printf '%b' '\U0000E51C')
+# Symbols Nerd Font Mono "dark_mode".
+NOTIFY_ICON=$(printf '%b' '\U000F0594')
 
-ICON_CHECK=$(printf '%b' '\U0000E5CA')     # check
-ICON_ENABLED=$(printf '%b' '\U0000E837')   # radio_button_checked
-ICON_DISABLED=$(printf '%b' '\U0000E836')  # radio_button_unchecked
-ICON_MODE=$(printf '%b' '\U0000E8B8')      # tune
-ICON_TEMP=$(printf '%b' '\U0000E51C')      # dark_mode
-ICON_DAY=$(printf '%b' '\U0000E30D')       # wb_sunny
-ICON_TIME=$(printf '%b' '\U0000E8B5')      # schedule
-ICON_RESET=$(printf '%b' '\U0000E042')     # restore
+ICON_CHECK=$(printf '%b' '\U000F012C')     # check
+ICON_ENABLED=$(printf '%b' '\U000F043E')   # radio_button_checked
+ICON_DISABLED=$(printf '%b' '\U000F043D')  # radio_button_unchecked
+ICON_MODE=$(printf '%b' '\U000F0493')      # tune
+ICON_TEMP=$(printf '%b' '\U000F0594')      # dark_mode
+ICON_DAY=$(printf '%b' '\U000F0599')       # wb_sunny
+ICON_TIME=$(printf '%b' '\U000F0150')      # schedule
+ICON_RESET=$(printf '%b' '\U000F099B')     # restore
 
 GAMMASTEP_METHOD="wayland"
 GENERATED_CONFIG="${XDG_CACHE_HOME:-$HOME/.cache}/kayra/gammastep.ini"
@@ -336,10 +336,10 @@ cmd_run() {
     done
 }
 
-# Fuzzel width calculation used by the menus (icon counted as 3 characters).
+# Fuzzel width calculation used by the menus (glyphs are one cell).
 menu_width() {
     printf '%s\n' "$@" |
-        awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }'
+        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }'
 }
 
 # Shows a short fixed menu. Prints the selected value; returns 1 when cancelled.

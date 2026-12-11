@@ -36,13 +36,14 @@ source /usr/local/lib/kayra/i18n.sh
 source /usr/local/lib/kayra/network.sh
 declare -n MSG=i18n_WIFI_MONITOR
 
-# Material Symbols codepoints used by the Waybar module.
-ICON_WARN=$(printf '%b' '\U0000E1DA')
-ICON_L1=$(printf '%b' '\U0000EBE4')
-ICON_L2=$(printf '%b' '\U0000EBD6')
-ICON_L3=$(printf '%b' '\U0000EBE1')
-ICON_L4=$(printf '%b' '\U0000E1D8')
-ICON_BUSY=$(printf '%b' '\U0000E627')   # sync
+# Symbols Nerd Font Mono (MDI) codepoints used by the Waybar module.
+ICON_WARN=$(printf '%b' '\U000F05AA')   # md-wifi_off
+ICON_L1=$(printf '%b' '\U000F091F')     # md-wifi_strength_1
+ICON_L2=$(printf '%b' '\U000F0922')     # md-wifi_strength_2
+ICON_L3=$(printf '%b' '\U000F0925')     # md-wifi_strength_3
+ICON_L4=$(printf '%b' '\U000F0928')     # md-wifi_strength_4
+ICON_ALERT=$(printf '%b' '\U000F092B')  # md-wifi_strength_alert_outline
+ICON_BUSY=$(printf '%b' '\U000F04E6')   # md-sync
 
 RUN_DIR="${XDG_RUNTIME_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}}/wifi-monitor"
 WATCH_FLAG="$RUN_DIR/event"
@@ -105,7 +106,7 @@ internet_label() {
 
 emit_state() {
     local iface state radio block profile ssid signal ip4 ip6 connectivity
-    local icon status tooltip class internet state_text
+    local icon status tooltip class internet state_text level weak
 
     if menu_busy; then
         status="menu-scan"
@@ -201,17 +202,19 @@ emit_state() {
     [[ -n "$ip4" ]] || ip4="-"
     [[ -n "$ip6" ]] || ip6="-"
 
-    case $(net_signal_level "$signal") in
+    level=$(net_signal_level "$signal")
+    case "$level" in
         4) icon="$ICON_L4" ;;
         3) icon="$ICON_L3" ;;
         2) icon="$ICON_L2" ;;
         *) icon="$ICON_L1" ;;
     esac
 
+    weak=""
     case "$connectivity" in
-        portal)          class="portal" ;;
-        limited|none)    class="limited" ;;
-        *)               class="connected" ;;
+        portal)          class="portal"; icon="$ICON_ALERT" ;;
+        limited|none)    class="limited"; icon="$ICON_ALERT" ;;
+        *)               class="connected"; (( level == 1 )) && weak="weak" ;;
     esac
 
     internet=$(internet_label "$connectivity")
@@ -226,7 +229,9 @@ emit_state() {
         IP="$ip4" IP6="$ip6" SIGNAL="$signal" INTERNET="$internet")
 
     jq -nc --arg icon "$icon" --arg tooltip "$tooltip" --arg class "$class" \
-        '{"text": $icon, "tooltip": $tooltip, "class": $class}'
+        --arg weak "$weak" \
+        '{text: $icon, tooltip: $tooltip,
+          class: (if $weak == "" then $class else [$class, $weak] end)}'
 }
 
 # The monitor output is consumed by awk and used only as an event flag.

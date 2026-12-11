@@ -60,8 +60,8 @@ source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/settings-conf.sh
 source /usr/local/lib/kayra/services-client.sh
 
-# Icon of the notifications (Material Symbols codepoint).
-ICON_SERVICE=$(printf '%b' '\U000E726')   # services
+# Icon of the notifications (Symbols Nerd Font Mono codepoint).
+ICON_SERVICE=$(printf '%b' '\U000F0493')   # services
 NOTIFY_ICON="$ICON_SERVICE"
 
 # Returns the message of a key, the fallback is used when the key is
@@ -371,7 +371,7 @@ choose_action() {
     pkill -x fuzzel 2>/dev/null || true
 
     max_width=$(printf '%s\n' "${ACTION_LABELS[@]}" \
-        | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+        | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
     selected=$(printf '%s\n' "${ACTION_LABELS[@]}" \
         | fuzzel --dmenu --anchor=top-right \

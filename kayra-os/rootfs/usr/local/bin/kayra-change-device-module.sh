@@ -79,7 +79,7 @@ fi
 [ -n "$CURRENT_DRIVER" ] || CURRENT_DRIVER="${MSG[DRIVER_NONE]:-none}"
 
 # Ask for confirmation before the privileged operation.
-ICON_DRIVER=$(printf '%b' '\U0000E8B8')   # tune / driver settings
+ICON_DRIVER=$(printf '%b' '\U000F0493')   # tune / driver settings
 export NOTIFY_ICON="$ICON_DRIVER"
 
 body="$(i18n_template "${MSG[CONFIRM_BODY]}" \

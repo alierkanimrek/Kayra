@@ -23,8 +23,8 @@ declare -n MSG=i18n_DISPLAY_SETTINGS
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 
-# Monitor icon (Material Symbols codepoint).
-ICON=$(printf '%b' '\U000E30C')
+# Monitor icon (Symbols Nerd Font Mono codepoint).
+ICON=$(printf '%b' '\U000F0379')
 
 OUTPUT_CONF="${HOME:-}/.config/sway/output.conf"
 SWAY_CONFIG="${HOME:-}/.config/sway/config"
@@ -250,7 +250,7 @@ if (( ${#LINES[@]} == 0 )); then
 fi
 
 pkill -x fuzzel 2>/dev/null || true
-MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 SELECTED=$(printf '%s\n' "${LINES[@]}" \
     | fuzzel --dmenu --anchor=top-right --log-no-syslog \
         --hide-prompt --width="$MAX_WIDTH" "$@") || true
@@ -287,7 +287,7 @@ else
 fi
 
 pkill -x fuzzel 2>/dev/null || true
-MAX_WIDTH=$(printf '%s\n' "${ACTIONS[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+MAX_WIDTH=$(printf '%s\n' "${ACTIONS[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 CHOICE=$(printf '%s\n' "${ACTIONS[@]}" \
     | fuzzel --dmenu --anchor=top-right --log-no-syslog \
         --hide-prompt --width="$MAX_WIDTH" "$@") || true

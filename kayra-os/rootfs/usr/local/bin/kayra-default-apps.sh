@@ -94,7 +94,7 @@ declare -A MIME_LIST=(
     [ARCHIVE_MANAGER]="application/zip;application/x-tar;application/gzip;application/x-7z-compressed;application/x-rar-compressed;application/x-xz;application/x-bzip2;application/x-compressed-tar;application/x-bzip2-compressed-tar;application/x-xz-compressed-tar;application/x-zstd-compressed-tar"
 )
 
-# Material Icons glyphs per category.
+# Nerd Font glyphs per category.
 declare -A CATEGORY_ICONS=(
     [BROWSER]="E80B"           # public
     [EMAIL]="E0BE"             # email
@@ -107,9 +107,9 @@ declare -A CATEGORY_ICONS=(
     [ARCHIVE_MANAGER]="E149"   # archive
 )
 
-ICON_CURRENT=$(printf '%b' '\U0000E837')   # radio_button_checked
-ICON_OTHER=$(printf '%b' '\U0000E836')     # radio_button_unchecked
-ICON_SYSTEM=$(printf '%b' '\U0000E8B3')    # restore
+ICON_CURRENT=$(printf '%b' '\U000F043E')   # radio_button_checked
+ICON_OTHER=$(printf '%b' '\U000F043D')     # radio_button_unchecked
+ICON_SYSTEM=$(printf '%b' '\U000F02DA')    # restore
 
 # Application directories in XDG order. The first desktop id wins.
 desktop_dirs() {
@@ -551,7 +551,7 @@ show_apps() {
 
     pkill -x fuzzel 2>/dev/null || true
 
-    MAX_WIDTH=$(printf '%s\n' "${lines[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+    MAX_WIDTH=$(printf '%s\n' "${lines[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
     # Keep the prompt and the search cursor visible when the app names are
     # short; the window width includes the prompt line.
@@ -603,7 +603,7 @@ main_menu() {
 
     pkill -x fuzzel 2>/dev/null || true
 
-    MAX_WIDTH=$(printf '%s\n' "${lines[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+    MAX_WIDTH=$(printf '%s\n' "${lines[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
     selected=$(printf '%s\n' "${lines[@]}" | fuzzel --dmenu --anchor=top-right \
         --log-no-syslog --minimal-lines --lines="${#lines[@]}" \

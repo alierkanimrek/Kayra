@@ -33,8 +33,8 @@ source /usr/local/lib/kayra/i18n.sh
 source /usr/local/lib/kayra/notify.sh
 declare -n MSG=i18n_RECORD
 
-# Material Symbols "videocam" glyph for the end/error notifications.
-export NOTIFY_ICON=$(printf '%b' '\U0000E04B')
+# Symbols Nerd Font Mono "videocam" glyph for the end/error notifications.
+export NOTIFY_ICON=$(printf '%b' '\U000F0EC2')
 
 OUT_DIR=${KAYRA_RECORD_DIR:-${HOME:-}/Videos/recordings}
 case "$OUT_DIR" in

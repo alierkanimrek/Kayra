@@ -20,8 +20,8 @@ declare -n MSG=i18n_HOME_USAGE
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 
-# Icon shown on the notification (Material Symbols codepoint).
-ICON_STORAGE=$(printf '%b' '\U000F3DC')   # storage
+# Icon shown on the notification (Symbols Nerd Font Mono codepoint).
+ICON_STORAGE=$(printf '%b' '\U000F01BC')   # storage
 NOTIFY_ICON="$ICON_STORAGE"
 
 # Calculate the $HOME size in human readable format.

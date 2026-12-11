@@ -34,10 +34,10 @@ source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/i18n.sh
 declare -n MSG=i18n_BLUETOOTH_MONITOR
 
-# Material Symbols codepoints used by the Waybar module.
-ICON_ON=$(printf '%b' '\U0000E1A7')          # bluetooth
-ICON_CONNECTED=$(printf '%b' '\U0000E1A8')   # bluetooth_connected
-ICON_OFF=$(printf '%b' '\U0000E1A9')         # bluetooth_disabled
+# Symbols Nerd Font Mono (MDI) codepoints used by the Waybar module.
+ICON_ON=$(printf '%b' '\U000F00AF')          # md-bluetooth
+ICON_CONNECTED=$(printf '%b' '\U000F00B1')   # md-bluetooth_connect
+ICON_OFF=$(printf '%b' '\U000F00B2')         # md-bluetooth_off
 
 RUN_DIR="${XDG_RUNTIME_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}}/bluetooth-monitor"
 WATCH_FLAG="$RUN_DIR/event"

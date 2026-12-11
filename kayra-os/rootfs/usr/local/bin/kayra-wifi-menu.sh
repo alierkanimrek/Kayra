@@ -41,26 +41,24 @@ source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/network.sh
 declare -n MSG=i18n_WIFI_MENU
 
-# Material Symbols codepoints used in the menu entries.
-ICON_L1=$(printf '%b' '\U0000EBE4')
-ICON_L2=$(printf '%b' '\U0000EBD6')
-ICON_L3=$(printf '%b' '\U0000EBE1')
-ICON_L4=$(printf '%b' '\U0000E1D8')
-ICON_LOCK=$(printf '%b' '\U0000E73C')
-ICON_CHECK=$(printf '%b' '\U0000E5CA')
-ICON_WARN=$(printf '%b' '\U0000E1DA')
-ICON_POWER=$(printf '%b' '\U0000E8AC')
-ICON_REFRESH=$(printf '%b' '\U0000E5D5')
-ICON_SETTINGS=$(printf '%b' '\U0000E8B8')
-ICON_HIDDEN=$(printf '%b' '\U0000E8F5')
-ICON_SAVED=$(printf '%b' '\U0000E161')
-ICON_DELETE=$(printf '%b' '\U0000E872')
-ICON_BACK=$(printf '%b' '\U0000E5C4')
+# Symbols Nerd Font Mono (MDI) codepoints used in the menu entries.
+ICON_L1=$(printf '%b' '\U000F091F')
+ICON_L2=$(printf '%b' '\U000F0922')
+ICON_L3=$(printf '%b' '\U000F0925')
+ICON_L4=$(printf '%b' '\U000F0928')
+ICON_LOCK=$(printf '%b' '\U000F033E')
+ICON_CHECK=$(printf '%b' '\U000F012C')
+ICON_WARN=$(printf '%b' '\U000F05AA')
+ICON_POWER=$(printf '%b' '\U000F0425')
+ICON_REFRESH=$(printf '%b' '\U000F0450')
+ICON_SETTINGS=$(printf '%b' '\U000F0493')
+ICON_HIDDEN=$(printf '%b' '\U000F0209')
+ICON_SAVED=$(printf '%b' '\U000F0193')
+ICON_DELETE=$(printf '%b' '\U000F01B4')
+ICON_BACK=$(printf '%b' '\U000F004D')
 
-# Every Material Symbols glyph used in a label. The width helper below counts
-# each of them as three character cells, because they are rendered wider than
-# ordinary text. This also covers labels with several icons (for example the
-# active network row with signal, lock and check icons).
+# Nerd Font glyphs are wider than the primary font cell, and a row may carry
+# several icons. The width helper adds one fixed cell plus one cell per icon.
 declare -a ICON_GLYPHS=(
     "$ICON_L1" "$ICON_L2" "$ICON_L3" "$ICON_L4"
     "$ICON_LOCK" "$ICON_CHECK" "$ICON_WARN" "$ICON_POWER"
@@ -95,10 +93,8 @@ declare -a NET_SSID=()
 declare -a NET_SECURITY=()
 
 # label_width <label>
-# Prints the fuzzel width estimate. Each known Material Symbols glyph is
-# counted as three character cells; all other characters are counted once.
-# The count is dynamic, so a row with signal + lock + check icons gets three
-# icon widths instead of one.
+# Prints the fuzzel width estimate. Nerd Font glyphs are one character cell
+# wide, so the plain line length is the exact width.
 label_width() {
     local text="$1" icon stripped count=0 len=${#1}
 
@@ -109,7 +105,7 @@ label_width() {
         len=${#text}
     done
 
-    printf '%d\n' $(( ${#1} + 2 * count ))
+    printf '%d\n' $(( ${#1} + count + 1 ))
 }
 
 # Adds a menu line with a unique label. Fuzzel matches the selection by its

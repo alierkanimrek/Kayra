@@ -3,7 +3,7 @@
 # kayra-cups-monitor.sh - Waybar custom module for the CUPS print queue.
 #
 # Prints Waybar JSON ({text, tooltip, class}) on stdout. The module shows only
-# the print glyph (Material Symbols "print", U+E8AD) and only while there is at
+# the print glyph (Symbols Nerd Font Mono "print", U+E8AD) and only while there is at
 # least one active print job. When the queue is empty the text is empty and the
 # module stays hidden (Waybar "hide-empty-text"). The tooltip carries the job
 # list (id / owner / size) and the state of every printer.
@@ -45,11 +45,12 @@ source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/i18n.sh
 declare -n MSG=i18n_CUPS_MONITOR
 
-# Material Symbols codepoint shown as the module glyph (print).
-ICON=$(printf '%b' '\U0000E8AD')
+# Symbols Nerd Font Mono (md-printer) glyph shown in the Waybar module.
+ICON=$(printf '%b' '\U000F042A')
 
-# Notifications reuse the same Material glyph (notify.sh renders it).
-export NOTIFY_ICON="$ICON"
+# Notifications use the same Nerd Font print glyph.
+NOTIFY_ICON=$(printf '%b' '\U000F042A')
+export NOTIFY_ICON
 source /usr/local/lib/kayra/notify.sh
 
 for required_command in lpstat jq awk; do

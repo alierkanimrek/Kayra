@@ -35,11 +35,11 @@ declare -n MSG=i18n_CLIPBOARD_MENU
 
 MODE=${1:-copy}
 
-# Material Symbols codepoints for the management menu rows.
-ICON_DELETE=$(printf '%b' '\U000E872')   # delete
-ICON_CLEAR=$(printf '%b' '\U000E872')    # delete (clear all)
-ICON_TRUE=$(printf '%b' '\U0000E837')    # radio_button_checked
-ICON_FALSE=$(printf '%b' '\U0000E836')   # radio_button_unchecked
+# Symbols Nerd Font Mono (MDI) codepoints for the management menu rows.
+ICON_DELETE=$(printf '%b' '\U000F01B4')   # delete
+ICON_CLEAR=$(printf '%b' '\U000F01B4')    # delete (clear all)
+ICON_TRUE=$(printf '%b' '\U000F043E')    # radio_button_checked
+ICON_FALSE=$(printf '%b' '\U000F043D')   # radio_button_unchecked
 
 ORIG=()
 DISPLAY=()
@@ -252,7 +252,7 @@ clear_history() {
     local action
 
     # A single action button is enough; closing the notification cancels.
-    NOTIFY_ICON='\U000E872'
+    NOTIFY_ICON='\U000F01B4'
     action=$(notify_action "${MSG[CONFIRM_CLEAR_TITLE]}" "${MSG[CONFIRM_CLEAR]}" \
         "clear=${MSG[ACTION_CLEAR]}") || action=""
     [ "$action" = "clear" ] || exit 0

@@ -41,8 +41,8 @@ fi
 # Generate font size list
 SIZE_LIST=$(seq "$FONT_MIN" "$FONT_MAX")
 
-# Material Icons "check" glyph, same as the power mode menu.
-ICON_CHECK=$(printf '%b' '\U0000E5CA')
+# Nerd Font "check" glyph, same as the power mode menu.
+ICON_CHECK=$(printf '%b' '\U000F012C')
 
 # Build the menu lines: the current size first (marked with the check glyph),
 # then the other sizes.
@@ -55,11 +55,10 @@ mapfile -t SIZE_LINES < <(
 LINES+=("${SIZE_LINES[@]}")
 
 # Window width of the longest plain entry. Only the current-size line carries
-# an icon, and Material icons are counted as 3 columns (1 character + 2), so
-# that line is measured separately instead of applying the icon formula to
-# every line.
+# an icon; Nerd Font glyphs are one character cell wide, so the plain length is
+# enough.
 MAX_WIDTH=$(printf '%s\n' "${SIZE_LINES[@]}" \
-    | awk '{ n = length($0); if (n > m) m = n } END { print m+0 }')
+    | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 MARKED_WIDTH=$(( ${#CURRENT_LINE} + 2 ))
 if (( MARKED_WIDTH > MAX_WIDTH )); then
     MAX_WIDTH=$MARKED_WIDTH

@@ -123,7 +123,7 @@ done < <(jq -r '
 CLEAN_INDEX=-1
 if [ -n "$(input_conf_list_device_selectors "$INPUT_CONF_DEVICES")" ]; then
     CLEAN_INDEX=${#LINES[@]}
-    LINES+=("$(printf '%b' '\U000E872') ${MSG[ITEM_CLEAN]:-Remove unused device settings}")
+    LINES+=("$(printf '%b' '\U000F01B4') ${MSG[ITEM_CLEAN]:-Remove unused device settings}")
 fi
 
 if [ "${#LINES[@]}" -eq 0 ]; then
@@ -134,7 +134,7 @@ fi
 
 pkill -x fuzzel 2>/dev/null || true
 MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" |
-    awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+    awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
 SELECTED=$(printf '%s\n' "${LINES[@]}" |
     fuzzel --dmenu --anchor=top-right --log-no-syslog \
@@ -179,7 +179,7 @@ declare -a ACTIONS=(
 )
 pkill -x fuzzel 2>/dev/null || true
 MAX_WIDTH=$(printf '%s\n' "${ACTIONS[@]}" |
-    awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+    awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
 ACTION=$(printf '%s\n' "${ACTIONS[@]}" |
     fuzzel --dmenu --anchor=top-right --log-no-syslog \

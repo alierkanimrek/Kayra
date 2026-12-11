@@ -125,8 +125,8 @@ fi
 
 PRIMARY_GROUP=$(id -gn "$TARGET_USER")
 
-ICON_MEMBER=$(printf '%b' '\U000E837')    # radio_button_checked
-ICON_UNCHECKED=$(printf '%b' '\U000E836') # radio_button_unchecked
+ICON_MEMBER=$(printf '%b' '\U000F043E')    # radio_button_checked
+ICON_UNCHECKED=$(printf '%b' '\U000F043D') # radio_button_unchecked
 
 declare -A MEMBER=()
 declare -a MENU_LINES=()
@@ -154,7 +154,7 @@ fi
 pkill -x fuzzel 2>/dev/null || true
 
 # Variable-length list: show a search prompt and leave the height to fuzzel.
-MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
 SELECTED=$(printf '%s\n' "${MENU_LINES[@]}" | fuzzel --dmenu \
     --log-no-syslog --prompt="$(msg_text PROMPT_SELECT_GROUP 'Select group: ')" \

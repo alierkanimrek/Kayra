@@ -139,17 +139,17 @@ cmd_menu() {
     fi
 
     local -a LINES=(
-        "$(printf '%b' "\U000E145") ${MENU[ADD]}"
-        "$(printf '%b' "\U000E15B") ${MENU[REMOVE]}"
-        "$(printf '%b' "\U000E9F6") ${MENU[TOGGLE]}"
-        "$(printf '%b' "\U000E3C9") ${MENU[EDIT]}"
-        "$(printf '%b' "\U000E037") ${MENU[RUN]}"
+        "$(printf '%b' "\U000F0415") ${MENU[ADD]}"
+        "$(printf '%b' "\U000F01B4") ${MENU[REMOVE]}"
+        "$(printf '%b' "\U000F0521") ${MENU[TOGGLE]}"
+        "$(printf '%b' "\U000F03EB") ${MENU[EDIT]}"
+        "$(printf '%b' "\U000F040A") ${MENU[RUN]}"
     )
 
     pkill -x fuzzel 2>/dev/null || true
 
     local max_width selected
-    max_width=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+    max_width=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
     selected=$(printf '%s\n' "${LINES[@]}" | fuzzel --dmenu --anchor=top-right \
         --log-no-syslog --minimal-lines --lines="${#LINES[@]}" \
@@ -236,7 +236,7 @@ cmd_remove() {
     pkill -x fuzzel 2>/dev/null || true
 
     local max_width selected
-    max_width=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+    max_width=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
     selected=$(printf '%s\n' "${LINES[@]}" | fuzzel --dmenu --anchor=top-right \
         --log-no-syslog --minimal-lines --lines="${#LINES[@]}" \
@@ -283,7 +283,7 @@ cmd_toggle() {
     pkill -x fuzzel 2>/dev/null || true
 
     local max_width selected
-    max_width=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+    max_width=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
     selected=$(printf '%s\n' "${LINES[@]}" | fuzzel --dmenu --anchor=top-right \
         --log-no-syslog --minimal-lines --lines="${#LINES[@]}" \

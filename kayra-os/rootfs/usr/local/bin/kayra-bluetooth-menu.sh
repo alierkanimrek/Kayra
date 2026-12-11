@@ -24,13 +24,13 @@ source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 declare -n MSG=i18n_BLUETOOTH_MENU
 
-# Material Symbols codepoints used in the menu entries.
-ICON_BT=$(printf '%b' '\U0000E1A7')        # bluetooth
-ICON_CONNECTED=$(printf '%b' '\U0000E1A8') # bluetooth_connected
-ICON_ADD=$(printf '%b' '\U0000E145')       # add
-ICON_SCAN=$(printf '%b' '\U0000E8B6')      # search
-ICON_POWER=$(printf '%b' '\U0000E8AC')     # power_settings_new
-ICON_CHECK=$(printf '%b' '\U0000E5CA')     # check
+# Symbols Nerd Font Mono (MDI) codepoints used in the menu entries.
+ICON_BT=$(printf '%b' '\U000F00AF')        # bluetooth
+ICON_CONNECTED=$(printf '%b' '\U000F00B1') # bluetooth_connected
+ICON_ADD=$(printf '%b' '\U000F0415')       # add
+ICON_SCAN=$(printf '%b' '\U000F0349')      # search
+ICON_POWER=$(printf '%b' '\U000F0425')     # power_settings_new
+ICON_CHECK=$(printf '%b' '\U000F012C')     # check
 
 require_command() {
     local command_name="$1"
@@ -137,7 +137,7 @@ fi
 
 # --- Show the menu --------------------------------------------------------
 LINES=("${menu_lines[@]}")
-MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
 pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
 selection=$(printf '%s\n' "${menu_lines[@]}" \

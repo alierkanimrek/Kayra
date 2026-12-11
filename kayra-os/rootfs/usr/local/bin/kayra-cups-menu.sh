@@ -23,8 +23,8 @@ source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/i18n.sh
 declare -n MSG=i18n_CUPS_MENU
 
-# The notifications use the same Material glyph as the module (print).
-export NOTIFY_ICON=$(printf '%b' '\U0000E8AD')
+# Notifications use the same Nerd Font glyph as the module (print).
+export NOTIFY_ICON=$(printf '%b' '\U000F042A')
 source /usr/local/lib/kayra/notify.sh
 
 
@@ -36,7 +36,7 @@ if [ "${#LINES[@]}" -eq 0 ] || [ -z "${LINES[0]}" ]; then
     exit 0
 fi
 
-MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
 pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
 sel=$(printf '%s\n' "${LINES[@]}" | fuzzel --dmenu --anchor=top-right --log-no-syslog \

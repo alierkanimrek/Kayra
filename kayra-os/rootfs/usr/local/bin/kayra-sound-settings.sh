@@ -33,11 +33,11 @@ declare -n MSG=i18n_SOUND_SETTINGS
 
 source /usr/local/lib/kayra/klog.sh
 
-# Material Symbols codepoints.
-NOTIFY_ICON=$(printf '%b' '\U0000E050')     # volume_up
+# Symbols Nerd Font Mono (MDI) codepoints.
+NOTIFY_ICON=$(printf '%b' '\U000F057E')     # volume_up
 source /usr/local/lib/kayra/notify.sh
 
-ICON_CHECK=$(printf '%b' '\U0000E5CA')      # check
+ICON_CHECK=$(printf '%b' '\U000F012C')      # check
 
 SINK='@DEFAULT_AUDIO_SINK@'
 SOURCE='@DEFAULT_AUDIO_SOURCE@'
@@ -143,7 +143,7 @@ choose_value() {  # choose_value <prompt> <current> <value...>
     done
 
     max_width=$(printf '%s\n' "${lines[@]}" |
-        awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
     prompt_width=$(( ${#prompt} + 1 ))
     (( prompt_width > max_width )) && max_width=$prompt_width
 
@@ -338,7 +338,7 @@ while :; do
     done
 
     MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" |
-        awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
     pkill -x fuzzel 2>/dev/null || true
     [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true

@@ -39,14 +39,14 @@ declare -n MSG=i18n_SHARE_MENU
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 
-# Material Symbols codepoints for the menu rows.
-ICON_CONNECT=$(printf '%b' '\U0000E2C4')   # folder_shared
-ICON_PUBLIC=$(printf '%b' '\U0000E2C8')    # folder_open
-ICON_EMAIL=$(printf '%b' '\U0000E163')     # send
-ICON_COPY=$(printf '%b' '\U0000E14D')      # content_copy
+# Symbols Nerd Font Mono (MDI) codepoints for the menu rows.
+ICON_CONNECT=$(printf '%b' '\U000F024C')   # folder_shared
+ICON_PUBLIC=$(printf '%b' '\U000F0770')    # folder_open
+ICON_EMAIL=$(printf '%b' '\U000F048A')     # send
+ICON_COPY=$(printf '%b' '\U000F018F')      # content_copy
 
 # Notification icon (share).
-NOTIFY_ICON='\U0000E80D'
+NOTIFY_ICON='\U000F0497'
 
 # Selected files, filled by the "send" subcommand.
 declare -a FILES=()
@@ -91,7 +91,7 @@ show_menu() {
 
     prepare_menu
     width=$(printf '%s\n' "$@" | \
-        awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
     selected=$(printf '%s\n' "$@" | \
         fuzzel --dmenu --anchor=top-right --log-no-syslog --minimal-lines \

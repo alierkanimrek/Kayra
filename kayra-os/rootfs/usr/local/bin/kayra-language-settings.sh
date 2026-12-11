@@ -41,9 +41,9 @@ LANG_DIR="/usr/local/share/kayra/lang"
 REGISTRY="$LANG_DIR/languages.tsv"
 SET_LANGUAGE="/usr/local/bin/kayra-set-language.sh"
 
-ICON_CURRENT=$(printf '%b' '\U0000E837')   # radio_button_checked
-ICON_OTHER=$(printf '%b' '\U0000E836')     # radio_button_unchecked
-ICON_ADD=$(printf '%b' '\U0000E145')       # add
+ICON_CURRENT=$(printf '%b' '\U000F043E')   # radio_button_checked
+ICON_OTHER=$(printf '%b' '\U000F043D')     # radio_button_unchecked
+ICON_ADD=$(printf '%b' '\U000F0415')       # add
 
 if [[ ! -r "$REGISTRY" ]]; then
     log ERROR "Language registry is missing: $REGISTRY"
@@ -116,8 +116,8 @@ fi
 # Close any existing fuzzel processes
 pkill -x fuzzel 2>/dev/null || true
 
-# Window width of the longest menu entry (icon counted as 3 characters)
-MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+# Window width of the longest menu entry (Nerd Font glyphs are one cell)
+MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
 SELECTED=$(printf '%s\n' "${LINES[@]}" | fuzzel --dmenu --anchor=top-right --log-no-syslog \
     --minimal-lines --lines="${#LINES[@]}" --width="$MAX_WIDTH" --hide-prompt "$@") || true

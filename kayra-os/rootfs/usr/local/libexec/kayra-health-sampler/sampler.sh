@@ -101,6 +101,7 @@ DISK_ORDER=()
 
 GPU_SRC=none
 NVSMI=""
+GPU_TEMP_NVIDIA=null
 
 INTERVAL=5
 RELOG=0
@@ -314,6 +315,12 @@ collect_temps() {
         done
     fi
 
+    # nvidia-smi is polled on its own cadence; reuse the last temperature
+    # reading between polls so the module does not flicker.
+    if [[ -z ${chip_max[gpu]:-} && $GPU_SRC == nvidia && $GPU_TEMP_NVIDIA != null ]]; then
+        chip_max[gpu]=$(( GPU_TEMP_NVIDIA * 1000 ))
+    fi
+
     TEMP_CPU=null TEMP_GPU=null TEMP_DISK=null TEMP_MAX=null
     if [[ -n ${chip_max[cpu]:-} ]]; then
         TEMP_CPU=$(( chip_max[cpu] / 1000 ))
@@ -405,24 +412,28 @@ collect_gpu_amd() {
 }
 
 collect_gpu_nvidia() {
-    local output usage used total
-    local busy=0 sum_used=0 sum_total=0 any=0
+    local output usage used total temp
+    local busy=0 sum_used=0 sum_total=0 any=0 max_temp=-1
 
     [[ -n $NVSMI ]] || return
     output=$(timeout 3 "$NVSMI" \
-        --query-gpu=utilization.gpu,memory.used,memory.total \
+        --query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu \
         --format=csv,noheader,nounits 2>/dev/null) || return
 
-    while IFS=',' read -r usage used total; do
+    while IFS=',' read -r usage used total temp; do
         usage=${usage// /}
         used=${used// /}
         total=${total// /}
+        temp=${temp// /}
         [[ $usage =~ ^[0-9]+$ && $used =~ ^[0-9]+$ && $total =~ ^[0-9]+$ ]] ||
             continue
         any=1
         (( usage > busy )) && busy=$usage
         sum_used=$((sum_used + used))
         sum_total=$((sum_total + total))
+        if [[ $temp =~ ^[0-9]+$ ]] && (( temp > max_temp )); then
+            max_temp=$temp
+        fi
     done <<<"$output"
 
     if (( any )); then
@@ -430,6 +441,7 @@ collect_gpu_nvidia() {
         GPU_VRAM_USED=$sum_used
         GPU_VRAM_TOTAL=$sum_total
     fi
+    (( max_temp >= 0 )) && GPU_TEMP_NVIDIA=$max_temp
 }
 
 collect_disk() {

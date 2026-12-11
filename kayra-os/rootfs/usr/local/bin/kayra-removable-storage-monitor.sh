@@ -30,11 +30,12 @@ source /usr/local/lib/kayra/i18n.sh
 source /usr/local/lib/kayra/keybindings.sh
 declare -n MSG=I18N_REMOVABLE_STORAGE_MONITOR
 
-# Material Symbols codepoints used by the module and its notifications.
-ICON_STORAGE=$(printf '%b' '\U0000E1DB')   # storage
+# Symbols Nerd Font Mono (md-harddisk) glyph used by the Waybar module.
+ICON_STORAGE=$(printf '%b' '\U000F02CA')   # md-harddisk
 
-# The notifications use the same Material glyph (notify.sh renders it).
-export NOTIFY_ICON="$ICON_STORAGE"
+# Notifications use the same Nerd Font storage glyph.
+NOTIFY_ICON=$(printf '%b' '\U000F02CA')
+export NOTIFY_ICON
 source /usr/local/lib/kayra/notify.sh
 
 RUN_DIR="${XDG_RUNTIME_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}}/removable-storage-monitor"

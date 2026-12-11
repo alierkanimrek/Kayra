@@ -21,7 +21,7 @@ declare -n MSG=I18N_REMOVABLE_FORMAT
 source /usr/local/lib/kayra/storage-guard.sh
 
 # The notifications use the storage glyph (notify.sh renders it).
-NOTIFY_ICON=$(printf '%b' '\U0000E1DB')   # storage
+NOTIFY_ICON=$(printf '%b' '\U000F02CA')   # storage
 source /usr/local/lib/kayra/notify.sh
 
 HELPER=/usr/local/libexec/kayra-storage/format-helper

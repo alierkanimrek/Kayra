@@ -28,13 +28,13 @@ source /usr/local/lib/kayra/input-conf.sh
 
 input_conf_ensure
 
-# Material Design Nerd Font icons per menu key.
+# Symbols Nerd Font Mono (MDI) icons per menu key.
 declare -A ICONS=(
-    [TOUCHPAD]="E8B8"
-    [MOUSE]="E323"
-    [TOUCHSCREEN]="E30C"
-    [DEVICES]="E1B1"
-    [RESET]="E5C9"
+    [TOUCHPAD]="F07CB"
+    [MOUSE]="F037D"
+    [TOUCHSCREEN]="F0379"
+    [DEVICES]="F0FB0"
+    [RESET]="F099B"
 )
 
 declare -a ORDER=(
@@ -61,7 +61,7 @@ fi
 pkill -x fuzzel 2>/dev/null || true
 
 MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" |
-    awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')
+    awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
 
 SELECTED=$(printf '%s\n' "${LINES[@]}" |
     fuzzel --dmenu --anchor=top-right --log-no-syslog \
