@@ -6,8 +6,8 @@
 # keyboard settings, touch and mouse, display, night light, date/time, sound,
 # network, devices, printing and scanning, power mode, lock/suspend,
 # notification behavior, default applications, settings, startup commands,
-# services, system health limits, user administration and the software update
-# check.
+# services, system health settings, user administration and the software
+# update check.
 #
 # The initial setup entries listed in SETUP_ONLY can be hidden with the
 # hide_setup_items setting; the Settings entry always stays visible so the
@@ -63,7 +63,6 @@ declare -a ORDER=(
 declare -A ADMIN_ONLY=(
     [POWER_MODE]=1
     [SERVICES]=1
-    [HEALTH]=1
     [USERS]=1
     [UPDATES]=1
 )
@@ -231,8 +230,7 @@ case "${SELECTED#* }" in
         "/usr/local/bin/kayra-show-services.sh" &
         ;;
     "${system_menu[HEALTH]}")
-        # Health service limits; the Waybar module preferences are added here
-        # when their user settings are defined.
+        # Health module preferences and, for administrators, the monitoring limits.
         "/usr/local/bin/kayra-health-settings.sh" &
         ;;
     "${system_menu[USERS]}")

@@ -12,12 +12,12 @@
 #         echo "health service is not running"
 #     fi
 #
-#     health_set_thresholds '{"health_cpu_warn_percent": 88}'
+#     health_set_thresholds '{"health_proc_warn_percent": 88}'
 #     if health_result_ok; then
 #         echo "saved"
 #     fi
 #
-#     health_open_menu cpu
+#     health_open_menu module:cpu-load
 #
 # API
 #   health_call <cmd> [data-json]
@@ -33,10 +33,9 @@
 #       Requests a threshold update. The service validates every key and value
 #       before writing /etc/kayra/kayra.conf and signalling the sampler.
 #   health_open_menu [filter]
-#       Opens the health settings front-end with a filter (cpu, gpu, memory,
-#       disk, general or all; default: all). It execs
-#       /usr/local/bin/kayra-health-settings.sh, so the calling script is
-#       replaced by the menu.
+#       Opens the health settings front-end with a module filter, for example
+#       module:cpu-load. It execs /usr/local/bin/kayra-health-settings.sh, so
+#       the calling script is replaced by the menu.
 #   health_result_ok
 #       Returns 0 when the last res has ok=true.
 #   health_result_code

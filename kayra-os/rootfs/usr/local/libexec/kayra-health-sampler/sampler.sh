@@ -346,7 +346,7 @@ collect_net() {
         read -r value <"$file/rx_errors" 2>/dev/null && [[ $value =~ ^[0-9]+$ ]] &&
             err=$((err + value))
         read -r value <"$file/rx_dropped" 2>/dev/null && [[ $value =~ ^[0-9]+$ ]] &&
-            err=$((err + value))
+            drop=$((drop + value))
         read -r value <"$file/tx_errors" 2>/dev/null && [[ $value =~ ^[0-9]+$ ]] &&
             err=$((err + value))
         read -r value <"$file/tx_dropped" 2>/dev/null && [[ $value =~ ^[0-9]+$ ]] &&
@@ -594,7 +594,10 @@ evaluate_alerts() {
 
     AL_SEEN=()
     consider cpu cpu "" "$CPU_USAGE" \
-        "${HS_CFG[health_cpu_warn_percent]}" "${HS_CFG[health_cpu_crit_percent]}" \
+        "${HS_CFG[health_proc_warn_percent]}" "${HS_CFG[health_proc_crit_percent]}" \
+        higher "%"
+    consider gpu gpu "" "$GPU_BUSY" \
+        "${HS_CFG[health_proc_warn_percent]}" "${HS_CFG[health_proc_crit_percent]}" \
         higher "%"
     consider mem mem "" "$MEM_PCT" \
         "${HS_CFG[health_mem_avail_warn_percent]}" "${HS_CFG[health_mem_avail_crit_percent]}" \
@@ -652,8 +655,8 @@ write_state() {
         --argjson interval_ms "$((INTERVAL * 1000))" \
         --argjson th_relog "$RELOG" \
         --arg th_mounts "${HS_CFG[health_disk_mounts]}" \
-        --argjson th_cpu_warn "${HS_CFG[health_cpu_warn_percent]}" \
-        --argjson th_cpu_crit "${HS_CFG[health_cpu_crit_percent]}" \
+        --argjson th_proc_warn "${HS_CFG[health_proc_warn_percent]}" \
+        --argjson th_proc_crit "${HS_CFG[health_proc_crit_percent]}" \
         --argjson th_mem_warn "${HS_CFG[health_mem_avail_warn_percent]}" \
         --argjson th_mem_crit "${HS_CFG[health_mem_avail_crit_percent]}" \
         --argjson th_tcpu_warn "${HS_CFG[health_temp_cpu_warn_c]}" \
@@ -687,8 +690,8 @@ write_state() {
                 interval_seconds: ($interval_ms / 1000 | floor),
                 relog_seconds: $th_relog,
                 disk_mounts: $th_mounts,
-                cpu_warn_percent: $th_cpu_warn,
-                cpu_crit_percent: $th_cpu_crit,
+                proc_warn_percent: $th_proc_warn,
+                proc_crit_percent: $th_proc_crit,
                 mem_avail_warn_percent: $th_mem_warn,
                 mem_avail_crit_percent: $th_mem_crit,
                 temp_cpu_warn_c: $th_tcpu_warn,

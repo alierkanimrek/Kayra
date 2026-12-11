@@ -2,32 +2,39 @@
 #
 # kayra-health-settings.sh - Kayra system health settings menu.
 #
-# Opens the system health front-end. Without arguments it shows the System
-# Health menu, which currently contains the monitoring limits entry. The entry
-# opens the health service parameters one by one. With --filter it opens the
-# limits menu directly for a Waybar module click:
+# Opens the system health front-end. Without arguments it lists the seven
+# health modules. Selecting a module opens its submenu:
 #
-#   --filter cpu       CPU usage and CPU temperature thresholds
-#   --filter gpu       GPU temperature thresholds
-#   --filter memory    available-memory thresholds
-#   --filter disk      disk usage thresholds and monitored mount points
-#   --filter general   sampling interval and alert repeat interval
-#   --filter all       every health service parameter
+#   <module>                    visibility toggle
+#   Critical notifications      per-module notification toggle
+#   Detailed view               summary/detail toggle
+#   Monitoring limits           admin only; opens the limits menu
 #
-# Every change is sent to the kayra-health-services job socket. The service
-# validates the value, writes /etc/kayra/kayra.conf, emits an event and sends
-# SIGHUP to the sampler. The menu then reloads the effective values and returns
-# to the same list. Escape leaves the limits list; in a direct --filter run it
-# leaves the script, and in the System Health menu it returns to the parent
-# menu.
+# With --filter module:<id> the module submenu is opened directly for a Waybar
+# click:
 #
-# Only members of the fixed kayra-admin group can reach the service socket; a
-# regular user exits silently. There is no direct file write and no pkexec.
+#   --filter module:cpu-load
+#   --filter module:cpu-temp
+#   --filter module:gpu-load
+#   --filter module:gpu-temp
+#   --filter module:mem
+#   --filter module:disk
+#   --filter module:net
+#
+# The limits menu keeps its own admin-only filters (proc, cpu-temp, gpu-temp,
+# memory, disk, net, general, all). It is only reachable through the admin
+# "Monitoring limits" row. The script never writes a threshold itself: every
+# change is sent to the kayra-health-services job socket, which validates the
+# value, writes /etc/kayra/kayra.conf and signals the sampler.
+#
+# Normal users can change their own visibility, notification and detail
+# settings. They cannot open the limits menu; the service socket remains the
+# authorization boundary. No direct file write and no pkexec are used.
 #
 # The menu labels and messages come from i18n_HEALTH_SETTINGS in the language
 # file. Log messages are English.
 #
-# Usage: kayra-health-settings.sh [--filter cpu|gpu|memory|disk|general|all]
+# Usage: kayra-health-settings.sh [--filter module:<id>]
 #
 # Used commands: fuzzel, pkill, awk, jq (via health-client.sh), socat and
 #                flock (via socat-link.sh), log (via klog.sh), notify_*
@@ -38,7 +45,6 @@ set -uo pipefail
 export LC_ALL=C.UTF-8
 
 source /usr/local/lib/kayra/admin.sh
-require_kayra_admin
 
 # Keep a missing language array harmless on a partial deployment.
 declare -A i18n_HEALTH_SETTINGS=()
@@ -48,6 +54,7 @@ declare -n MSG=i18n_HEALTH_SETTINGS
 
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
+source /usr/local/lib/kayra/settings-conf.sh
 source /usr/local/lib/kayra/health-client.sh
 
 # Return a message from the active language array; the fallback is used when
@@ -65,14 +72,75 @@ trim() {
     printf '%s' "$value"
 }
 
+setting_get() {  # setting_get <key> <default>
+    local key=$1 default=$2 value
+    value=$(conf_get "$key" 2>/dev/null | head -n1)
+    [ -n "$value" ] || value=$default
+    printf '%s' "$value"
+}
+
+setting_set() {  # setting_set <key> <value>
+    local key=$1 value=$2
+    mkdir -p "$(dirname "$CONFIG_FILE")" 2>/dev/null || return 1
+    [ -f "$CONFIG_FILE" ] || : >"$CONFIG_FILE" || return 1
+    if grep -q "^${key}=" "$CONFIG_FILE"; then
+        conf_set "$key" "$value" || return 1
+    else
+        printf '%s="%s"\n' "$key" "$value" >>"$CONFIG_FILE" || return 1
+    fi
+}
+
+setting_toggle() {  # setting_toggle <key> <default> -> prints new value
+    local key=$1 default=$2 current new_value
+    current=$(setting_get "$key" "$default")
+    if [ "$current" = "true" ]; then
+        new_value=false
+    else
+        new_value=true
+    fi
+    setting_set "$key" "$new_value" || return 1
+    printf '%s' "$new_value"
+}
+
+setting_is_true() {  # setting_is_true <key> <default>
+    [ "$(setting_get "$1" "$2")" = "true" ]
+}
+
+module_label() {  # module_label <id>
+    msg_text "${MODULE_LABEL_KEYS[$1]:-}" "$1"
+}
+
+module_visible() {  # module_visible <id>
+    setting_is_true show_health_info false || return 1
+    setting_is_true "${MODULE_SETTING_KEYS[$1]:-}" true
+}
+
+module_notify() {  # module_notify <id>
+    local default=false
+    [ "$1" = "disk" ] && default=true
+    setting_is_true "${MODULE_NOTIFY_KEYS[$1]:-}" "$default"
+}
+
+module_detailed() {  # module_detailed <id>
+    setting_is_true "${MODULE_DETAIL_KEYS[$1]:-}" false
+}
+
+toggle_icon() {  # toggle_icon <0|1>
+    if [ "${1:-0}" -eq 1 ]; then
+        printf '%s' "$ICON_TRUE"
+    else
+        printf '%s' "$ICON_FALSE"
+    fi
+}
+
 # Stable display order, matching the schema used by the sampler and the
 # service handler. The service remains the authority for the allowed keys.
 declare -a KEY_ORDER=(
     health_interval_seconds
     health_relog_seconds
     health_disk_mounts
-    health_cpu_warn_percent
-    health_cpu_crit_percent
+    health_proc_warn_percent
+    health_proc_crit_percent
     health_mem_avail_warn_percent
     health_mem_avail_crit_percent
     health_temp_cpu_warn_c
@@ -83,24 +151,101 @@ declare -a KEY_ORDER=(
     health_disk_crit_percent
 )
 
-# The filter names are stable command-line ids used by Waybar clicks and other
-# front-ends. The visible labels are not used for matching.
+# The limit menu filter names are stable command-line ids used by the module
+# submenu. The visible labels are not used for matching.
 declare -A FILTER_KEYS=(
-    [cpu]="health_cpu_warn_percent health_cpu_crit_percent health_temp_cpu_warn_c health_temp_cpu_crit_c"
-    [gpu]="health_temp_gpu_warn_c health_temp_gpu_crit_c"
+    [proc]="health_proc_warn_percent health_proc_crit_percent"
+    [cpu-temp]="health_temp_cpu_warn_c health_temp_cpu_crit_c"
+    [gpu-temp]="health_temp_gpu_warn_c health_temp_gpu_crit_c"
     [memory]="health_mem_avail_warn_percent health_mem_avail_crit_percent"
     [disk]="health_disk_warn_percent health_disk_crit_percent health_disk_mounts"
     [general]="health_interval_seconds health_relog_seconds"
     [all]="${KEY_ORDER[*]}"
 )
 
+# Module registry. The order is the main-menu order.
+declare -a MODULE_IDS=(
+    cpu-load
+    cpu-temp
+    gpu-load
+    gpu-temp
+    mem
+    disk
+    net
+)
+
+declare -A MODULE_LABEL_KEYS=(
+    [cpu-load]=MODULE_CPU_LOAD
+    [cpu-temp]=MODULE_CPU_TEMP
+    [gpu-load]=MODULE_GPU_LOAD
+    [gpu-temp]=MODULE_GPU_TEMP
+    [mem]=MODULE_MEM
+    [disk]=MODULE_DISK
+    [net]=MODULE_NET
+)
+
+declare -A MODULE_SETTING_KEYS=(
+    [cpu-load]=health_module_cpu_load
+    [cpu-temp]=health_module_cpu_temp
+    [gpu-load]=health_module_gpu_load
+    [gpu-temp]=health_module_gpu_temp
+    [mem]=health_module_mem
+    [disk]=health_module_disk
+    [net]=health_module_net
+)
+
+declare -A MODULE_NOTIFY_KEYS=(
+    [cpu-load]=health_notify_cpu_load
+    [cpu-temp]=health_notify_cpu_temp
+    [gpu-load]=health_notify_gpu_load
+    [gpu-temp]=health_notify_gpu_temp
+    [mem]=health_notify_mem
+    [disk]=health_notify_disk
+    [net]=health_notify_net
+)
+
+declare -A MODULE_DETAIL_KEYS=(
+    [cpu-load]=health_module_cpu_load_detailed
+    [cpu-temp]=health_module_cpu_temp_detailed
+    [gpu-load]=health_module_gpu_load_detailed
+    [gpu-temp]=health_module_gpu_temp_detailed
+    [mem]=health_module_mem_detailed
+    [disk]=health_module_disk_detailed
+    [net]=health_module_net_detailed
+)
+
+declare -A MODULE_LIMIT_FILTERS=(
+    [cpu-load]=proc
+    [cpu-temp]=cpu-temp
+    [gpu-load]=proc
+    [gpu-temp]=gpu-temp
+    [mem]=memory
+    [disk]=disk
+    [net]=net
+)
+
+declare -A MODULE_ICONS=(
+    [cpu-load]=$(printf '%b' '\U0000E9E4')
+    [cpu-temp]=$(printf '%b' '\U000F15D')
+    [gpu-load]=$(printf '%b' '\U0000E30C')
+    [gpu-temp]=$(printf '%b' '\U0000E1FF')
+    [mem]=$(printf '%b' '\U000F7A3')
+    [disk]=$(printf '%b' '\U0000E1DB')
+    [net]=$(printf '%b' '\U0000E9F4')
+)
+
+# State icons (Material Icons, same as kayra-settings-menu.sh)
+ICON_TRUE=$(printf '%b' '\U0000E837')      # radio_button_checked
+ICON_FALSE=$(printf '%b' '\U0000E836')     # radio_button_unchecked
+ICON_LIMITS=$(printf '%b' '\U0000E429')    # tune
+
 # Language keys for the variable labels and units.
 declare -A LABEL_KEYS=(
     [health_interval_seconds]=LABEL_INTERVAL
     [health_relog_seconds]=LABEL_RELOG
     [health_disk_mounts]=LABEL_MOUNTS
-    [health_cpu_warn_percent]=LABEL_CPU_WARN
-    [health_cpu_crit_percent]=LABEL_CPU_CRIT
+    [health_proc_warn_percent]=LABEL_PROC_WARN
+    [health_proc_crit_percent]=LABEL_PROC_CRIT
     [health_mem_avail_warn_percent]=LABEL_MEM_WARN
     [health_mem_avail_crit_percent]=LABEL_MEM_CRIT
     [health_temp_cpu_warn_c]=LABEL_TEMP_CPU_WARN
@@ -114,8 +259,8 @@ declare -A LABEL_KEYS=(
 declare -A UNIT_KEYS=(
     [health_interval_seconds]=UNIT_SECONDS
     [health_relog_seconds]=UNIT_SECONDS
-    [health_cpu_warn_percent]=UNIT_PERCENT
-    [health_cpu_crit_percent]=UNIT_PERCENT
+    [health_proc_warn_percent]=UNIT_PERCENT
+    [health_proc_crit_percent]=UNIT_PERCENT
     [health_mem_avail_warn_percent]=UNIT_PERCENT
     [health_mem_avail_crit_percent]=UNIT_PERCENT
     [health_temp_cpu_warn_c]=UNIT_CELSIUS
@@ -554,25 +699,115 @@ limits_menu() {  # limits_menu <filter> -> 0 cancelled/closed, 1 error
     done
 }
 
-main_menu() {  # main_menu -> 0 closed, 1 error
+net_menu() {  # net_menu -> only admin reaches this
     local -a lines=()
     local selection
-    local limits_label
+    local interval
 
-    limits_label=$(msg_text ITEM_LIMITS 'Monitoring limits')
-    lines+=("$limits_label")
-    # The Waybar module user preferences entry is added here when its settings
-    # are defined. It is intentionally not rendered as a dead row.
+    interval=$(msg_text MSG_NET_HOLD 'Alert hold: {SECONDS} s')
+    interval=$(i18n_template "$interval" SECONDS=30)
+
+    lines+=("$(msg_text MSG_NET_DROP_CRITICAL 'Drop increase: critical')")
+    lines+=("$(msg_text MSG_NET_ERROR_CRITICAL 'Error increase: critical')")
+    lines+=("$interval")
+    lines+=("$(msg_text MSG_NET_SAMPLING 'Sampling interval')")
 
     while :; do
         selection=$(show_short_menu "${lines[@]}") || return 0
-
         case $selection in
-            "$limits_label")
-                limits_menu all || return 1
+            "$(msg_text MSG_NET_SAMPLING 'Sampling interval')")
+                limits_menu general || return 1
                 ;;
             *) ;;
         esac
+    done
+}
+
+module_menu() {  # module_menu <id>
+    local id=${1:-}
+    local -a lines=()
+    local selection index
+    local label
+
+    [[ -n ${MODULE_SETTING_KEYS[$id]+x} ]] || {
+        log ERROR "unknown health module: $id" >&2
+        notify_error "$(msg_text NOTIFY_TITLE 'System Health')" \
+            "$(i18n_template "$(msg_text MSG_UNKNOWN_MODULE 'Unknown health module: {MODULE}')" \
+                MODULE="$id")"
+        return 1
+    }
+
+    label=$(module_label "$id")
+
+    while :; do
+        lines=()
+        if module_visible "$id"; then
+            lines+=("$(toggle_icon 1) $label")
+        else
+            lines+=("$(toggle_icon 0) $label")
+        fi
+        if module_notify "$id"; then
+            lines+=("$(toggle_icon 1) $(msg_text ITEM_NOTIFICATIONS 'Critical notifications')")
+        else
+            lines+=("$(toggle_icon 0) $(msg_text ITEM_NOTIFICATIONS 'Critical notifications')")
+        fi
+        if module_detailed "$id"; then
+            lines+=("$(toggle_icon 1) $(msg_text ITEM_DETAILED 'Detailed view')")
+        else
+            lines+=("$(toggle_icon 0) $(msg_text ITEM_DETAILED 'Detailed view')")
+        fi
+        if is_kayra_admin; then
+            lines+=("$ICON_LIMITS $(msg_text ITEM_LIMITS 'Monitoring limits')")
+        fi
+
+        selection=$(show_short_menu "${lines[@]}") || return 0
+        index=$(line_index "$selection" "${lines[@]}") || continue
+
+        case $index in
+            0)
+                setting_toggle "${MODULE_SETTING_KEYS[$id]}" true >/dev/null ||
+                    log ERROR "could not save visibility for $id" >&2
+                ;;
+            1)
+                local default=false
+                [ "$id" = "disk" ] && default=true
+                setting_toggle "${MODULE_NOTIFY_KEYS[$id]}" "$default" >/dev/null ||
+                    log ERROR "could not save notifications for $id" >&2
+                ;;
+            2)
+                setting_toggle "${MODULE_DETAIL_KEYS[$id]}" false >/dev/null ||
+                    log ERROR "could not save detail view for $id" >&2
+                ;;
+            3)
+                if ! is_kayra_admin; then
+                    notify_info "$(msg_text NOTIFY_TITLE 'System Health')" \
+                        "$(msg_text MSG_ADMIN_ONLY 'This setting is managed by the system administrator')"
+                    continue
+                fi
+                if [ "$id" = "net" ]; then
+                    net_menu || return 1
+                else
+                    limits_menu "${MODULE_LIMIT_FILTERS[$id]}" || return 1
+                fi
+                ;;
+            *) ;;
+        esac
+    done
+}
+
+main_menu() {  # main_menu -> 0 closed, 1 error
+    local -a lines=()
+    local selection index id
+
+    for id in "${MODULE_IDS[@]}"; do
+        lines+=("${MODULE_ICONS[$id]} $(module_label "$id")")
+    done
+
+    while :; do
+        selection=$(show_short_menu "${lines[@]}") || return 0
+        index=$(line_index "$selection" "${lines[@]}") || continue
+        id=${MODULE_IDS[$index]}
+        module_menu "$id" || return 1
     done
 }
 
@@ -580,6 +815,7 @@ main_menu() {  # main_menu -> 0 closed, 1 error
 # Arguments
 # ------------------------------------------------------------------
 FILTER=""
+MODULE_FILTER=""
 
 while (( $# > 0 )); do
     case $1 in
@@ -587,36 +823,71 @@ while (( $# > 0 )); do
             if (( $# < 2 )); then
                 log ERROR "missing value for --filter" >&2
                 notify_error "$(msg_text NOTIFY_TITLE 'System Health')" \
-                    "$(msg_text MSG_USAGE 'Usage: kayra-health-settings.sh [--filter cpu|gpu|memory|disk|general|all]')"
+                    "$(msg_text MSG_USAGE 'Usage: kayra-health-settings.sh [--filter module:<id>]')"
                 exit 2
             fi
-            FILTER=$2
+            case $2 in
+                module:*) MODULE_FILTER=${2#module:} ;;
+                *) FILTER=$2 ;;
+            esac
             shift 2
             ;;
         --filter=*)
-            FILTER=${1#*=}
+            value=${1#*=}
+            case $value in
+                module:*) MODULE_FILTER=${value#module:} ;;
+                *) FILTER=$value ;;
+            esac
             shift
             ;;
         -h|--help)
-            printf '%s\n' "$(msg_text MSG_USAGE 'Usage: kayra-health-settings.sh [--filter cpu|gpu|memory|disk|general|all]')"
+            printf '%s\n' "$(msg_text MSG_USAGE 'Usage: kayra-health-settings.sh [--filter module:<id>]')"
             exit 0
             ;;
         *)
             log ERROR "unknown argument: $1" >&2
             notify_error "$(msg_text NOTIFY_TITLE 'System Health')" \
-                "$(msg_text MSG_USAGE 'Usage: kayra-health-settings.sh [--filter cpu|gpu|memory|disk|general|all]')"
+                "$(msg_text MSG_USAGE 'Usage: kayra-health-settings.sh [--filter module:<id>]')"
             exit 2
             ;;
     esac
 done
 
+if [ -n "$MODULE_FILTER" ]; then
+    if [[ -z ${MODULE_SETTING_KEYS[$MODULE_FILTER]+x} ]]; then
+        log ERROR "unknown health module: $MODULE_FILTER" >&2
+        notify_error "$(msg_text NOTIFY_TITLE 'System Health')" \
+            "$(i18n_template "$(msg_text MSG_UNKNOWN_MODULE 'Unknown health module: {MODULE}')" \
+                MODULE="$MODULE_FILTER")"
+        exit 2
+    fi
+    module_menu "$MODULE_FILTER" || exit 1
+    exit 0
+fi
+
 if [ -n "$FILTER" ]; then
+    if [ "$FILTER" = "net" ]; then
+        if ! is_kayra_admin; then
+            notify_info "$(msg_text NOTIFY_TITLE 'System Health')" \
+                "$(msg_text MSG_ADMIN_ONLY 'This setting is managed by the system administrator')"
+            exit 0
+        fi
+        net_menu || exit 1
+        exit 0
+    fi
+
     if [[ -z ${FILTER_KEYS[$FILTER]+x} ]]; then
         log ERROR "unknown health filter: $FILTER" >&2
         notify_error "$(msg_text NOTIFY_TITLE 'System Health')" \
             "$(i18n_template "$(msg_text MSG_UNKNOWN_FILTER 'Unknown health filter: {FILTER}')" \
                 FILTER="$FILTER")"
         exit 2
+    fi
+
+    if ! is_kayra_admin; then
+        notify_info "$(msg_text NOTIFY_TITLE 'System Health')" \
+            "$(msg_text MSG_ADMIN_ONLY 'This setting is managed by the system administrator')"
+        exit 0
     fi
 
     limits_menu "$FILTER" || exit 1

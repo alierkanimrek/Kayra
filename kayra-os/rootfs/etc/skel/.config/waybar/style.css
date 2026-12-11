@@ -60,8 +60,13 @@ tooltip label {
 #custom-user-info,
 #custom-system-info,
 #custom-removable-monitor,
-#custom-memory-monitor,
-#custom-temp-monitor,
+#custom-health-cpu-load,
+#custom-health-cpu-temp,
+#custom-health-gpu-load,
+#custom-health-gpu-temp,
+#custom-health-mem,
+#custom-health-disk,
+#custom-health-net,
 #custom-cups-monitor,
 #custom-connection-warning,
 #custom-xbps-lock-monitor,
@@ -74,6 +79,18 @@ tooltip label {
     border: none;
 	padding: 0 0px;
 	margin: 0 3px;
+}
+
+/* Health modules use a little more space between each other than the
+ * default three pixel margin of the bar modules. */
+#custom-health-cpu-load,
+#custom-health-cpu-temp,
+#custom-health-gpu-load,
+#custom-health-gpu-temp,
+#custom-health-mem,
+#custom-health-disk,
+#custom-health-net {
+    margin: 0 6px;
 }
 
 /* ------------------------------------------------------------------
@@ -143,10 +160,20 @@ box:hover > #custom-user-info,
 box:hover > #custom-system-info,
 #custom-removable-monitor:hover,
 box:hover > #custom-removable-monitor,
-#custom-memory-monitor:hover,
-box:hover > #custom-memory-monitor,
-#custom-temp-monitor:hover,
-box:hover > #custom-temp-monitor,
+#custom-health-cpu-load:hover,
+box:hover > #custom-health-cpu-load,
+#custom-health-cpu-temp:hover,
+box:hover > #custom-health-cpu-temp,
+#custom-health-gpu-load:hover,
+box:hover > #custom-health-gpu-load,
+#custom-health-gpu-temp:hover,
+box:hover > #custom-health-gpu-temp,
+#custom-health-mem:hover,
+box:hover > #custom-health-mem,
+#custom-health-disk:hover,
+box:hover > #custom-health-disk,
+#custom-health-net:hover,
+box:hover > #custom-health-net,
 #custom-cups-monitor:hover,
 box:hover > #custom-cups-monitor {
     color: @color-fg-hover;
@@ -232,9 +259,7 @@ box:hover > #custom-cups-monitor {
 #custom-notification.notification,
 #custom-notification.dnd-notification,
 #custom-record.recording,
-#custom-memory-monitor,
 #custom-connection-warning.warning,
-#custom-temp-monitor.warning,
 #custom-cups-monitor.error,
 #custom-wifi.disconnected,
 #custom-wifi.blocked,
@@ -244,6 +269,38 @@ box:hover > #custom-cups-monitor {
 #custom-xbps-updates-monitor.updates,
 #battery.critical {
     color: @color-error;
+}
+
+/* Health module thresholds */
+#custom-health-cpu-load.warning,
+#custom-health-cpu-temp.warning,
+#custom-health-gpu-load.warning,
+#custom-health-gpu-temp.warning,
+#custom-health-mem.warning,
+#custom-health-disk.warning {
+    color: @color-warning;
+}
+
+#custom-health-cpu-load.critical,
+#custom-health-cpu-temp.critical,
+#custom-health-gpu-load.critical,
+#custom-health-gpu-temp.critical,
+#custom-health-mem.critical,
+#custom-health-disk.critical,
+#custom-health-net.critical {
+    color: @color-error;
+}
+
+/* When the health information master switch or a module switch is off */
+#custom-health-cpu-load.hidden,
+#custom-health-cpu-temp.hidden,
+#custom-health-gpu-load.hidden,
+#custom-health-gpu-temp.hidden,
+#custom-health-mem.hidden,
+#custom-health-disk.hidden,
+#custom-health-net.hidden {
+    margin: 0;
+    padding: 0;
 }
 
 /* When plane_mode_icon, game_mode_icon or record_icon hides the module it
@@ -273,8 +330,13 @@ box:hover > #custom-cups-monitor {
 #wireplumber.mic,
 #custom-notification,
 #custom-record,
-#custom-memory-monitor,
-#custom-temp-monitor,
+#custom-health-cpu-load,
+#custom-health-cpu-temp,
+#custom-health-gpu-load,
+#custom-health-gpu-temp,
+#custom-health-mem,
+#custom-health-disk,
+#custom-health-net,
 #custom-cups-monitor,
 #custom-removable-monitor,
 #custom-clipboard,

@@ -14,19 +14,21 @@
 #   health_interval_seconds        1..60     sample interval
 #   health_relog_seconds           0..86400  repeat an active alert (0 = off)
 #   health_disk_mounts             text      space separated absolute paths
-#   health_cpu_warn_percent         1..100
-#   health_cpu_crit_percent         1..100
-#   health_mem_avail_warn_percent   1..99
-#   health_mem_avail_crit_percent   1..99
-#   health_temp_cpu_warn_c          1..150
-#   health_temp_cpu_crit_c          1..150
-#   health_temp_gpu_warn_c          1..150
-#   health_temp_gpu_crit_c          1..150
-#   health_disk_warn_percent        1..100
-#   health_disk_crit_percent        1..100
+#   health_proc_warn_percent       1..100    processor utilization (CPU/GPU)
+#   health_proc_crit_percent       1..100
+#   health_mem_avail_warn_percent  1..99
+#   health_mem_avail_crit_percent  1..99
+#   health_temp_cpu_warn_c         1..150
+#   health_temp_cpu_crit_c         1..150
+#   health_temp_gpu_warn_c         1..150
+#   health_temp_gpu_crit_c         1..150
+#   health_disk_warn_percent       1..100
+#   health_disk_crit_percent       1..100
 #
-# The memory threshold uses the available-memory percentage, so a lower value
-# is worse. Every other numeric threshold treats a higher value as worse.
+# The processor thresholds are shared by the CPU usage sample and the GPU busy
+# percentage. The memory threshold uses the available-memory percentage, so a
+# lower value is worse. Every other numeric threshold treats a higher value as
+# worse.
 #
 # GLOBALS
 #   HS_KEYS        ordered numeric/interval key list
@@ -44,8 +46,8 @@
 HS_KEYS=(
     health_interval_seconds
     health_relog_seconds
-    health_cpu_warn_percent
-    health_cpu_crit_percent
+    health_proc_warn_percent
+    health_proc_crit_percent
     health_mem_avail_warn_percent
     health_mem_avail_crit_percent
     health_temp_cpu_warn_c
@@ -59,7 +61,7 @@ HS_KEYS=(
 HS_TEXT_KEYS=(health_disk_mounts)
 
 HS_PAIRS=(
-    health_cpu_warn_percent
+    health_proc_warn_percent
     health_mem_avail_warn_percent
     health_temp_cpu_warn_c
     health_temp_gpu_warn_c
@@ -70,8 +72,8 @@ declare -A HS_DEFAULT=(
     [health_interval_seconds]=5
     [health_relog_seconds]=0
     [health_disk_mounts]="/ /home /var /boot"
-    [health_cpu_warn_percent]=85
-    [health_cpu_crit_percent]=95
+    [health_proc_warn_percent]=85
+    [health_proc_crit_percent]=95
     [health_mem_avail_warn_percent]=15
     [health_mem_avail_crit_percent]=7
     [health_temp_cpu_warn_c]=85
@@ -85,8 +87,8 @@ declare -A HS_DEFAULT=(
 declare -A HS_MIN=(
     [health_interval_seconds]=1
     [health_relog_seconds]=0
-    [health_cpu_warn_percent]=1
-    [health_cpu_crit_percent]=1
+    [health_proc_warn_percent]=1
+    [health_proc_crit_percent]=1
     [health_mem_avail_warn_percent]=1
     [health_mem_avail_crit_percent]=1
     [health_temp_cpu_warn_c]=1
@@ -100,8 +102,8 @@ declare -A HS_MIN=(
 declare -A HS_MAX=(
     [health_interval_seconds]=60
     [health_relog_seconds]=86400
-    [health_cpu_warn_percent]=100
-    [health_cpu_crit_percent]=100
+    [health_proc_warn_percent]=100
+    [health_proc_crit_percent]=100
     [health_mem_avail_warn_percent]=99
     [health_mem_avail_crit_percent]=99
     [health_temp_cpu_warn_c]=150
@@ -113,7 +115,7 @@ declare -A HS_MAX=(
 )
 
 declare -A HS_DIR=(
-    [health_cpu_warn_percent]=higher
+    [health_proc_warn_percent]=higher
     [health_mem_avail_warn_percent]=lower
     [health_temp_cpu_warn_c]=higher
     [health_temp_gpu_warn_c]=higher

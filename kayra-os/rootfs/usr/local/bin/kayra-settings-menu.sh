@@ -9,8 +9,9 @@
 #
 # Currently: automatic theme switching, Alacritty automatic theming, interface
 # animations, automatic paste after a clipboard copy, the airplane mode icon,
-# the game mode icon, the screen recording icon and hiding the initial setup
-# entries from the system menu for every user; automatic package update checks
+# the game mode icon, the screen recording icon, hiding the initial setup
+# entries from the system menu, showing health information, and muting health
+# notifications in game mode for every user; automatic package update checks
 # and opt-in background downloads for kayra-admin members.
 #
 # Add a user setting to USER_SETTING_KEYS or an admin-only setting to
@@ -53,6 +54,8 @@ USER_SETTING_KEYS=(
     game_mode_icon
     record_icon
     hide_setup_items
+    show_health_info
+    health_notify_game_mode
 )
 
 # Admin-only: these settings drive kayra-package-services, whose socket is
@@ -72,6 +75,8 @@ declare -A SETTING_DEFAULTS=(
     [alacritty_auto_theme]="true"
     [animations]="true"
     [record_icon]="true"
+    [show_health_info]="false"
+    [health_notify_game_mode]="true"
 )
 
 # State icons (Material Icons, matched to the removable storage menu)

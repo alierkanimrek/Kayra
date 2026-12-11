@@ -15,10 +15,15 @@
         "sway/window"
     ],
     "modules-right": [
+        "custom/health-net",
+        "custom/health-disk",
+        "custom/health-mem",
+        "custom/health-gpu-load",
+        "custom/health-gpu-temp",
+        "custom/health-cpu-load",
+        "custom/health-cpu-temp",
         "custom/notification",
         "custom/record",
-        "custom/memory-monitor",
-        "custom/temp-monitor",
         "custom/cups-monitor",
         "custom/removable-monitor",
         "custom/clipboard",        
@@ -270,21 +275,74 @@
         }
     },
 
-    "custom/memory-monitor": {
-        "exec": "/usr/local/bin/kayra-memory-monitor.sh",
+    "custom/health-cpu-load": {
+        "exec": "/usr/local/bin/kayra-health-cpu-load-monitor.sh",
         "return-type": "json",
         "hide-empty-text": true,
         "tooltip": true,
         "restart-interval": 0,
-        "on-click": "gnome-system-monitor -r",
+        "on-click": "gnome-system-monitor --show-processes-tab",
+        "on-click-right": "/usr/local/bin/kayra-health-settings.sh --filter module:cpu-load"
     },
 
-    "custom/temp-monitor": {
-        "exec": "/usr/local/bin/kayra-temp-monitor.sh",
+    "custom/health-cpu-temp": {
+        "exec": "/usr/local/bin/kayra-health-cpu-temp-monitor.sh",
         "return-type": "json",
         "hide-empty-text": true,
         "tooltip": true,
-        "restart-interval": 0
+        "restart-interval": 0,
+        "on-click": "gnome-system-monitor --show-processes-tab",
+        "on-click-right": "/usr/local/bin/kayra-health-settings.sh --filter module:cpu-temp"
+    },
+
+    "custom/health-gpu-load": {
+        "exec": "/usr/local/bin/kayra-health-gpu-load-monitor.sh",
+        "return-type": "json",
+        "hide-empty-text": true,
+        "tooltip": true,
+        "restart-interval": 0,
+        "on-click": "/usr/local/bin/kayra-health-settings.sh --filter module:gpu-load",
+        "on-click-right": "/usr/local/bin/kayra-health-settings.sh --filter module:gpu-load"
+    },
+
+    "custom/health-gpu-temp": {
+        "exec": "/usr/local/bin/kayra-health-gpu-temp-monitor.sh",
+        "return-type": "json",
+        "hide-empty-text": true,
+        "tooltip": true,
+        "restart-interval": 0,
+        "on-click": "/usr/local/bin/kayra-health-settings.sh --filter module:gpu-temp",
+        "on-click-right": "/usr/local/bin/kayra-health-settings.sh --filter module:gpu-temp"
+    },
+
+    "custom/health-mem": {
+        "exec": "/usr/local/bin/kayra-health-mem-monitor.sh",
+        "return-type": "json",
+        "hide-empty-text": true,
+        "tooltip": true,
+        "restart-interval": 0,
+        "on-click": "gnome-system-monitor --show-processes-tab",
+        "on-click-right": "/usr/local/bin/kayra-health-settings.sh --filter module:mem"
+    },
+
+    "custom/health-disk": {
+        "exec": "/usr/local/bin/kayra-health-disk-monitor.sh",
+        "return-type": "json",
+        "hide-empty-text": true,
+        "tooltip": true,
+        "restart-interval": 0,
+        "on-click": "/usr/local/bin/kayra-health-disk-open.sh",
+        "on-click-right": "/usr/local/bin/kayra-health-settings.sh --filter module:disk"
+    },
+
+    "custom/health-net": {
+        "exec": "/usr/local/bin/kayra-health-net-monitor.sh",
+        "return-type": "json",
+        "hide-empty-text": true,
+        "tooltip": true,
+        "restart-interval": 0,
+        "on-click": "/usr/local/bin/kayra-health-settings.sh --filter module:net",
+        "on-click-right": "/usr/local/bin/kayra-health-settings.sh --filter module:net"
     },
 
     "custom/cups-monitor": {

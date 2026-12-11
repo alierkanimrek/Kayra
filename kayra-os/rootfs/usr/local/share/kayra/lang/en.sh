@@ -279,18 +279,37 @@ declare -A i18n_AIRPLANE_MONITOR=(
   [MSG_COMMAND_NOT_FOUND]="Required command not found: {COMMAND}"
 )
 
-declare -A i18n_MEMORY_MONITOR=(
-  [MEMORY_AVAILABLE]=$'Available memory: {RATIO}%'
-  [TOP_PROCESSES]="Top memory processes:"
-  [NOTIFY_TITLE]="Low memory"
-  [NOTIFY_LOW_MEMORY]=$'Available memory dropped to {RATIO}%.'
-)
-
-declare -A i18n_TEMP_MONITOR=(
-  [TEMP_ALERT]=$'CPU temperature: {TEMP}°C'
-  [WARNING]=$'Warning: CPU temperature is above {WARN_TEMP}°C'
-  [NOTIFY_TITLE]="CPU overheating"
-  [NOTIFY_CRITICAL]=$'CPU temperature stayed above {CRIT}°C for {SECONDS}s. Please check the cooling system.'
+declare -A i18n_HEALTH_MONITOR=(
+  [NOTIFY_TITLE_CPU_LOAD]="CPU load"
+  [NOTIFY_CPU_LOAD]="CPU usage critical: {VALUE}%"
+  [NOTIFY_TITLE_CPU_TEMP]="CPU temperature"
+  [NOTIFY_CPU_TEMP]="CPU temperature critical: {VALUE}°C"
+  [NOTIFY_TITLE_GPU_LOAD]="GPU load"
+  [NOTIFY_GPU_LOAD]="GPU usage critical: {VALUE}%"
+  [NOTIFY_TITLE_GPU_TEMP]="GPU temperature"
+  [NOTIFY_GPU_TEMP]="GPU temperature critical: {VALUE}°C"
+  [NOTIFY_TITLE_MEM]="Memory"
+  [NOTIFY_MEM]="Available memory critical: {VALUE}%"
+  [NOTIFY_TITLE_DISK]="Disk usage"
+  [NOTIFY_DISK]="Disk usage critical: {MOUNTS}"
+  [NOTIFY_TITLE_NET]="Network"
+  [NOTIFY_NET]="Network {KIND} detected"
+  [NET_KIND_ERRORS]="errors"
+  [NET_KIND_DROPS]="drops"
+  [NET_KIND_BOTH]="errors and drops"
+  [TOOLTIP_CPU_LOAD]=$'CPU usage: {VALUE}%\nLoad: {L1} / {L5} / {L15}\nCores: {CORES}\nFrequency: {FREQ}\nWarning: {WARN}% · Critical: {CRIT}%'
+  [TOOLTIP_CPU_TEMP]=$'CPU temperature: {VALUE}°C\nAverage (last {COUNT}): {AVG}°C\nWarning: {WARN}°C · Critical: {CRIT}°C'
+  [TOOLTIP_GPU_LOAD]=$'GPU usage: {VALUE}%\nVRAM: {USED} / {TOTAL}\nVendor: {VENDOR}\nWarning: {WARN}% · Critical: {CRIT}%'
+  [TOOLTIP_GPU_TEMP]=$'GPU temperature: {VALUE}°C\nAverage (last {COUNT}): {AVG}°C\nWarning: {WARN}°C · Critical: {CRIT}°C'
+  [TOOLTIP_MEM]=$'Memory usage: {USED}%\nUsed: {USED_MB}\nAvailable: {AVAIL_MB}\nTotal: {TOTAL_MB}\nSwap: {SWAP}%\nWarning: {WARN}% available · Critical: {CRIT}% available'
+  [TOOLTIP_DISK_HEADER]="Disk usage"
+  [TOOLTIP_DISK_LINE]="{PATH}: {PCT}% ({LEVEL}) {FREE} GB free"
+  [TOOLTIP_NET]=$'Download: {RX}\nUpload: {TX}\nErrors: {ERRS}\nDrops: {DROPS}'
+  [LEVEL_NORMAL]="normal"
+  [LEVEL_WARNING]="warning"
+  [LEVEL_CRITICAL]="critical"
+  [AVG_LABEL]="avg"
+  [MSG_DISK_OPEN_FAILED]="Could not open the selected disk"
 )
 
 declare -A i18n_CUPS_MONITOR=(
@@ -354,6 +373,8 @@ declare -A i18n_SETTINGS_MENU=(
   [LABEL_game_mode_icon]="Game Mode Icon"
   [LABEL_record_icon]="Screen Recording Icon"
   [LABEL_hide_setup_items]="Hide Initial Setup Items"
+  [LABEL_show_health_info]="Show Health Information"
+  [LABEL_health_notify_game_mode]="Mute Health Notifications in Game Mode"
   [NOTIFY_TITLE]="System Settings"
   [GAME_MODE_TITLE]="Game Mode"
   [MSG_GAME_MODE_ICON_SHOWN]=$'Use the game launcher for automatic game mode activation.\nUsage: kayra-game-run.sh %command%'
@@ -509,12 +530,27 @@ declare -A i18n_SYSTEM_MENU=(
 declare -A i18n_HEALTH_SETTINGS=(
   [NOTIFY_TITLE]="System Health"
   [ITEM_LIMITS]="Monitoring limits"
+  [ITEM_NOTIFICATIONS]="Critical notifications"
+  [ITEM_DETAILED]="Detailed view"
+  [MODULE_CPU_LOAD]="CPU load"
+  [MODULE_CPU_TEMP]="CPU temperature"
+  [MODULE_GPU_LOAD]="GPU load"
+  [MODULE_GPU_TEMP]="GPU temperature"
+  [MODULE_MEM]="Memory"
+  [MODULE_DISK]="Disk"
+  [MODULE_NET]="Network"
+  [MSG_ADMIN_ONLY]="This setting is managed by the system administrator"
+  [MSG_UNKNOWN_MODULE]="Unknown health module: {MODULE}"
+  [MSG_NET_DROP_CRITICAL]="Drop increase: critical"
+  [MSG_NET_ERROR_CRITICAL]="Error increase: critical"
+  [MSG_NET_HOLD]="Alert hold: {SECONDS} s"
+  [MSG_NET_SAMPLING]="Sampling interval"
   [PROMPT_LIMIT]="Limit: "
   [LABEL_INTERVAL]="Sampling interval"
   [LABEL_RELOG]="Alert repeat interval"
   [LABEL_MOUNTS]="Monitored mount points"
-  [LABEL_CPU_WARN]="CPU warning threshold"
-  [LABEL_CPU_CRIT]="CPU critical threshold"
+  [LABEL_PROC_WARN]="CPU/GPU usage warning threshold"
+  [LABEL_PROC_CRIT]="CPU/GPU usage critical threshold"
   [LABEL_MEM_WARN]="Memory warning threshold (available)"
   [LABEL_MEM_CRIT]="Memory critical threshold (available)"
   [LABEL_TEMP_CPU_WARN]="CPU temperature warning threshold"
@@ -543,7 +579,7 @@ declare -A i18n_HEALTH_SETTINGS=(
   [MSG_READ_FAILED]="Could not read the health settings"
   [MSG_RELOAD_FAILED]="The setting was saved, but the current values could not be reloaded"
   [MSG_UNKNOWN_FILTER]="Unknown health filter: {FILTER}"
-  [MSG_USAGE]="Usage: kayra-health-settings.sh [--filter cpu|gpu|memory|disk|general|all]"
+  [MSG_USAGE]="Usage: kayra-health-settings.sh [--filter module:<id>]"
 )
 
 # Default application categories and messages (kayra-default-apps.sh)

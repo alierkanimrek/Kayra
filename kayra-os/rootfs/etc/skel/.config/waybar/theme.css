@@ -23,3 +23,4 @@
 @define-color color-fg-hover   @theme_selected_bg_color;
 @define-color color-accent     @theme_selected_bg_color;
 @define-color color-error      #ff8a8f;
+@define-color color-warning    #f5c451;

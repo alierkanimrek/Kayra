@@ -279,18 +279,37 @@ declare -A i18n_AIRPLANE_MONITOR=(
   [MSG_COMMAND_NOT_FOUND]="Gerekli komut bulunamadı: {COMMAND}"
 )
 
-declare -A i18n_MEMORY_MONITOR=(
-  [MEMORY_AVAILABLE]=$'Kullanılabilir bellek: {RATIO}%'
-  [TOP_PROCESSES]="En çok bellek kullanan süreçler:"
-  [NOTIFY_TITLE]="Bellek azalıyor"
-  [NOTIFY_LOW_MEMORY]=$'Kullanılabilir bellek %{RATIO} değerine düştü.'
-)
-
-declare -A i18n_TEMP_MONITOR=(
-  [TEMP_ALERT]=$'CPU sıcaklığı: {TEMP}°C'
-  [WARNING]=$'Uyarı: CPU sıcaklığı {WARN_TEMP}°C üzerinde'
-  [NOTIFY_TITLE]="CPU aşırı ısınıyor"
-  [NOTIFY_CRITICAL]=$'CPU sıcaklığı {SECONDS} saniyedir {CRIT}°C üzerinde. Lütfen soğutma sistemini kontrol edin.'
+declare -A i18n_HEALTH_MONITOR=(
+  [NOTIFY_TITLE_CPU_LOAD]="CPU yükü"
+  [NOTIFY_CPU_LOAD]="CPU kullanımı kritik: {VALUE}%"
+  [NOTIFY_TITLE_CPU_TEMP]="CPU sıcaklığı"
+  [NOTIFY_CPU_TEMP]="CPU sıcaklığı kritik: {VALUE}°C"
+  [NOTIFY_TITLE_GPU_LOAD]="GPU yükü"
+  [NOTIFY_GPU_LOAD]="GPU kullanımı kritik: {VALUE}%"
+  [NOTIFY_TITLE_GPU_TEMP]="GPU sıcaklığı"
+  [NOTIFY_GPU_TEMP]="GPU sıcaklığı kritik: {VALUE}°C"
+  [NOTIFY_TITLE_MEM]="Bellek"
+  [NOTIFY_MEM]="Kullanılabilir bellek kritik: {VALUE}%"
+  [NOTIFY_TITLE_DISK]="Disk kullanımı"
+  [NOTIFY_DISK]="Disk kullanımı kritik: {MOUNTS}"
+  [NOTIFY_TITLE_NET]="Ağ"
+  [NOTIFY_NET]="Ağda {KIND} algılandı"
+  [NET_KIND_ERRORS]="hatalar"
+  [NET_KIND_DROPS]="drop'lar"
+  [NET_KIND_BOTH]="hatalar ve drop'lar"
+  [TOOLTIP_CPU_LOAD]=$'CPU kullanımı: {VALUE}%\nYük: {L1} / {L5} / {L15}\nÇekirdek: {CORES}\nFrekans: {FREQ}\nUyarı: {WARN}% · Kritik: {CRIT}%'
+  [TOOLTIP_CPU_TEMP]=$'CPU sıcaklığı: {VALUE}°C\nSon {COUNT} örnek ortalaması: {AVG}°C\nUyarı: {WARN}°C · Kritik: {CRIT}°C'
+  [TOOLTIP_GPU_LOAD]=$'GPU kullanımı: {VALUE}%\nVRAM: {USED} / {TOTAL}\nÜretici: {VENDOR}\nUyarı: {WARN}% · Kritik: {CRIT}%'
+  [TOOLTIP_GPU_TEMP]=$'GPU sıcaklığı: {VALUE}°C\nSon {COUNT} örnek ortalaması: {AVG}°C\nUyarı: {WARN}°C · Kritik: {CRIT}°C'
+  [TOOLTIP_MEM]=$'Bellek kullanımı: {USED}%\nKullanılan: {USED_MB}\nKullanılabilir: {AVAIL_MB}\nToplam: {TOTAL_MB}\nTakas: {SWAP}%\nUyarı: {WARN}% kullanılabilir · Kritik: {CRIT}% kullanılabilir'
+  [TOOLTIP_DISK_HEADER]="Disk kullanımı"
+  [TOOLTIP_DISK_LINE]="{PATH}: {PCT}% ({LEVEL}) {FREE} GB boş"
+  [TOOLTIP_NET]=$'İndirme: {RX}\nYükleme: {TX}\nHatalar: {ERRS}\nDrop: {DROPS}'
+  [LEVEL_NORMAL]="normal"
+  [LEVEL_WARNING]="uyarı"
+  [LEVEL_CRITICAL]="kritik"
+  [AVG_LABEL]="ort."
+  [MSG_DISK_OPEN_FAILED]="Seçili disk açılamadı"
 )
 
 declare -A i18n_CUPS_MONITOR=(
@@ -354,6 +373,8 @@ declare -A i18n_SETTINGS_MENU=(
   [LABEL_game_mode_icon]="Oyun Modu Simgesi"
   [LABEL_record_icon]="Ekran Kaydı Simgesi"
   [LABEL_hide_setup_items]="İlk Kurulum Ayarlarını Gizle"
+  [LABEL_show_health_info]="Sağlık Bilgilerini Göster"
+  [LABEL_health_notify_game_mode]="Oyun Modunda Sağlık Bildirimlerini Sustur"
   [NOTIFY_TITLE]="Sistem Ayarları"
   [GAME_MODE_TITLE]="Oyun Modu"
   [MSG_GAME_MODE_ICON_SHOWN]=$'Otomatik oyun modu etkinleştirme için oyun başlatıcısını kullanın.\nKullanım: kayra-game-run.sh %command%'
@@ -509,12 +530,27 @@ declare -A i18n_SYSTEM_MENU=(
 declare -A i18n_HEALTH_SETTINGS=(
   [NOTIFY_TITLE]="Sistem Sağlığı"
   [ITEM_LIMITS]="İzleme limitleri"
+  [ITEM_NOTIFICATIONS]="Kritik bildirimler"
+  [ITEM_DETAILED]="Detaylı görünüm"
+  [MODULE_CPU_LOAD]="CPU yükü"
+  [MODULE_CPU_TEMP]="CPU sıcaklığı"
+  [MODULE_GPU_LOAD]="GPU yükü"
+  [MODULE_GPU_TEMP]="GPU sıcaklığı"
+  [MODULE_MEM]="Bellek"
+  [MODULE_DISK]="Disk"
+  [MODULE_NET]="Ağ"
+  [MSG_ADMIN_ONLY]="Bu ayar sistem yöneticisi tarafından yönetilir"
+  [MSG_UNKNOWN_MODULE]="Bilinmeyen sağlık modülü: {MODULE}"
+  [MSG_NET_DROP_CRITICAL]="Drop artışı: kritik"
+  [MSG_NET_ERROR_CRITICAL]="Hata artışı: kritik"
+  [MSG_NET_HOLD]="Uyarı tutma: {SECONDS} sn"
+  [MSG_NET_SAMPLING]="Örnekleme aralığı"
   [PROMPT_LIMIT]="Limit: "
   [LABEL_INTERVAL]="Örnekleme aralığı"
   [LABEL_RELOG]="Uyarı tekrar aralığı"
   [LABEL_MOUNTS]="İzlenen disk noktaları"
-  [LABEL_CPU_WARN]="CPU uyarı eşiği"
-  [LABEL_CPU_CRIT]="CPU kritik eşiği"
+  [LABEL_PROC_WARN]="CPU/GPU kullanımı uyarı eşiği"
+  [LABEL_PROC_CRIT]="CPU/GPU kullanımı kritik eşiği"
   [LABEL_MEM_WARN]="Bellek uyarı eşiği (kullanılabilir)"
   [LABEL_MEM_CRIT]="Bellek kritik eşiği (kullanılabilir)"
   [LABEL_TEMP_CPU_WARN]="CPU sıcaklık uyarı eşiği"
@@ -543,7 +579,7 @@ declare -A i18n_HEALTH_SETTINGS=(
   [MSG_READ_FAILED]="Sağlık ayarları okunamadı"
   [MSG_RELOAD_FAILED]="Ayar kaydedildi ancak güncel değerler yeniden okunamadı"
   [MSG_UNKNOWN_FILTER]="Bilinmeyen sağlık filtresi: {FILTER}"
-  [MSG_USAGE]="Kullanım: kayra-health-settings.sh [--filter cpu|gpu|memory|disk|general|all]"
+  [MSG_USAGE]="Kullanım: kayra-health-settings.sh [--filter module:<id>]"
 )
 
 # Default application categories and messages (kayra-default-apps.sh)
