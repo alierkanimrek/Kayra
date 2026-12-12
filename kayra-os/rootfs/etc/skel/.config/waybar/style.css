@@ -60,6 +60,7 @@ tooltip label {
 #custom-network,
 #custom-airplane,
 #custom-game-mode,
+#custom-actions,
 #custom-clipboard,
 #custom-wifi,
 #custom-bluetooth,
@@ -146,6 +147,8 @@ box:hover > #custom-network,
 box:hover > #custom-airplane,
 #custom-game-mode:hover,
 box:hover > #custom-game-mode,
+#custom-actions:hover,
+box:hover > #custom-actions,
 #custom-clipboard:hover,
 box:hover > #custom-clipboard,
 #custom-wifi:hover,
@@ -301,7 +304,8 @@ box:hover > #custom-cups-monitor {
 
 /* Weak Wi-Fi signal and low battery */
 #custom-wifi.weak,
-#battery.warning {
+#battery.warning,
+#custom-actions.warning {
     color: @color-warning;
 }
 
@@ -373,6 +377,7 @@ box:hover > #custom-cups-monitor {
 #custom-health-net,
 #custom-cups-monitor,
 #custom-removable-monitor,
+#custom-actions,
 #custom-clipboard,
 #custom-network,
 #custom-airplane,

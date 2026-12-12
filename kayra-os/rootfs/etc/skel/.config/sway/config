@@ -279,6 +279,9 @@ exec swaync
 # Toggle control center
 bindsym $mod+Shift+n exec swaync-client -t -sw
 
+# Action manager (receives clipboard and application action queries)
+exec /usr/local/bin/kayra-action-manager.sh
+
 # Clipboard history watchers
 exec /usr/local/bin/kayra-clipboard-watch.sh
 
@@ -313,6 +316,9 @@ bindsym $mod+Mod1+0 exec /usr/local/bin/kayra-waybar-app-pins.sh launch 9
 
 #Pano
 bindsym $mod+Shift+v exec /usr/local/bin/kayra-clipboard-menu.sh
+
+# Eylemler
+bindsym $mod+Ctrl+v exec /usr/local/bin/kayra-action-menu.sh trigger
 
 
 # Kayra keyboard shortcut manager defaults

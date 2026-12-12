@@ -50,6 +50,7 @@ declare -a ORDER=(
     POWER_MODE
     LOCK_SUSPEND
     NOTIFICATIONS
+    ACTIONS
     DEFAULT_APPS
     SETTINGS
     STARTUP
@@ -115,6 +116,7 @@ declare -A ICONS=(
     [DEVICES]="F0FB0"
     [LOCK_SUSPEND]="F06A5"
     [NOTIFICATIONS]="F009A"
+    [ACTIONS]="F06A9"
     [DEFAULT_APPS]="F003B"
     [SERVICES]="F0493"
     [HEALTH]="F062E"
@@ -221,6 +223,10 @@ case "${SELECTED#* }" in
     "${system_menu[NOTIFICATIONS]}")
         # SwayNC notification behavior settings.
         "/usr/local/bin/kayra-notification-settings.sh" &
+        ;;
+    "${system_menu[ACTIONS]}")
+        # Configured actions, timeouts and tracking settings.
+        "/usr/local/bin/kayra-action-menu.sh" manage &
         ;;
     "${system_menu[DEFAULT_APPS]}")
         # Default application per file type (~/.config/mimeapps.list).

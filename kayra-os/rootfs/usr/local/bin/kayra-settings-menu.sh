@@ -7,8 +7,9 @@
 # false = radio_button_unchecked, same glyphs as removable-menu.sh).
 # Selecting an entry toggles the value (true <-> false) and saves it.
 #
-# Currently: automatic theme switching, Alacritty automatic theming, interface
-# animations, automatic paste after a clipboard copy, the airplane mode icon,
+# Currently: the action tracking master switch, automatic theme switching,
+# Alacritty automatic theming, interface animations, automatic paste after a
+# clipboard copy, the airplane mode icon,
 # the game mode icon, the screen recording icon, hiding the initial setup
 # entries from the system menu, showing health information, and muting health
 # notifications in game mode for every user; automatic package update checks
@@ -19,7 +20,7 @@
 # i18n_SETTINGS_MENU (lang/en.sh, lang/tr.sh).
 #
 # Used commands: fuzzel, pkill, grep, sed, awk, printf,
-#                notify-send (via notify.sh)
+#                kayra-action-menu.sh clear, notify-send (via notify.sh)
 #
 
 set -euo pipefail
@@ -56,6 +57,7 @@ USER_SETTING_KEYS=(
     hide_setup_items
     show_health_info
     health_notify_game_mode
+    actions_watch_enabled
 )
 
 # Admin-only: these settings drive kayra-package-services, whose socket is
@@ -72,6 +74,7 @@ declare -A SETTING_LABELS=()
 # Defaults used when the key is missing from an older settings file. Every
 # other setting falls back to false.
 declare -A SETTING_DEFAULTS=(
+    [actions_watch_enabled]="true"
     [alacritty_auto_theme]="true"
     [animations]="true"
     [record_icon]="true"
@@ -205,6 +208,11 @@ TARGET_KEY="${MENU_KEYS[$SELECTED_INDEX]}"
 NEW_VALUE=$(setting_toggle "$TARGET_KEY")
 
 log INFO "Setting $TARGET_KEY toggled to $NEW_VALUE"
+
+# Turning the action tracking master switch off also clears the pending list.
+if [ "$TARGET_KEY" = "actions_watch_enabled" ] && [ "$NEW_VALUE" = "false" ]; then
+    /usr/local/bin/kayra-action-menu.sh clear >/dev/null 2>&1 || true
+fi
 
 # The animations setting changes generated stylesheets and GTK settings. Apply
 # it now; a failure reverts the value so the menu and the files stay in sync.

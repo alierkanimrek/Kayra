@@ -82,6 +82,16 @@
       "command": "exec /usr/local/bin/kayra-clipboard-menu.sh"
     },
     {
+      "id": "ACTION_MENU",
+      "type": "tool",
+      "name_ref": "i18n_ACTIONS:NOTIFY_TITLE",
+      "default": "Mod4+Ctrl+v",
+      "locked": false,
+      "admin": false,
+      "waybar": true,
+      "command": "exec /usr/local/bin/kayra-action-menu.sh trigger"
+    },
+    {
       "id": "CONTROL_CENTER",
       "type": "tool",
       "name_ref": "i18n_WAYBAR_CONFIG:NOTIFICATION_TOOLTIP",

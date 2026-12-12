@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "actions": [
+    {
+      "id": "api-key-env",
+      "script": "kayra-action-api-key-env.sh",
+      "modes": [
+        "auto"
+      ],
+      "sources": [
+        "clipboard"
+      ],
+      "icon": "F0AE7",
+      "name_key": "MANAGE_NAME_API_KEY"
+    },
+    {
+      "id": "github-clone",
+      "script": "kayra-action-github-clone.sh",
+      "modes": [
+        "manual"
+      ],
+      "sources": [
+        "clipboard"
+      ],
+      "icon": "F062C",
+      "name_key": "MANAGE_NAME_GITHUB"
+    },
+    {
+      "id": "url",
+      "script": "kayra-action-url.sh",
+      "modes": [
+        "manual"
+      ],
+      "icon": "F040A",
+      "name_key": "MANAGE_NAME_URL"
+    }
+  ]
+}

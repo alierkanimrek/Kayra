@@ -70,6 +70,7 @@
             "custom/record",
             "custom/cups-monitor",
             "custom/removable-monitor",
+            "custom/actions",
             "custom/clipboard",
             "tray",
             "custom/game-mode",
@@ -211,6 +212,18 @@
         "escape": true,
         "on-click": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-removable-menu.sh",
         "on-click-right": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-removable-actions-menu.sh"
+    },
+
+    "custom/actions": {
+        "exec": "/usr/local/bin/kayra-action-waybar.sh",
+        "return-type": "json",
+        "hide-empty-text": true,
+        "interval": 15,
+        "signal": 9,
+        "tooltip": true,
+        "escape": true,
+        "on-click": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-action-menu.sh trigger",
+        "on-click-right": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-action-menu.sh control"
     },
 
     "custom/clipboard": {

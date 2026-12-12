@@ -23,6 +23,10 @@
 #
 #   notify_action "Title" "Body" "id=Label" "id2=Label2"
 #       Shows buttons and prints the selected action id (nothing when closed).
+#   notify_action "Title" --body "Body with = signs" "id=Label"
+#       Explicit body form. Use it when the body may contain "=" (URLs, query
+#       strings, clipboard previews); the legacy form treats such an argument
+#       as an action definition.
 #
 # Config:
 #   NOTIFY_APP      Application name shown on the notification. Default: "Kayra"
@@ -262,11 +266,18 @@ notify_error() { notify "$1" "${2:-}" critical; }
 # notify_action <title> [body] <id=Label> [<id=Label> ...]
 # Prints the id of the selected button.
 notify_action() {
-    local title="${1:-}" body=""
+    local title="${1:-}" body="" body_given=0
     shift
 
+    # Explicit body form: notify_action "Title" --body "a=b" "id=Label".
+    if (($#)) && [[ "$1" == "--body" ]]; then
+        body="${2:-}"
+        shift 2 || true
+        body_given=1
+    fi
+
     # The body is optional, the action descriptions contain a "=" character.
-    if (($#)) && [[ "$1" != *=* ]]; then
+    if (( ! body_given )) && (($#)) && [[ "$1" != *=* ]]; then
         body="$1"
         shift
     fi
