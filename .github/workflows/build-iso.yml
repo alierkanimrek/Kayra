@@ -26,7 +26,7 @@ jobs:
           tar xf xbps-static-latest.x86_64-musl.tar.xz -C "$HOME/XBPS"
           echo "$HOME/XBPS/usr/bin" >> "$GITHUB_PATH"
 
-      - name: Fetch Kayra theme packages
+      - name: Fetch Kayra packages
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

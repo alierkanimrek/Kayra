@@ -18,7 +18,7 @@
 # The build runs as BUILDER_USER because xbps-src refuses to run as root.
 # The upload runs gh as the user that invoked sudo.
 #
-# Used commands: install, runuser, sed, awk, sha256sum, find, getent, gh
+# Used commands: install, runuser, sed, awk, sha256sum, find, getent, mktemp, gh
 #
 set -euo pipefail
 export LC_ALL=C.UTF-8
@@ -39,12 +39,14 @@ PKGS=(
 	kayra-gtk-theme
 	kayra-gtk-theme-light
 	kayra-artwork
+	kayra-nerd-font
 )
 
 declare -A SOURCES=(
 	[kayra-gtk-theme]=assets/themes/kayra-gtk-theme.zip
 	[kayra-gtk-theme-light]=assets/themes/kayra-gtk-theme-light.zip
 	[kayra-artwork]=assets/kayra-artwork.tar.gz
+	[kayra-nerd-font]=assets/fonts/NerdFontsSymbolsOnly.tar.xz
 )
 
 usage() {
@@ -83,6 +85,25 @@ esac
 	echo "build masterdir is not bootstrapped: $XBPS_MASTERDIR" >&2
 	exit 1
 }
+
+if ((UPLOAD)); then
+	owner=${SUDO_USER:-}
+	[[ -n $owner && $owner != root ]] || {
+		echo "--upload must be run through sudo from a user account" >&2
+		exit 1
+	}
+	owner_home=$(getent passwd "$owner" | cut -d: -f6)
+	[[ -n $owner_home ]] || {
+		echo "cannot resolve home directory for $owner" >&2
+		exit 1
+	}
+	if ! runuser -u "$owner" -- env HOME="$owner_home" \
+		PATH=/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin \
+		sh -c 'command -v gh >/dev/null 2>&1'; then
+		echo "gh is not installed for $owner: install github-cli and run 'gh auth login'" >&2
+		exit 1
+	fi
+fi
 
 for pkg in "${PKGS[@]}"; do
 	template=$TEMPLATE_DIR/$pkg/template
@@ -163,17 +184,6 @@ for pkg in "${PKGS[@]}"; do
 done
 
 if ((UPLOAD)); then
-	owner=${SUDO_USER:-}
-	[[ -n $owner && $owner != root ]] || {
-		echo "--upload must be run through sudo from a user account" >&2
-		exit 1
-	}
-	owner_home=$(getent passwd "$owner" | cut -d: -f6)
-	[[ -n $owner_home ]] || {
-		echo "cannot resolve home directory for $owner" >&2
-		exit 1
-	}
-
 	files=()
 	for pkg in "${PKGS[@]}"; do
 		while IFS= read -r file; do
@@ -186,15 +196,31 @@ if ((UPLOAD)); then
 		exit 1
 	}
 
+	# The build tree is private to the builder user. Copy the packages to a
+	# root-owned, world-readable staging directory so the invoking user can
+	# read them for the upload.
+	upload_dir=$(mktemp -d "${TMPDIR:-/tmp}/kayra-xbps-upload.XXXXXX")
+	trap 'rm -rf "$upload_dir"' EXIT
+	chmod 0755 "$upload_dir"
+	install -m 0644 "${files[@]}" "$upload_dir"/
+	upload_files=()
+	for file in "${files[@]}"; do
+		upload_files+=("$upload_dir/${file##*/}")
+	done
+	files=("${upload_files[@]}")
+
 	echo "==> uploading to $RELEASE_TAG"
 	if ! runuser -u "$owner" -- env HOME="$owner_home" \
+		PATH=/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin \
 		gh release view "$RELEASE_TAG" --repo "$REPO_SLUG" >/dev/null 2>&1; then
 		runuser -u "$owner" -- env HOME="$owner_home" \
+			PATH=/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin \
 			gh release create "$RELEASE_TAG" --repo "$REPO_SLUG" \
 			--title "Kayra packages" \
 			--notes "Kayra OS binary packages"
 	fi
 	runuser -u "$owner" -- env HOME="$owner_home" \
+		PATH=/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin \
 		gh release upload "$RELEASE_TAG" "${files[@]}" \
 		--repo "$REPO_SLUG" --clobber
 fi

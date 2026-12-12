@@ -147,6 +147,7 @@ libreoffice-fonts
 kayra-gtk-theme
 kayra-gtk-theme-light
 kayra-artwork
+kayra-nerd-font
 
 # Printing and Scanning
 cups

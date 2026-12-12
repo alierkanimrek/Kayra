@@ -40,8 +40,9 @@ sudo utils/kayra-xbps-build.sh --upload
 ```
 
 The upload runs `gh` as the invoking user and expects an authenticated GitHub
-CLI. The `kayra-packages` release is created when it does not exist. The ISO
-workflow requires this release to exist before it runs.
+CLI. Install `github-cli` and run `gh auth login` once before uploading. The
+`kayra-packages` release is created when it does not exist. The ISO workflow
+requires this release to exist before it runs.
 
 ## Update a package
 
@@ -65,6 +66,13 @@ sha256sum assets/kayra-artwork.tar.gz
 ```
 
 Then update the `checksum` in the artwork template.
+
+The Nerd font package uses the upstream `NerdFontsSymbolsOnly.tar.xz` release
+archive stored as `assets/fonts/NerdFontsSymbolsOnly.tar.xz`. When the font
+version changes, replace that file, bump `version` and `checksum` in the
+`kayra-nerd-font` template, and update the version in its `distfiles` URL. The
+archive ships the font, `LICENSE` and the upstream fontconfig file; only
+`SymbolsNerdFontMono-Regular.ttf` and the licence are installed.
 
 ## Add a package
 

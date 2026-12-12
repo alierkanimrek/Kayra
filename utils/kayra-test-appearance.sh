@@ -3,8 +3,8 @@
 # kayra-test-appearance.sh - Apply the current appearance changes to a live system.
 #
 # Developer helper. It is never installed. The Kayra xbps packages (themes,
-# artwork) must already be installed; use it to test the user and greeter
-# appearance configuration without building an ISO.
+# artwork, nerd font) must already be installed; use it to test the user and
+# greeter appearance configuration without building an ISO.
 #
 # System files are installed with sudo; the user configuration is installed with
 # the invoking user's ownership. Existing files are archived under

@@ -1,0 +1,18 @@
+# Template file for 'kayra-nerd-font'
+pkgname=kayra-nerd-font
+version=3.5.1
+revision=1
+short_desc="Symbols Nerd Font Mono glyph font for Kayra OS"
+maintainer="Ali E.İMREK <alierkanimrek@gmail.com>"
+license="MIT"
+homepage="https://kayraos.org"
+depends="fontconfig"
+distfiles="https://raw.githubusercontent.com/alierkanimrek/Kayra/master/assets/fonts/NerdFontsSymbolsOnly.tar.xz"
+checksum=01172f37db8543edb102e5cb5c64101c9f4686630804d49b419aa07b23a69996
+nostrip=yes
+
+do_install() {
+	vmkdir usr/share/fonts/TTF
+	vinstall SymbolsNerdFontMono-Regular.ttf 644 usr/share/fonts/TTF
+	vlicense LICENSE
+}
