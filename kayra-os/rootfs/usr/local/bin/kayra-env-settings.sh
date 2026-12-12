@@ -20,14 +20,28 @@
 # the exact $HOME token expands. Values containing "!" use single-quoted
 # segments so interactive bash history expansion cannot change them.
 #
+# A catalog of common developer variables is shipped in
+# /usr/local/share/kayra/data/env-catalog.json. The catalog contains names,
+# categories and a secret flag, never values. It is used by the suggested
+# variables menu and by the value assignment mode.
+#
 # Changes take effect at the next login. Values are never written to the log.
 #
 # Usage:
 #   kayra-env-settings.sh [fuzzel parameters...]
+#   kayra-env-settings.sh --value VALUE [--allow-empty]
+#       Open the assignment menu with VALUE supplied by another program. The
+#       user selects a variable from the catalog, an existing variable or a
+#       manually entered name. VALUE is never shown in the menu.
+#   kayra-env-settings.sh --value-stdin [--allow-empty]
+#       Read VALUE from standard input, then open the assignment menu. This is
+#       the preferred form for secrets because the value is not in the process
+#       argument list.
 #   kayra-env-settings.sh --check    verify env.sh matches env.json (no write)
+#   kayra-env-settings.sh --help
 #
 # Used commands: fuzzel, pkill, jq, awk, mktemp, chmod, stat, sh, swaymsg,
-#                dbus-update-activation-environment
+#                dbus-update-activation-environment, flock, cat
 # Used libraries: i18n.sh, klog.sh, notify.sh
 #
 set -uo pipefail
@@ -42,15 +56,17 @@ source /usr/local/lib/kayra/notify.sh
 CONFIG_DIR="$HOME/.config/kayra"
 ENV_FILE="$CONFIG_DIR/env.json"
 ENV_SHELL="$CONFIG_DIR/env.sh"
+ENV_LOCK="$CONFIG_DIR/.env.lock"
 PROFILE="$HOME/.profile"
+CATALOG_FILE=/usr/local/share/kayra/data/env-catalog.json
 BLOCK_BEGIN="# >>> kayra-env >>>"
 BLOCK_END="# <<< kayra-env <<<"
 SOURCE_LINE='if [ -r "$HOME/.config/kayra/env.sh" ]; then . "$HOME/.config/kayra/env.sh"; fi'
 MAX_NAME_LENGTH=128
 MAX_VALUE_LENGTH=4096
 
-readonly CONFIG_DIR ENV_FILE ENV_SHELL PROFILE BLOCK_BEGIN BLOCK_END \
-    SOURCE_LINE MAX_NAME_LENGTH MAX_VALUE_LENGTH
+readonly CONFIG_DIR ENV_FILE ENV_SHELL ENV_LOCK PROFILE CATALOG_FILE \
+    BLOCK_BEGIN BLOCK_END SOURCE_LINE MAX_NAME_LENGTH MAX_VALUE_LENGTH
 
 ICON_VAR=$(printf '%b' '\U000F0AE7')
 ICON_ADD=$(printf '%b' '\U000F0415')
@@ -59,10 +75,13 @@ ICON_DELETE=$(printf '%b' '\U000F01B4')
 ICON_BACK=$(printf '%b' '\U000F004D')
 ICON_CONFIRM=$(printf '%b' '\U000F012C')
 
-FUZZEL_ARGS=("$@")
+FUZZEL_ARGS=()
 MENU_RESULT=""
 ASK_RESULT=""
 ASK_CANCELLED=0
+PENDING_VALUE=""
+ALLOW_EMPTY=0
+declare -A SECRET_VARS=()
 
 width_of() {
     printf '%s\n' "$@" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }'
@@ -179,6 +198,52 @@ ensure_config_dir() {
     [[ -d $CONFIG_DIR ]] || mkdir -p -- "$CONFIG_DIR" || return 1
 }
 
+# catalog_valid <file>
+# Validates the shipped suggestion catalog. The catalog only contains names,
+# categories and a secret flag; it never stores values.
+catalog_valid() {
+    local file=$1
+
+    jq -e '
+        .version == 1 and
+        (.vars | type == "array") and
+        ([.vars[] |
+            ((.name | type) == "string") and
+            (.name | test("^[A-Za-z_][A-Za-z0-9_]*$")) and
+            ((.name | length) <= 128) and
+            ((.category | type) == "string") and
+            (.category | test("^[A-Z][A-Z0-9_]*$")) and
+            ((.secret | type) == "boolean")
+        ] | all) and
+        (([.vars[].name] | length) == ([.vars[].name] | unique | length))
+    ' "$file" >/dev/null 2>&1
+}
+
+# load_catalog
+# Fills SECRET_VARS with the names marked as secret. Returns 1 when the
+# catalog is missing or invalid; callers keep working without suggestions.
+load_catalog() {
+    local name category secret
+
+    SECRET_VARS=()
+    [[ -r $CATALOG_FILE ]] || return 1
+    catalog_valid "$CATALOG_FILE" || return 1
+
+    while IFS=$'\t' read -r name category secret; do
+        [[ -n $name ]] || continue
+        (( secret == 1 )) && SECRET_VARS[$name]=1
+    done < <(jq -r '.vars[] |
+        [.name, .category, (if .secret then 1 else 0 end)] | @tsv' \
+        "$CATALOG_FILE" 2>/dev/null)
+
+    return 0
+}
+
+catalog_entries() {
+    [[ -r $CATALOG_FILE ]] || return 0
+    jq -r '.vars[] | [.name, .category] | @tsv' "$CATALOG_FILE" 2>/dev/null
+}
+
 # state_valid <file>
 # Rejects malformed JSON, invalid names and values that the shell file cannot
 # represent on a single line.
@@ -219,6 +284,21 @@ valid_name() {
     esac
 
     return 0
+}
+
+# is_secret_name <name>
+# Uses the catalog flag first, then a conservative name pattern. Secret values
+# are masked in the menu; they are never written to the log.
+is_secret_name() {
+    local name=$1
+
+    [[ -n ${SECRET_VARS[$name]:-} ]] && return 0
+    case "$name" in
+        *_API_KEY|*_TOKEN|*_SECRET|*_PASSWORD|*_PASS|*_ACCESS_KEY|*_PRIVATE_KEY)
+            return 0
+            ;;
+    esac
+    return 1
 }
 
 valid_value() {
@@ -407,21 +487,39 @@ commit_state() {
     return 0
 }
 
-save_var() {
-    local name=$1 value=$2 state
-
-    if ! valid_name "$name" || ! valid_value "$value"; then
-        notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_WRITE_FAILED]}"
+# lock_env / unlock_env
+# Serializes read-modify-write cycles on env.json. The lock file is user owned
+# and mode 0600. The kernel releases the lock when the descriptor is closed.
+lock_env() {
+    ensure_config_dir || return 1
+    exec 9>"$ENV_LOCK" || return 1
+    chmod 0600 -- "$ENV_LOCK" 2>/dev/null || true
+    if ! flock -w 5 9; then
+        exec 9>&- 2>/dev/null || true
         return 1
     fi
+    return 0
+}
 
-    ensure_config_dir || {
-        notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_WRITE_FAILED]}"
-        return 1
-    }
+unlock_env() {
+    exec 9>&- 2>/dev/null || true
+}
+
+# store_var <name> <value>
+# Returns 0 on success, 2 for an invalid name, 3 for a reserved name,
+# 4 for an invalid value and 1 for a write failure. Does not notify.
+store_var() {
+    local name=$1 value=$2 state rc
+
+    valid_name "$name"
+    rc=$?
+    (( rc == 0 )) || return "$rc"
+    valid_value "$value" || return 4
+    ensure_config_dir || return 1
+    lock_env || return 1
 
     state=$(mktemp "$CONFIG_DIR/.env.json.XXXXXX") || {
-        notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_WRITE_FAILED]}"
+        unlock_env
         return 1
     }
 
@@ -429,14 +527,14 @@ save_var() {
         if ! jq --arg n "$name" --arg v "$value" '.vars[$n] = $v' \
             "$ENV_FILE" >"$state"; then
             rm -f -- "$state"
-            notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_WRITE_FAILED]}"
+            unlock_env
             return 1
         fi
     else
         if ! jq -n --arg n "$name" --arg v "$value" \
             '{version:1, vars:{}} | .vars[$n] = $v' >"$state"; then
             rm -f -- "$state"
-            notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_WRITE_FAILED]}"
+            unlock_env
             return 1
         fi
     fi
@@ -444,14 +542,80 @@ save_var() {
 
     if ! commit_state "$state"; then
         rm -f -- "$state"
-        notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_WRITE_FAILED]}"
+        unlock_env
         return 1
     fi
+    unlock_env
 
     apply_dbus "$name" "$value"
     log INFO "Saved environment variable: $name"
+    return 0
+}
 
-    local body
+# store_delete_var <name>
+# Removes a variable under the same lock. Does not notify.
+store_delete_var() {
+    local name=$1 state rc
+
+    valid_name "$name"
+    rc=$?
+    (( rc == 0 )) || return "$rc"
+    ensure_config_dir || return 1
+    [[ -f $ENV_FILE ]] || return 1
+    lock_env || return 1
+
+    state=$(mktemp "$CONFIG_DIR/.env.json.XXXXXX") || {
+        unlock_env
+        return 1
+    }
+
+    if ! jq --arg n "$name" 'del(.vars[$n])' "$ENV_FILE" >"$state"; then
+        rm -f -- "$state"
+        unlock_env
+        return 1
+    fi
+    chmod 0600 -- "$state" 2>/dev/null || true
+
+    if ! commit_state "$state"; then
+        rm -f -- "$state"
+        unlock_env
+        return 1
+    fi
+    unlock_env
+
+    log INFO "Deleted environment variable: $name"
+    return 0
+}
+
+save_var() {
+    local name=$1 value=$2 rc body
+
+    store_var "$name" "$value"
+    rc=$?
+
+    case $rc in
+        0) ;;
+        2)
+            notify_error "${MSG[NOTIFY_TITLE]}" \
+                "$(i18n_template "${MSG[MSG_INVALID_NAME]}" NAME="$name")"
+            return 1
+            ;;
+        3)
+            notify_error "${MSG[NOTIFY_TITLE]}" \
+                "$(i18n_template "${MSG[MSG_RESERVED_NAME]}" NAME="$name")"
+            return 1
+            ;;
+        4)
+            notify_error "${MSG[NOTIFY_TITLE]}" \
+                "$(i18n_template "${MSG[MSG_INVALID_VALUE]}" LIMIT="$MAX_VALUE_LENGTH")"
+            return 1
+            ;;
+        *)
+            notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_WRITE_FAILED]}"
+            return 1
+            ;;
+    esac
+
     body=$(i18n_template "${MSG[MSG_SAVED]}" NAME="$name")
     if profile_has_manual_definition "$name"; then
         body+=$'\n'"$(i18n_template "${MSG[MSG_MANUAL_OVERRIDE]}" NAME="$name")"
@@ -463,32 +627,29 @@ save_var() {
 }
 
 delete_var() {
-    local name=$1 state
+    local name=$1 rc
 
-    ensure_config_dir || {
-        notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_WRITE_FAILED]}"
-        return 1
-    }
+    store_delete_var "$name"
+    rc=$?
 
-    state=$(mktemp "$CONFIG_DIR/.env.json.XXXXXX") || {
-        notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_WRITE_FAILED]}"
-        return 1
-    }
+    case $rc in
+        0) ;;
+        2)
+            notify_error "${MSG[NOTIFY_TITLE]}" \
+                "$(i18n_template "${MSG[MSG_INVALID_NAME]}" NAME="$name")"
+            return 1
+            ;;
+        3)
+            notify_error "${MSG[NOTIFY_TITLE]}" \
+                "$(i18n_template "${MSG[MSG_RESERVED_NAME]}" NAME="$name")"
+            return 1
+            ;;
+        *)
+            notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_WRITE_FAILED]}"
+            return 1
+            ;;
+    esac
 
-    if ! jq --arg n "$name" 'del(.vars[$n])' "$ENV_FILE" >"$state"; then
-        rm -f -- "$state"
-        notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_WRITE_FAILED]}"
-        return 1
-    fi
-    chmod 0600 -- "$state" 2>/dev/null || true
-
-    if ! commit_state "$state"; then
-        rm -f -- "$state"
-        notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_WRITE_FAILED]}"
-        return 1
-    fi
-
-    log INFO "Deleted environment variable: $name"
     notify_ok "${MSG[NOTIFY_TITLE]}" \
         "$(i18n_template "${MSG[MSG_DELETED]}" NAME="$name")"$'\n'"${MSG[MSG_RELOGIN_REQUIRED]}"
     return 0
@@ -502,6 +663,152 @@ confirm_path_change() {
 
     show_search_menu "${MSG[MSG_CONFIRM_PATH]}" "${lines[@]}" || return 1
     [[ ${MENU_RESULT#* } == "${MSG[ACTION_CONFIRM]}" ]]
+}
+
+confirm_overwrite() {
+    local name=$1
+    local -a lines=(
+        "$ICON_CONFIRM ${MSG[ACTION_CONFIRM]}"
+        "$ICON_BACK ${MSG[ACTION_CANCEL]}"
+    )
+
+    show_search_menu \
+        "$(i18n_template "${MSG[MSG_ASSIGN_OVERWRITE]}" NAME="$name")" \
+        "${lines[@]}" || return 1
+    [[ ${MENU_RESULT#* } == "${MSG[ACTION_CONFIRM]}" ]]
+}
+
+# suggest_var
+# Lists the shipped catalog and asks for a value. Used by the main menu so a
+# user can discover a variable without another program supplying a value.
+suggest_var() {
+    local selected label name key category value catalog_ok=0
+    local -a lines=()
+
+    load_catalog && catalog_ok=1
+    if (( catalog_ok )); then
+        while IFS=$'\t' read -r name category; do
+            [[ -n $name ]] || continue
+            key="CAT_$category"
+            label=${MSG[$key]:-$category}
+            lines+=("$ICON_VAR $name ($label)")
+        done < <(catalog_entries)
+    fi
+    lines+=("$ICON_BACK ${MSG[ACTION_CANCEL]}")
+
+    show_search_menu "${MSG[MENU_PROMPT_SUGGESTED]}" "${lines[@]}" || return 0
+    selected=$MENU_RESULT
+    label=${selected#* }
+
+    [[ $label == "${MSG[ACTION_CANCEL]}" ]] && return 0
+    name=${label%% (*}
+
+    if var_exists "$name"; then
+        confirm_overwrite "$name" || return 0
+    fi
+    [[ $name == PATH ]] && { confirm_path_change || return 0; }
+
+    ask_text "$(i18n_template "${MSG[PROMPT_VALUE]}" NAME="$name")" "" 1
+    (( ASK_CANCELLED )) && return 0
+    value=$ASK_RESULT
+
+    if [[ -z $value ]]; then
+        notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_EMPTY_VALUE]}"
+        return 0
+    fi
+    if ! valid_value "$value"; then
+        notify_error "${MSG[NOTIFY_TITLE]}" \
+            "$(i18n_template "${MSG[MSG_INVALID_VALUE]}" LIMIT="$MAX_VALUE_LENGTH")"
+        return 0
+    fi
+
+    save_var "$name" "$value"
+    return 0
+}
+
+# assign_value_menu
+# The caller supplied only a value. The user chooses the variable from the
+# catalog, an existing variable or a manually entered name. The value is never
+# shown in the menu.
+assign_value_menu() {
+    local selected label name key category catalog_ok=0
+    local -a lines=()
+    local -A seen=()
+
+    load_catalog && catalog_ok=1
+
+    if [[ -f $ENV_FILE ]] && ! state_valid "$ENV_FILE"; then
+        log ERROR "Invalid environment variable file: $ENV_FILE"
+        notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_WRITE_FAILED]}"
+        return 1
+    fi
+
+    while :; do
+        lines=("$ICON_ADD ${MSG[ACTION_MANUAL_NAME]}")
+        seen=()
+
+        if [[ -f $ENV_FILE ]]; then
+            while IFS= read -r name; do
+                [[ -n $name ]] || continue
+                seen[$name]=1
+                lines+=("$ICON_EDIT $name")
+            done < <(jq -r '.vars | keys[]' "$ENV_FILE" 2>/dev/null)
+        fi
+
+        if (( catalog_ok )); then
+            while IFS=$'\t' read -r name category; do
+                [[ -n $name ]] || continue
+                [[ -n ${seen[$name]:-} ]] && continue
+                seen[$name]=1
+                key="CAT_$category"
+                label=${MSG[$key]:-$category}
+                lines+=("$ICON_VAR $name ($label)")
+            done < <(catalog_entries)
+        fi
+
+        lines+=("$ICON_BACK ${MSG[ACTION_CANCEL]}")
+
+        show_search_menu "${MSG[MENU_PROMPT_ASSIGN_VALUE]}" "${lines[@]}" || return 1
+        selected=$MENU_RESULT
+        label=${selected#* }
+
+        case "$label" in
+            "${MSG[ACTION_CANCEL]}")
+                return 1
+                ;;
+            "${MSG[ACTION_MANUAL_NAME]}")
+                ask_text "${MSG[PROMPT_NAME]}"
+                (( ASK_CANCELLED )) && return 1
+                name=$(trim "$ASK_RESULT")
+                [[ -n $name ]] || continue
+
+                valid_name "$name"
+                case $? in
+                    2)
+                        notify_error "${MSG[NOTIFY_TITLE]}" \
+                            "$(i18n_template "${MSG[MSG_INVALID_NAME]}" NAME="$name")"
+                        continue
+                        ;;
+                    3)
+                        notify_error "${MSG[NOTIFY_TITLE]}" \
+                            "$(i18n_template "${MSG[MSG_RESERVED_NAME]}" NAME="$name")"
+                        continue
+                        ;;
+                esac
+                ;;
+            *)
+                name=${label%% (*}
+                ;;
+        esac
+
+        if var_exists "$name"; then
+            confirm_overwrite "$name" || continue
+        fi
+        [[ $name == PATH ]] && { confirm_path_change || continue; }
+
+        save_var "$name" "$PENDING_VALUE" && return 0
+        return 1
+    done
 }
 
 add_var() {
@@ -599,8 +906,13 @@ var_action() {
 }
 
 main_menu() {
-    local selected label entry name
+    local selected label entry name catalog_ok=0
     local -a lines=("$ICON_ADD ${MSG[ACTION_ADD]}")
+
+    load_catalog && catalog_ok=1
+    if (( catalog_ok )); then
+        lines+=("$ICON_VAR ${MSG[ACTION_SUGGESTED]}")
+    fi
 
     if [[ -f $ENV_FILE ]]; then
         if ! state_valid "$ENV_FILE"; then
@@ -611,8 +923,12 @@ main_menu() {
 
         while IFS= read -r name; do
             [[ -n $name ]] || continue
-            entry=$(jq -r --arg n "$name" '.vars[$n]' "$ENV_FILE" 2>/dev/null)
-            lines+=("$ICON_VAR $name=$entry")
+            if is_secret_name "$name"; then
+                lines+=("$ICON_VAR $name=********")
+            else
+                entry=$(jq -r --arg n "$name" '.vars[$n]' "$ENV_FILE" 2>/dev/null)
+                lines+=("$ICON_VAR $name=$entry")
+            fi
         done < <(jq -r '.vars | keys[]' "$ENV_FILE" 2>/dev/null)
     fi
 
@@ -624,6 +940,9 @@ main_menu() {
         "${MSG[ACTION_ADD]}")
             add_var
             ;;
+        "${MSG[ACTION_SUGGESTED]}")
+            suggest_var
+            ;;
         *)
             name=${label%%=*}
             var_exists "$name" && var_action "$name"
@@ -631,15 +950,97 @@ main_menu() {
     esac
 }
 
+usage() {
+    printf '%s\n' \
+        "Usage:" \
+        "  ${0##*/} [fuzzel parameters...]" \
+        "  ${0##*/} --value VALUE [--allow-empty]" \
+        "  ${0##*/} --value-stdin [--allow-empty]" \
+        "  ${0##*/} --check" \
+        "  ${0##*/} --help"
+}
+
+# assign_pending_value
+# Validates the value supplied by the caller, then opens the assignment menu.
+# Returns 0 when the user saved the value, 1 when the user cancelled or the
+# write failed, and 3 for an invalid supplied value.
+assign_pending_value() {
+    if [[ -z $PENDING_VALUE ]] && (( ! ALLOW_EMPTY )); then
+        printf '%s: the supplied value is empty; use --allow-empty to keep it\n' \
+            "${0##*/}" >&2
+        return 3
+    fi
+    if ! valid_value "$PENDING_VALUE"; then
+        printf '%s: the supplied value must be a single line and at most %s characters\n' \
+            "${0##*/}" "$MAX_VALUE_LENGTH" >&2
+        return 3
+    fi
+
+    load_catalog || true
+    assign_value_menu
+    local rc=$?
+    unset PENDING_VALUE
+    return $rc
+}
+
 case "${1:-}" in
     --check)
         if (( $# != 1 )); then
-            printf 'Usage: %s --check\n' "${0##*/}" >&2
+            usage >&2
             exit 2
         fi
         check_env_files
         exit $?
         ;;
+    --help)
+        if (( $# != 1 )); then
+            usage >&2
+            exit 2
+        fi
+        usage
+        exit 0
+        ;;
+    --value)
+        if (( $# < 2 || $# > 3 )); then
+            usage >&2
+            exit 2
+        fi
+        PENDING_VALUE=$2
+        if (( $# == 3 )); then
+            case "$3" in
+                --allow-empty) ALLOW_EMPTY=1 ;;
+                *) usage >&2; exit 2 ;;
+            esac
+        fi
+        assign_pending_value
+        exit $?
+        ;;
+    --value-stdin)
+        if (( $# > 2 )); then
+            usage >&2
+            exit 2
+        fi
+        if (( $# == 2 )); then
+            case "$2" in
+                --allow-empty) ALLOW_EMPTY=1 ;;
+                *) usage >&2; exit 2 ;;
+            esac
+        fi
+        if [[ -t 0 ]]; then
+            printf '%s: --value-stdin expects data on standard input\n' \
+                "${0##*/}" >&2
+            exit 2
+        fi
+        PENDING_VALUE=$(cat)
+        assign_pending_value
+        exit $?
+        ;;
+    "")
+        main_menu
+        ;;
+    *)
+        # Keep the historical behaviour: arguments are passed to Fuzzel.
+        FUZZEL_ARGS=("$@")
+        main_menu
+        ;;
 esac
-
-main_menu

@@ -13,7 +13,8 @@
 # Targets:
 #   scripts    usr/local/lib/kayra/      -> /usr/local/lib/kayra/    (0644)
 #              usr/local/bin/kayra-*    -> /usr/local/bin/          (0755)
-#              also refreshes lang/ (UI keys are coupled to the scripts)
+#              also refreshes lang/ and the environment catalog (the UI
+#              keys and suggested variable names are coupled to the scripts)
 #   lang       usr/local/share/kayra/lang/ -> /usr/local/share/kayra/lang/ (0644)
 #   data       usr/local/share/kayra/data/ -> /usr/local/share/kayra/data/ (0644)
 #   services   etc/sv/<name>/            -> /etc/sv/<name>/         (0755)
@@ -111,15 +112,26 @@ sync_dir() {
 }
 
 task_scripts() {
-  # User commands and their translation keys are released together. Keep a
-  # partial "scripts" deployment from leaving the UI with missing keys.
+  # User commands, their translation keys and the environment catalog are
+  # released together. Keep a partial "scripts" deployment from leaving the
+  # UI with missing keys or suggestions.
   task_lang
+  task_env_catalog
   sync_dir usr/local/lib/kayra /usr/local/lib/kayra 0644
   sync_dir usr/local/bin       /usr/local/bin       0755
 }
 
 task_lang() {
   sync_dir usr/local/share/kayra/lang /usr/local/share/kayra/lang 0644
+}
+
+# The environment catalog is UI data coupled to kayra-env-settings.sh. Install
+# it as part of "scripts" so the assignment menu is complete on first deploy.
+task_env_catalog() {
+  local rel=usr/local/share/kayra/data/env-catalog.json
+  [[ -f $SRC/$rel ]] || return 0
+  install -D -m 0644 -o root -g root "$SRC/$rel" \
+    "/usr/local/share/kayra/data/env-catalog.json" || die "cannot install: $rel"
 }
 
 task_data() {
