@@ -38,6 +38,7 @@ declare -n MSG=i18n_DEFAULT_APPS
 
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
+source /usr/local/lib/kayra/kayra-lib.sh
 
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
@@ -503,7 +504,7 @@ show_apps() {
     local current has_override=0 sys_index=-1
     local -a mimes=() ids=() names=() lines=()
     local csv name id i idx selected icon sys_id sys_name prompt
-    local MAX_WIDTH PROMPT_WIDTH
+    local MAX_WIDTH
 
     IFS=';' read -ra mimes <<<"${MIME_LIST[$category]}"
     csv=$(IFS=';'; printf '%s' "${mimes[*]}")
@@ -551,13 +552,10 @@ show_apps() {
 
     pkill -x fuzzel 2>/dev/null || true
 
-    MAX_WIDTH=$(printf '%s\n' "${lines[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
-
     # Keep the prompt and the search cursor visible when the app names are
     # short; the window width includes the prompt line.
     prompt="${MSG[PROMPT_APP]:-}"
-    PROMPT_WIDTH=$(( ${#prompt} + 1 ))
-    (( PROMPT_WIDTH > MAX_WIDTH )) && MAX_WIDTH=$PROMPT_WIDTH
+    MAX_WIDTH=$(printf '%s\n' "${lines[@]}" | menu_width_stdin "$prompt" 1)
 
     selected=$(printf '%s\n' "${lines[@]}" | fuzzel --dmenu --anchor=top-right \
         --log-no-syslog --prompt="$prompt" --width="$MAX_WIDTH" "$@") || true
@@ -603,7 +601,7 @@ main_menu() {
 
     pkill -x fuzzel 2>/dev/null || true
 
-    MAX_WIDTH=$(printf '%s\n' "${lines[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
+    MAX_WIDTH=$(printf '%s\n' "${lines[@]}" | menu_width_stdin "" 1)
 
     selected=$(printf '%s\n' "${lines[@]}" | fuzzel --dmenu --anchor=top-right \
         --log-no-syslog --minimal-lines --lines="${#lines[@]}" \

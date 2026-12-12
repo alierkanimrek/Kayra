@@ -36,6 +36,7 @@ source /usr/local/lib/kayra/klog.sh
 # Symbols Nerd Font Mono (MDI) codepoints.
 NOTIFY_ICON=$(printf '%b' '\U000F057E')     # volume_up
 source /usr/local/lib/kayra/notify.sh
+source /usr/local/lib/kayra/kayra-lib.sh
 
 ICON_CHECK=$(printf '%b' '\U000F012C')      # check
 
@@ -130,7 +131,7 @@ node_list() {
 # Fuzzel helpers
 # ------------------------------------------------------------------
 choose_value() {  # choose_value <prompt> <current> <value...>
-    local prompt="$1" current="$2" value selected max_width prompt_width
+    local prompt="$1" current="$2" value selected max_width
     shift 2
 
     local -a lines=()
@@ -143,9 +144,7 @@ choose_value() {  # choose_value <prompt> <current> <value...>
     done
 
     max_width=$(printf '%s\n' "${lines[@]}" |
-        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
-    prompt_width=$(( ${#prompt} + 1 ))
-    (( prompt_width > max_width )) && max_width=$prompt_width
+        menu_width_stdin "$prompt" 1)
 
     pkill -x fuzzel 2>/dev/null || true
     [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
@@ -338,7 +337,7 @@ while :; do
     done
 
     MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" |
-        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
+        menu_width_stdin "" 1)
 
     pkill -x fuzzel 2>/dev/null || true
     [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true

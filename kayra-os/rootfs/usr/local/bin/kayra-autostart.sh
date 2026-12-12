@@ -142,7 +142,7 @@ cmd_menu() {
     pkill -x fuzzel 2>/dev/null || true
 
     local max_width selected
-    max_width=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
+    max_width=$(printf '%s\n' "${LINES[@]}" | menu_width_stdin "" 1)
 
     selected=$(printf '%s\n' "${LINES[@]}" | fuzzel --dmenu --anchor=top-right \
         --log-no-syslog --minimal-lines --lines="${#LINES[@]}" \
@@ -229,7 +229,7 @@ cmd_remove() {
     pkill -x fuzzel 2>/dev/null || true
 
     local max_width selected
-    max_width=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
+    max_width=$(printf '%s\n' "${LINES[@]}" | menu_width_stdin "" 1)
 
     selected=$(printf '%s\n' "${LINES[@]}" | fuzzel --dmenu --anchor=top-right \
         --log-no-syslog --minimal-lines --lines="${#LINES[@]}" \
@@ -276,7 +276,7 @@ cmd_toggle() {
     pkill -x fuzzel 2>/dev/null || true
 
     local max_width selected
-    max_width=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
+    max_width=$(printf '%s\n' "${LINES[@]}" | menu_width_stdin "" 1)
 
     selected=$(printf '%s\n' "${LINES[@]}" | fuzzel --dmenu --anchor=top-right \
         --log-no-syslog --minimal-lines --lines="${#LINES[@]}" \

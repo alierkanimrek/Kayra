@@ -38,6 +38,7 @@ source /usr/local/lib/kayra/i18n.sh
 declare -n MSG=i18n_SHARE_MENU
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
+source /usr/local/lib/kayra/kayra-lib.sh
 
 # Symbols Nerd Font Mono (MDI) codepoints for the menu rows.
 ICON_CONNECT=$(printf '%b' '\U000F024C')   # folder_shared
@@ -91,7 +92,7 @@ show_menu() {
 
     prepare_menu
     width=$(printf '%s\n' "$@" | \
-        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
+        menu_width_stdin "" 1)
 
     selected=$(printf '%s\n' "$@" | \
         fuzzel --dmenu --anchor=top-right --log-no-syslog --minimal-lines \

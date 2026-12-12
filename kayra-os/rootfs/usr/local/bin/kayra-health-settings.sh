@@ -456,7 +456,7 @@ show_short_menu() {  # show_short_menu <line...> -> prints selection
     (( ${#lines[@]} > 0 )) || return 1
 
     width=$(printf '%s\n' "${lines[@]}" |
-        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
+        menu_width_stdin "" 1)
     (( width < 20 )) && width=20
     (( width += 4 ))
 
@@ -473,14 +473,12 @@ show_long_menu() {  # show_long_menu <prompt> <line...> -> prints selection
     local prompt=$1
     shift
     local -a lines=("$@")
-    local width selection prompt_width
+    local width selection
 
     (( ${#lines[@]} > 0 )) || return 1
 
     width=$(printf '%s\n' "${lines[@]}" |
-        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
-    prompt_width=${#prompt}
-    (( prompt_width > width )) && width=$prompt_width
+        menu_width_stdin "$prompt" 1)
     (( width < 20 )) && width=20
     (( width += 4 ))
 
@@ -511,7 +509,7 @@ input_width() {  # input_width <prompt> <current>
     local prompt=$1 current=$2 width
 
     width=$(printf '%s\n' "$prompt" "$current" |
-        awk '{ n = length($0) + 6; if (n > m) m = n } END { if (m < 40) m = 40; print m }')
+        KAYRA_MENU_MIN_WIDTH=40 menu_width_stdin "$prompt" 0)
     (( width > 100 )) && width=100
     printf '%s' "$width"
 }

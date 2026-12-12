@@ -114,7 +114,7 @@ for group in "${USER_GROUPS[@]}"; do
 done
 
 # Window width of the longest menu entry (Nerd Font glyphs are one cell).
-MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
+MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" | menu_width_stdin "" 1)
 
 # Close any open fuzzel windows
 pkill -x fuzzel 2>/dev/null || true

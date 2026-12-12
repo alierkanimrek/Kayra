@@ -148,7 +148,7 @@ fi
 pkill -x fuzzel 2>/dev/null || true
 
 # Variable-length list: show a search prompt and leave the height to fuzzel.
-MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
+MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" | menu_width_stdin "" 1)
 
 SELECTED=$(printf '%s\n' "${MENU_LINES[@]}" | fuzzel --dmenu \
     --log-no-syslog --prompt="$(msg_text PROMPT_SELECT_GROUP 'Select group: ')" \

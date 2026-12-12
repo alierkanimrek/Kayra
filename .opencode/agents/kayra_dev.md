@@ -80,11 +80,13 @@ Source -> live target:
   fuzzel. Do not pass `--lines=<element count>` and do not use
   `--minimal-lines`; use fuzzel's default height.
 - Fuzzel width: source `/usr/local/lib/kayra/kayra-lib.sh` and call
-  `menu_width <prompt> <icon_count> <line...>`; do not copy an inline awk
-  formula into a new script. `icon_count` is the maximum number of Nerd Font
+  `menu_width <prompt> <icon_count> <line...>` (or
+  `menu_width_stdin <prompt> <icon_count>` in an existing
+  `printf ... |` pipeline); do not copy an inline awk formula into a new
+  script. `icon_count` is the maximum number of Nerd Font
   glyphs on a line (1 for a normal icon row, 2 for rows with an action icon
   plus a mode icon). The prompt and its cursor are included automatically;
-  set `KAYRA_MENU_MAX_WIDTH` to clamp the result to the screen.
+  `KAYRA_MENU_MIN_WIDTH` and `KAYRA_MENU_MAX_WIDTH` clamp the result.
 - Close fuzzel with `menu_dismiss` from `kayra-lib.sh` instead of repeating the
   `pkill`/`swaymsg` pair.
 - Reuse the other `kayra-lib.sh` helpers (`trim`, `normalize_int`,

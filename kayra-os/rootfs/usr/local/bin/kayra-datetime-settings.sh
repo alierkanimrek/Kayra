@@ -212,7 +212,7 @@ choose_timezone() {
     pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
 
     max_width=$(printf '%s\n' "${TZ_LINES[@]}" \
-        | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
+        | menu_width_stdin "" 1)
 
     # Long, searchable list: a translated prompt and fuzzel's own height.
     selected=$(printf '%s\n' "${TZ_LINES[@]}" \
@@ -394,7 +394,7 @@ fi
 pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
 
 MAX_WIDTH=$(printf '%s\n' "${MAIN_LINES[@]}" \
-    | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
+    | menu_width_stdin "" 1)
 
 SELECTED=$(printf '%s\n' "${MAIN_LINES[@]}" \
     | fuzzel --dmenu --anchor=top-right --log-no-syslog \

@@ -26,6 +26,7 @@ source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/input-conf.sh
 source /usr/local/lib/kayra/input-menu.sh
+source /usr/local/lib/kayra/kayra-lib.sh
 
 input_conf_ensure
 
@@ -134,7 +135,7 @@ fi
 
 pkill -x fuzzel 2>/dev/null || true
 MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" |
-    awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
+    menu_width_stdin "" 1)
 
 SELECTED=$(printf '%s\n' "${LINES[@]}" |
     fuzzel --dmenu --anchor=top-right --log-no-syslog \
@@ -179,7 +180,7 @@ declare -a ACTIONS=(
 )
 pkill -x fuzzel 2>/dev/null || true
 MAX_WIDTH=$(printf '%s\n' "${ACTIONS[@]}" |
-    awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
+    menu_width_stdin "" 1)
 
 ACTION=$(printf '%s\n' "${ACTIONS[@]}" |
     fuzzel --dmenu --anchor=top-right --log-no-syslog \

@@ -87,8 +87,13 @@ arguments.
 
 - Use bash, `set -uo pipefail`, and `export LC_ALL=C.UTF-8`.
 - Source libraries by absolute path:
-  `/usr/local/lib/kayra/action-lib.sh` and
-  `/usr/local/lib/kayra/i18n.sh`.
+  `/usr/local/lib/kayra/action-lib.sh`,
+  `/usr/local/lib/kayra/i18n.sh` and
+  `/usr/local/lib/kayra/kayra-lib.sh`.
+- Reuse the `kayra-lib.sh` helpers (`trim`, `normalize_int`,
+  `normalize_bool`, `msg_text`, `menu_width`, `menu_width_stdin`,
+  `menu_dismiss`) instead of copying the same code into the action script.
+  Do not add a local menu width formula.
 - Source `i18n.sh` at top level, never inside a function. Otherwise its arrays
   become local to that function.
 - Call `action_load_ui` at the start of `describe` and `action`. It loads
@@ -176,7 +181,7 @@ manager ignore user actions.
 # Usage: kayra-action-<name>.sh {diagnose|describe|action}
 #
 # Used commands: ...
-# Used libraries: action-lib.sh, i18n.sh
+# Used libraries: action-lib.sh, i18n.sh, kayra-lib.sh
 
 set -uo pipefail
 export LC_ALL=C.UTF-8
@@ -185,6 +190,7 @@ KAYRA_LIB_DIR=${KAYRA_LIB_DIR:-/usr/local/lib/kayra}
 # shellcheck source=/dev/null
 . "$KAYRA_LIB_DIR/action-lib.sh"
 . "$KAYRA_LIB_DIR/i18n.sh"
+. "$KAYRA_LIB_DIR/kayra-lib.sh"
 
 diagnose() {
     local value=${ACTION_VALUE:-}

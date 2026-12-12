@@ -27,6 +27,7 @@
 # Used commands: getent, id, awk, cut, sort, fuzzel, pkill, printf
 #
 
+source /usr/local/lib/kayra/kayra-lib.sh
 UID_MIN=$(awk '$1 == "UID_MIN" { print $2; exit }' /etc/login.defs 2>/dev/null)
 UID_MAX=$(awk '$1 == "UID_MAX" { print $2; exit }' /etc/login.defs 2>/dev/null)
 [[ $UID_MIN =~ ^[0-9]+$ ]] || UID_MIN=1000
@@ -86,7 +87,7 @@ _users_pick_from_list() {  # _users_pick_from_list <prompt> <list-function> [arg
 
     local max_width selected
     max_width=$(printf '%s\n' "${names[@]}" |
-        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
+        menu_width_stdin "" 1)
 
     pkill -x fuzzel 2>/dev/null || true
     selected=$(printf '%s\n' "${names[@]}" |

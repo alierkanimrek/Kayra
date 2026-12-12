@@ -20,6 +20,7 @@ declare -n MSG=i18n_KEYBOARD_SETTINGS
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/single-instance.sh
+source /usr/local/lib/kayra/kayra-lib.sh
 
 single_instance "keyboard-settings"
 
@@ -99,7 +100,7 @@ if [[ ${#MENU_LINES[@]} -eq 0 ]]; then
 fi
 
 # Window width of the longest menu entry (Nerd Font glyphs are one cell).
-MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
+MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" | menu_width_stdin "" 1)
 
 # Close any existing fuzzel process before opening the menu.
 pkill -x fuzzel 2>/dev/null || true

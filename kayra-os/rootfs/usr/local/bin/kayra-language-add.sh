@@ -39,6 +39,7 @@ declare -n MSG=i18n_LANGUAGE_ADD
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/locale-client.sh
+source /usr/local/lib/kayra/kayra-lib.sh
 
 LANG_DIR="/usr/local/share/kayra/lang"
 REGISTRY="$LANG_DIR/languages.tsv"
@@ -124,7 +125,7 @@ fi
 
 pkill -x fuzzel 2>/dev/null || true
 
-MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
+MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | menu_width_stdin "" 1)
 
 # Long list: leave the height to fuzzel and keep the search prompt visible.
 SELECTED=$(printf '%s\n' "${LINES[@]}" | fuzzel --dmenu --anchor=top-right \

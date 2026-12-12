@@ -17,6 +17,7 @@ source /usr/local/lib/kayra/i18n.sh
 declare -n MSG=i18n_FONT_SETTINGS
 source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/settings-conf.sh
+source /usr/local/lib/kayra/kayra-lib.sh
 
 if [[ ! -f "$CONFIG_FILE" ]]; then
     notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_NO_SETTINGS]}"
@@ -51,23 +52,9 @@ mapfile -t FONT_LINES < <(
 )
 LINES+=("${FONT_LINES[@]}")
 
-# Window width of the longest plain entry. Only the current-font line carries
-# an icon; Nerd Font glyphs are one character cell wide, so the plain length is
-# enough.
-MAX_WIDTH=$(printf '%s\n' "${FONT_LINES[@]}" \
-    | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
-if [[ -n "$CURRENT_LINE" ]]; then
-    MARKED_WIDTH=$(( ${#CURRENT_LINE} + 2 ))
-    if (( MARKED_WIDTH > MAX_WIDTH )); then
-        MAX_WIDTH=$MARKED_WIDTH
-    fi
-fi
-
-# Keep the prompt and its cursor visible when the list is short.
-PROMPT_WIDTH=$(( ${#MSG[PROMPT_SELECT]} + 1 ))
-if (( PROMPT_WIDTH > MAX_WIDTH )); then
-    MAX_WIDTH=$PROMPT_WIDTH
-fi
+# Window width of the longest entry, the current font marker and the prompt.
+MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" \
+    | menu_width_stdin "${MSG[PROMPT_SELECT]}" 1)
 
 # Close any existing fuzzel processes
 pkill -x fuzzel 2>/dev/null || true

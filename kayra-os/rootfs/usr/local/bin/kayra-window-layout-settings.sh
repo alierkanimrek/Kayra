@@ -24,6 +24,7 @@ declare -n MSG=i18n_WINDOW_SETTINGS
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/layout-conf.sh
+source /usr/local/lib/kayra/kayra-lib.sh
 
 # Notification icon (dashboard).
 NOTIFY_ICON=$(printf '%b' '\U000F056E')
@@ -146,7 +147,7 @@ pick_from_list() {
     done
 
     max_width=$(printf '%s\n' "${lines[@]}" |
-        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
+        menu_width_stdin "" 1)
     max_width=$(( ${#prompt} + 1 > max_width ? ${#prompt} + 1 : max_width ))
     (( max_width > MAX_MENU_WIDTH )) && max_width=$MAX_MENU_WIDTH
 
@@ -324,7 +325,7 @@ while :; do
     pkill -x fuzzel 2>/dev/null || true
 
     MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" |
-        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
+        menu_width_stdin "" 1)
     (( MAX_WIDTH > MAX_MENU_WIDTH )) && MAX_WIDTH=$MAX_MENU_WIDTH
 
     SELECTED=$(printf '%s\n' "${MENU_LINES[@]}" |

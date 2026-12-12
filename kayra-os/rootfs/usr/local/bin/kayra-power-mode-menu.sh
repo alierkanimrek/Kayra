@@ -41,6 +41,7 @@ declare -n MSG=i18n_POWER_MODE_MENU
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/power-client.sh
+source /usr/local/lib/kayra/kayra-lib.sh
 
 # Notification icon (Nerd Font "bolt"), rendered by notify.sh.
 NOTIFY_ICON=$(printf '%b' '\U000F140B')
@@ -108,7 +109,7 @@ for id in "${PROFILE_IDS[@]}"; do
 done
 
 # Window width of the longest menu entry (Nerd Font glyphs are one cell).
-MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
+MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" | menu_width_stdin "" 1)
 
 # Close any existing fuzzel menu before opening this one.
 pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true

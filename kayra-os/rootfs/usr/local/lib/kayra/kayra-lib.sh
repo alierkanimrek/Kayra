@@ -11,6 +11,7 @@
 #   normalize_bool <value> <default>
 #   msg_text <key> [fallback]
 #   menu_width <prompt> <icon_count> <line>...
+#   menu_width_stdin <prompt> <icon_count>
 #   menu_dismiss
 #
 # Usage in a script:
@@ -23,7 +24,7 @@
 #     glyphs on a line as icon_count (1 for a normal icon row, 2 for the
 #     action menu rows with the action and mode icons).
 #   * The prompt and its cursor are always included in the width.
-#   * KAYRA_MENU_MAX_WIDTH can be set to clamp the result to the screen width.
+#   * KAYRA_MENU_MIN_WIDTH and KAYRA_MENU_MAX_WIDTH clamp the result.
 #
 # Used commands: awk, pkill, swaymsg (only in menu_dismiss)
 #
@@ -64,25 +65,35 @@ msg_text() {  # msg_text <key> [fallback]
     printf '%s' "$value"
 }
 
+# Print the fuzzel window width for lines read from stdin. This is used by
+# the existing "printf ... |" pipelines.
+menu_width_stdin() {  # menu_width_stdin <prompt> <icon_count>
+    local prompt=${1:-}
+    local icons=${2:-0}
+    local min=${KAYRA_MENU_MIN_WIDTH:-0}
+    local max=${KAYRA_MENU_MAX_WIDTH:-0}
+
+    awk -v icons="$icons" -v prompt=$(( ${#prompt} + 1 )) -v min="$min" -v max="$max" '
+        {
+            n = length($0) + icons + 1
+            if (n > m) m = n
+        }
+        END {
+            if (prompt > m) m = prompt
+            if (min > 0 && m < min) m = min
+            if (max > 0 && m > max) m = max
+            print m + 0
+        }'
+}
+
 # Print the fuzzel window width in character cells for several menu lines.
 # icon_count is the maximum number of Nerd Font glyphs on a line.
 menu_width() {  # menu_width <prompt> <icon_count> <line>...
     local prompt=${1:-}
     local icons=${2:-0}
-    local max=${KAYRA_MENU_MAX_WIDTH:-0}
     shift 2 || true
 
-    printf '%s\n' "$@" |
-        awk -v icons="$icons" -v prompt=$(( ${#prompt} + 1 )) -v max="$max" '
-            {
-                n = length($0) + icons + 1
-                if (n > m) m = n
-            }
-            END {
-                if (prompt > m) m = prompt
-                if (max > 0 && m > max) m = max
-                print m + 0
-            }'
+    printf '%s\n' "$@" | menu_width_stdin "$prompt" "$icons"
 }
 
 # Close any open fuzzel menu and optionally move the pointer away from it.

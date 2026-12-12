@@ -18,6 +18,7 @@ declare -n MSG=i18n_APPEARANCE_MENU
 
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
+source /usr/local/lib/kayra/kayra-lib.sh
 
 # Display order of the menu entries
 declare -a ORDER=(
@@ -57,7 +58,7 @@ done
 pkill -x fuzzel 2>/dev/null || true
 
 # Window width of the longest menu entry (Nerd Font glyphs are one cell)
-MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
+MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | menu_width_stdin "" 1)
 
 # Get selection from fuzzel dmenu
 SELECTED=$(printf '%s\n' "${LINES[@]}" | fuzzel --dmenu --anchor=top-right --log-no-syslog --minimal-lines --lines="${#LINES[@]}" --width="$MAX_WIDTH" --hide-prompt "$@") || true

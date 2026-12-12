@@ -51,6 +51,7 @@ declare -n MSG=i18n_FLATPAK_SETUP
 source /usr/local/lib/kayra/admin.sh
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
+source /usr/local/lib/kayra/kayra-lib.sh
 
 KLOG_SCRIPT="kayra-flatpak-setup"
 REPO_URL="https://dl.flathub.org/repo/flathub.flatpakrepo"
@@ -122,7 +123,7 @@ LINES=(
 pkill -x fuzzel 2>/dev/null || true
 
 # Window width of the longest menu entry (Nerd Font glyphs are one cell).
-MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
+MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | menu_width_stdin "" 1)
 
 SELECTED=$(printf '%s\n' "${LINES[@]}" |
     fuzzel --dmenu --anchor=top-left --log-no-syslog --minimal-lines \

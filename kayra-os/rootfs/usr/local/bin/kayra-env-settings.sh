@@ -146,7 +146,7 @@ ask_text() {
     local out rc width screen_px max_cols char_px
 
     width=$(printf '%s\n' "$prompt" "$initial" |
-        awk '{ n = length($0) + 6; if (n > m) m = n } END { if (m < 40) m = 40; print m }')
+        KAYRA_MENU_MIN_WIDTH=40 menu_width_stdin "$prompt" 0)
 
     # A nominal monospace character width is enough for the window cap. The
     # configured font is not read and no font override is passed to Fuzzel.

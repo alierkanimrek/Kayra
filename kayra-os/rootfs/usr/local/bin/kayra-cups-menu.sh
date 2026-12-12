@@ -26,7 +26,7 @@ declare -n MSG=i18n_CUPS_MENU
 # Notifications use the same Nerd Font glyph as the module (print).
 export NOTIFY_ICON=$(printf '%b' '\U000F042A')
 source /usr/local/lib/kayra/notify.sh
-
+source /usr/local/lib/kayra/kayra-lib.sh
 
 # One "job-id  owner  size" line per active job.
 mapfile -t LINES < <(lpstat -W not-completed -o 2>/dev/null | awk 'NF { print $1 "  " $2 "  " $3 }')
@@ -36,7 +36,7 @@ if [ "${#LINES[@]}" -eq 0 ] || [ -z "${LINES[0]}" ]; then
     exit 0
 fi
 
-MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
+MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | menu_width_stdin "" 1)
 
 pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
 sel=$(printf '%s\n' "${LINES[@]}" | fuzzel --dmenu --anchor=top-right --log-no-syslog \

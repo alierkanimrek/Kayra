@@ -22,6 +22,7 @@ export LC_ALL=C.UTF-8
 source /usr/local/lib/kayra/i18n.sh
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
+source /usr/local/lib/kayra/kayra-lib.sh
 declare -n MSG=i18n_BLUETOOTH_MENU
 
 # Symbols Nerd Font Mono (MDI) codepoints used in the menu entries.
@@ -137,7 +138,7 @@ fi
 
 # --- Show the menu --------------------------------------------------------
 LINES=("${menu_lines[@]}")
-MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
+MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | menu_width_stdin "" 1)
 
 pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
 selection=$(printf '%s\n' "${menu_lines[@]}" \

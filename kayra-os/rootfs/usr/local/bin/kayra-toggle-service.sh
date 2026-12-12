@@ -363,7 +363,7 @@ choose_action() {
     pkill -x fuzzel 2>/dev/null || true
 
     max_width=$(printf '%s\n' "${ACTION_LABELS[@]}" \
-        | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
+        | menu_width_stdin "" 1)
 
     selected=$(printf '%s\n' "${ACTION_LABELS[@]}" \
         | fuzzel --dmenu --anchor=top-right \

@@ -21,6 +21,7 @@
 # Used commands: fuzzel, pkill, awk, printf, jq (through input-conf.sh)
 #
 
+source /usr/local/lib/kayra/kayra-lib.sh
 INPUT_MENU_ICON_ON=$(printf '%b' '\U000F043E')      # radio_button_checked
 INPUT_MENU_ICON_OFF=$(printf '%b' '\U000F043D')     # radio_button_unchecked
 INPUT_MENU_ICON_VALUE=$(printf '%b' '\U000F062E')   # tune
@@ -142,7 +143,7 @@ input_menu_pick() {
     pkill -x fuzzel 2>/dev/null || true
     local max_width
     max_width=$(printf '%s\n' "${lines[@]}" |
-        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
+        menu_width_stdin "" 1)
 
     selected=$(printf '%s\n' "${lines[@]}" |
         fuzzel --dmenu --anchor=top-right --log-no-syslog \
@@ -213,7 +214,7 @@ input_menu_run() {
 
         pkill -x fuzzel 2>/dev/null || true
         max_width=$(printf '%s\n' "${lines[@]}" |
-            awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
+            menu_width_stdin "" 1)
 
         selected=$(printf '%s\n' "${lines[@]}" |
             fuzzel --dmenu --anchor=top-right --log-no-syslog \

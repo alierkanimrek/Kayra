@@ -28,6 +28,7 @@ require_kayra_admin
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/package-client.sh
+source /usr/local/lib/kayra/kayra-lib.sh
 
 if ! package_service_available; then
     notify_error "${MSG[APP_NAME]}" "${MSG[SERVICE_DOWN]}"
@@ -75,7 +76,7 @@ done < <(
 )
 
 MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" |
-    awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
+    menu_width_stdin "" 1)
 
 pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
 

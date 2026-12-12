@@ -325,7 +325,7 @@ choose_value() {  # choose_value <prompt> <current> <value>...
 
     local -a lines=() values=()
     local -A seen=()
-    local value max_width prompt_width selected
+    local value max_width selected
     local -a fuzzel_args=()
 
     for value in "$current" "$@"; do
@@ -341,9 +341,7 @@ choose_value() {  # choose_value <prompt> <current> <value>...
         values+=("$value")
     done
 
-    max_width=$(menu_width "" 1 "${lines[@]}")
-    prompt_width=$(( ${#prompt} + 1 ))
-    (( prompt_width > max_width )) && max_width=$prompt_width
+    max_width=$(menu_width "$prompt" 1 "${lines[@]}")
 
     fuzzel_args=(--dmenu --anchor=top-right --log-no-syslog --width="$max_width")
     if (( ${#values[@]} <= 16 )); then

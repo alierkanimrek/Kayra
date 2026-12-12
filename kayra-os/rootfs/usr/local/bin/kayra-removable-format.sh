@@ -23,6 +23,7 @@ source /usr/local/lib/kayra/storage-guard.sh
 # The notifications use the storage glyph (notify.sh renders it).
 NOTIFY_ICON=$(printf '%b' '\U000F02CA')   # storage
 source /usr/local/lib/kayra/notify.sh
+source /usr/local/lib/kayra/kayra-lib.sh
 
 HELPER=/usr/local/libexec/kayra-storage/format-helper
 
@@ -52,7 +53,7 @@ declare -A FS_TYPES=(
 )
 
 MAX_WIDTH=$(printf '%s\n' "${FS_LABELS[@]}" "${MSG[PROMPT_FS]}" |
-    awk '{ n = length($0) + 6; if (n > m) m = n } END { print m+0 }')
+    menu_width_stdin "${MSG[PROMPT_FS]}" 0)
 
 pkill -x fuzzel 2>/dev/null || true; [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] && swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
 sel=$(printf '%s\n' "${FS_LABELS[@]}" |
@@ -68,7 +69,7 @@ fstype=${FS_TYPES[$sel]:-}
 # Optional volume label. An empty answer is valid, so it is not treated as a
 # cancellation.
 LABEL_WIDTH=$(printf '%s\n' "${MSG[PROMPT_LABEL]}" |
-    awk '{ n = length($0) + 6; if (n < 40) n = 40; print n }')
+    KAYRA_MENU_MIN_WIDTH=40 menu_width_stdin "${MSG[PROMPT_LABEL]}" 0)
 pkill -x fuzzel 2>/dev/null || true
 label=$(printf '\n' |
     fuzzel --dmenu --anchor=top-right --log-no-syslog --lines=0 \
