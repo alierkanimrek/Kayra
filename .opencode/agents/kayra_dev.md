@@ -22,9 +22,10 @@ Source -> live target:
 - Static data: `kayra-os/rootfs/usr/local/share/kayra/` -> `/usr/local/share/kayra/`
   (`lang/<code>.sh`, `data/`). `kayra-generate-keyboard-data.sh` regenerates
   `data/` and therefore runs as root.
-- Vendored font: `kayra-os/rootfs/usr/share/fonts/TTF/SymbolsNerdFontMono-Regular.ttf`
-  -> `/usr/share/fonts/TTF/`. It is shipped in the rootfs and is not an XBPS
-  package; do not add it to `packages.txt`.
+- Nerd font: `assets/fonts/NerdFontsSymbolsOnly.tar.xz` is packaged by
+  `kayra-nerd-font` (`packaging/xbps/kayra-nerd-font/template`), which installs
+  `SymbolsNerdFontMono-Regular.ttf` under `/usr/share/fonts/TTF/`. It is listed
+  in `packages.txt`; do not vendor the TTF under `rootfs/`.
 - Generated user data: `~/.cache/kayra/` (for example `devices.json`); the
   scripts that produce it run as the user, so it never goes under `/usr/local`.
 - Services: `usr/local/libexec/<service>/` and `etc/sv/<service>/`.
@@ -40,8 +41,8 @@ Source -> live target:
 **Do**
 - Use bash, simple design, understandable algorithms and minimal dependencies.
 - Add required packages to `kayra-os/packages.txt` and document them in the
-  script header. Files vendored under `rootfs/` (for example the Nerd font)
-  are not packages and must not be listed there.
+  script header. Files vendored under `rootfs/` are not packages and must not
+  be listed there.
 - `export LC_ALL=C.UTF-8`.
 - Write comments, variable names, and log messages in English.
 - Quote variables, validate input, and fail with a clear message.
@@ -78,8 +79,16 @@ Source -> live target:
   search prompt (`--prompt=...`, never `--hide-prompt`) and leave the height to
   fuzzel. Do not pass `--lines=<element count>` and do not use
   `--minimal-lines`; use fuzzel's default height.
-- Fuzzel width:
-  `MAX_WIDTH=$(printf '%s\n' "${LINES[@]}" | awk '{ n = length($0) - 1 + 3; if (n > m) m = n } END { print m+0 }')`
+- Fuzzel width: source `/usr/local/lib/kayra/kayra-lib.sh` and call
+  `menu_width <prompt> <icon_count> <line...>`; do not copy an inline awk
+  formula into a new script. `icon_count` is the maximum number of Nerd Font
+  glyphs on a line (1 for a normal icon row, 2 for rows with an action icon
+  plus a mode icon). The prompt and its cursor are included automatically;
+  set `KAYRA_MENU_MAX_WIDTH` to clamp the result to the screen.
+- Close fuzzel with `menu_dismiss` from `kayra-lib.sh` instead of repeating the
+  `pkill`/`swaymsg` pair.
+- Reuse the other `kayra-lib.sh` helpers (`trim`, `normalize_int`,
+  `normalize_bool`, `msg_text`) instead of defining identical copies locally.
 - Use `jq` for Waybar module output.
 
 **Don't**

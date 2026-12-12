@@ -57,15 +57,7 @@ declare -n MSG=i18n_SHOW_SERVICES
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/services-client.sh
-
-# Returns the message of a key, the fallback is used when the key is
-# missing. The fallback is passed as a separate argument, a placeholder
-# inside a ${...:-default} expression would break the expansion.
-msg_text() {
-    local value="${MSG[$1]-}"
-    [ -n "$value" ] || value="$2"
-    printf '%s' "$value"
-}
+source /usr/local/lib/kayra/kayra-lib.sh
 
 # Symbols Nerd Font Mono icons of the service states.
 declare -A ICONS=(

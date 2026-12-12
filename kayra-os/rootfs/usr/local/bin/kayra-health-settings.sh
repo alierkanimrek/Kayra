@@ -56,21 +56,7 @@ source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/settings-conf.sh
 source /usr/local/lib/kayra/health-client.sh
-
-# Return a message from the active language array; the fallback is used when
-# the key is missing from an older language file.
-msg_text() {  # msg_text <key> [fallback]
-    local value="${MSG[$1]-}"
-    [ -n "$value" ] || value="${2:-}"
-    printf '%s' "$value"
-}
-
-trim() {
-    local value=${1:-}
-    value="${value#"${value%%[![:space:]]*}"}"
-    value="${value%"${value##*[![:space:]]}"}"
-    printf '%s' "$value"
-}
+source /usr/local/lib/kayra/kayra-lib.sh
 
 setting_get() {  # setting_get <key> <default>
     local key=$1 default=$2 value

@@ -37,6 +37,7 @@ source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/settings-conf.sh
 source /usr/local/lib/kayra/power-client.sh
+source /usr/local/lib/kayra/kayra-lib.sh
 
 STATE_FILE=${STATE_FILE:-/run/kayra-power-monitor/state.json}
 
@@ -48,16 +49,6 @@ ICON_BATTERY=$(printf '%b' '\U000F0083')
 ICON_STATUS=$(printf '%b' '\U000F0493')
 ICON_RESET=$(printf '%b' '\U000F099B')
 ICON_CHECK=$(printf '%b' '\U000F012C')
-
-normalize_int() {  # normalize_int <value> <default> <min> <max>
-    local value=${1:-} default=$2 min=$3 max=$4
-
-    [[ $value =~ ^[0-9]+$ ]] || value=$default
-    value=$((10#$value))
-    (( value < min )) && value=$min
-    (( value > max )) && value=$max
-    printf '%s\n' "$value"
-}
 
 read_user_settings() {
     local value

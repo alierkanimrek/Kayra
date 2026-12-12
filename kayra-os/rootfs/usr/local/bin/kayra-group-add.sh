@@ -33,18 +33,10 @@ declare -n MSG=i18n_GROUP_MANAGEMENT
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/groups-client.sh
+source /usr/local/lib/kayra/kayra-lib.sh
 
 # The user the group is added to.
 TARGET_USER="$(id -un)"
-
-# Returns the message of a key, the fallback is used when the key is
-# missing. The fallback is passed as a separate argument, a placeholder
-# inside a ${...:-default} expression would break the expansion.
-msg_text() {
-    local value="${MSG[$1]}"
-    [ -n "$value" ] || value="$2"
-    printf '%s' "$value"
-}
 
 manager_unavailable() {
     log ERROR "kayra-group-services is not reachable"

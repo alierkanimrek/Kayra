@@ -59,19 +59,11 @@ source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/settings-conf.sh
 source /usr/local/lib/kayra/services-client.sh
+source /usr/local/lib/kayra/kayra-lib.sh
 
 # Icon of the notifications (Symbols Nerd Font Mono codepoint).
 ICON_SERVICE=$(printf '%b' '\U000F0493')   # services
 NOTIFY_ICON="$ICON_SERVICE"
-
-# Returns the message of a key, the fallback is used when the key is
-# missing. The fallback is passed as a separate argument, a placeholder
-# inside a ${...:-default} expression would break the expansion.
-msg_text() {
-    local value="${MSG[$1]-}"
-    [ -n "$value" ] || value="$2"
-    printf '%s' "$value"
-}
 
 # Returns the message of a key with the service name in it.
 msg_service() {

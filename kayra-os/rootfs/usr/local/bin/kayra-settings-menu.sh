@@ -41,6 +41,7 @@ declare -n MSG=i18n_SETTINGS_MENU
 # Logging and notifications
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
+source /usr/local/lib/kayra/kayra-lib.sh
 
 # ------------------------------------------------------------------
 # Settings registry - add new boolean settings to the matching list
@@ -186,7 +187,7 @@ fi
 pkill -x fuzzel 2>/dev/null || true
 
 # Window width of the longest menu entry (Nerd Font glyphs are one cell)
-MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
+MAX_WIDTH=$(menu_width "" 1 "${MENU_LINES[@]}")
 
 # --- Show the menu ------------------------------------------------
 SELECTED=$(printf '%s\n' "${MENU_LINES[@]}" | fuzzel --dmenu --log-no-syslog --width="$MAX_WIDTH" --hide-prompt "$@") || true

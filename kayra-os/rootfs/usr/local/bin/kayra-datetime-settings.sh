@@ -43,6 +43,7 @@ source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/time-client.sh
 source /usr/local/lib/kayra/services-client.sh
+source /usr/local/lib/kayra/kayra-lib.sh
 
 LOCALTIME=/etc/localtime
 ZONEINFO=/usr/share/zoneinfo
@@ -59,13 +60,6 @@ ICON_NTP=$(printf '%b' '\U000F062E')        # tune
 ICON_DETAILS=$(printf '%b' '\U000F02FC')    # info
 ICON_CHECK=$(printf '%b' '\U000F012C')      # check
 NOTIFY_ICON="$ICON_TIMEZONE"
-
-# Returns the message of a key, the fallback is used when the key is missing.
-msg_text() {
-    local value="${MSG[$1]-}"
-    [ -n "$value" ] || value="$2"
-    printf '%s' "$value"
-}
 
 # Returns the message of a key with placeholder replacements.
 msg_format() {

@@ -1240,6 +1240,8 @@ declare -A i18n_ACTIONS=(
   [ACTION_EXPIRED]="Eylemin süresi dolmuş."
   [SOURCE_UNKNOWN]="bilinmeyen"
   [API_KEY_LABEL]="API anahtarı: ortam değişkeni ekle"
+  [COMMAND_LABEL]="Çalıştır: {COMMAND}"
+  [COMMAND_TITLE]="Komutu çalıştır"
   [GITHUB_LABEL]="GitHub: {REPO} klonla"
   [GITHUB_TITLE]="GitHub deposu"
   [GITHUB_EXISTS]="Hedef dizin zaten var: {TARGET}"
@@ -1280,6 +1282,7 @@ declare -A i18n_ACTIONS=(
   [TIMEOUT_MINUTES]="{COUNT} dakika"
   [TIMEOUT_HOURS]="{COUNT} saat"
   [MANAGE_NAME_API_KEY]="API anahtarı -> ortam değişkeni"
+  [MANAGE_NAME_COMMAND]="Panodaki komut -> terminalde çalıştır"
   [MANAGE_NAME_GITHUB]="GitHub deposu -> klonla"
   [MANAGE_NAME_URL]="Web bağlantısı -> aç / Markdown"
 )

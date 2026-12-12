@@ -52,6 +52,7 @@ declare -n MSG=i18n_ENV_SETTINGS
 
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
+source /usr/local/lib/kayra/kayra-lib.sh
 
 CONFIG_DIR="$HOME/.config/kayra"
 ENV_FILE="$CONFIG_DIR/env.json"
@@ -83,16 +84,12 @@ PENDING_VALUE=""
 ALLOW_EMPTY=0
 declare -A SECRET_VARS=()
 
-width_of() {
-    printf '%s\n' "$@" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }'
-}
-
 show_short_menu() {
     local -a lines=("$@")
     local width out rc
 
     [[ ${#lines[@]} -gt 0 ]] || return 1
-    width=$(width_of "${lines[@]}")
+    width=$(menu_width "" 1 "${lines[@]}")
 
     pkill -x fuzzel 2>/dev/null || true
     out=$(printf '%s\n' "${lines[@]}" |
@@ -117,7 +114,7 @@ show_search_menu() {
     local width out rc
 
     [[ ${#lines[@]} -gt 0 ]] || return 1
-    width=$(width_of "${lines[@]}" "$prompt")
+    width=$(menu_width "$prompt" 1 "${lines[@]}")
 
     pkill -x fuzzel 2>/dev/null || true
     out=$(printf '%s\n' "${lines[@]}" |
@@ -185,13 +182,6 @@ ask_text() {
     else
         ASK_CANCELLED=0
     fi
-}
-
-trim() {
-    local value=$1
-    value="${value#"${value%%[![:space:]]*}"}"
-    value="${value%"${value##*[![:space:]]}"}"
-    printf '%s' "$value"
 }
 
 ensure_config_dir() {

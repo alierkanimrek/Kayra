@@ -32,13 +32,7 @@ source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/groups-client.sh
 source /usr/local/lib/kayra/users-client.sh
-
-# Returns the message of a key; the fallback is used when the key is missing.
-msg_text() {
-    local value="${MSG[$1]}"
-    [ -n "$value" ] || value="$2"
-    printf '%s' "$value"
-}
+source /usr/local/lib/kayra/kayra-lib.sh
 
 manager_unavailable() {
     log ERROR "kayra-group-services is not reachable"

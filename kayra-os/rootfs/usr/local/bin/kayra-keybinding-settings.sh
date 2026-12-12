@@ -35,6 +35,7 @@ declare -n MSG=i18n_KEYBINDINGS
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/keybindings.sh
+source /usr/local/lib/kayra/kayra-lib.sh
 
 STATE=$KEYBINDINGS_STATE
 DRAFT=$KEYBINDINGS_DRAFT
@@ -81,10 +82,6 @@ WORK=""
 # Small helpers
 # ---------------------------------------------------------------------------
 
-width_of() {
-    printf '%s\n' "$@" | awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }'
-}
-
 show_short_menu() {
     local prompt=$1
     shift
@@ -92,7 +89,7 @@ show_short_menu() {
     local width
 
     [[ ${#lines[@]} -gt 0 ]] || return 1
-    width=$(width_of "${lines[@]}")
+    width=$(menu_width "" 1 "${lines[@]}")
     pkill -x fuzzel 2>/dev/null || true
     local out rc
     out=$(printf '%s\n' "${lines[@]}" |
@@ -115,7 +112,7 @@ show_search_menu() {
     local width
 
     [[ ${#lines[@]} -gt 0 ]] || return 1
-    width=$(width_of "${lines[@]}")
+    width=$(menu_width "$prompt" 1 "${lines[@]}")
     pkill -x fuzzel 2>/dev/null || true
     local out rc
     out=$(printf '%s\n' "${lines[@]}" |
@@ -138,7 +135,7 @@ show_confirm_menu() {
     local width
 
     [[ ${#lines[@]} -gt 0 ]] || return 1
-    width=$(width_of "${lines[@]}")
+    width=$(menu_width "" 1 "${lines[@]}")
     pkill -x fuzzel 2>/dev/null || true
     local out rc
     out=$(printf '%s\n' "${lines[@]}" |
@@ -160,13 +157,6 @@ ask_text() {
     pkill -x fuzzel 2>/dev/null || true
     fuzzel --dmenu --anchor=top-right --prompt-only="$prompt" \
         --log-no-syslog --minimal-lines 2>/dev/null || true
-}
-
-trim() {
-    local s=$1
-    s="${s#"${s%%[![:space:]]*}"}"
-    s="${s%"${s##*[![:space:]]}"}"
-    printf '%s' "$s"
 }
 
 notify_msg() {

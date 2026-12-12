@@ -26,6 +26,19 @@
       "name_key": "MANAGE_NAME_GITHUB"
     },
     {
+      "id": "run-command",
+      "script": "kayra-action-run-command.sh",
+      "modes": [
+        "auto"
+      ],
+      "sources": [
+        "clipboard"
+      ],
+      "confirm": true,
+      "icon": "F018D",
+      "name_key": "MANAGE_NAME_COMMAND"
+    },
+    {
       "id": "url",
       "script": "kayra-action-url.sh",
       "modes": [

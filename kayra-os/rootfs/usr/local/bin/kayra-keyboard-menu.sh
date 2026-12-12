@@ -33,6 +33,7 @@ source /usr/local/lib/kayra/admin.sh
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/keyboard-client.sh
+source /usr/local/lib/kayra/kayra-lib.sh
 
 # KAYRA_DATA_DIR is a development override; the installed files live below
 # /usr/local/share/kayra/data.
@@ -81,30 +82,6 @@ NUMLOCK=disabled
 XKB_OPTIONS=""
 CURRENT_LAYOUT=""
 CURRENT_VARIANT=""
-
-normalize_int() {  # normalize_int <value> <default> <min> <max>
-    local value=${1:-} default=$2 min=$3 max=$4
-
-    [[ $value =~ ^[0-9]+$ ]] || value=$default
-    value=$((10#$value))
-    (( value < min )) && value=$min
-    (( value > max )) && value=$max
-    printf '%s\n' "$value"
-}
-
-trim() {
-    local s=$1
-    s="${s#"${s%%[![:space:]]*}"}"
-    s="${s%"${s##*[![:space:]]}"}"
-    printf '%s' "$s"
-}
-
-# Limit the window width to a value that fits on the screen.
-clamp_width() {
-    local width=$1
-    (( width > MAX_MENU_WIDTH )) && width=$MAX_MENU_WIDTH
-    printf '%s\n' "$width"
-}
 
 # Shorten a menu entry so its width stays inside the monitor.
 truncate_text() {  # truncate_text <text> <max characters>
@@ -372,12 +349,8 @@ choose_value() {  # choose_value <prompt> <current> <value...>
         values+=("$value")
     done
 
-    local max_width prompt_width selected
-    max_width=$(printf '%s\n' "${lines[@]}" |
-        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
-    prompt_width=$(( ${#prompt} + 1 ))
-    (( prompt_width > max_width )) && max_width=$prompt_width
-    max_width=$(clamp_width "$max_width")
+    local max_width selected
+    max_width=$(KAYRA_MENU_MAX_WIDTH=$MAX_MENU_WIDTH menu_width "$prompt" 1 "${lines[@]}")
 
     pkill -x fuzzel 2>/dev/null || true
 
@@ -461,12 +434,8 @@ edit_xkb_options() {
             values+=("$code")
         done
 
-        local max_width prompt_width
-        max_width=$(printf '%s\n' "${lines[@]}" |
-            awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
-        prompt_width=$(( ${#MSG[PROMPT_XKB_OPTIONS]} + 1 ))
-        (( prompt_width > max_width )) && max_width=$prompt_width
-        max_width=$(clamp_width "$max_width")
+        local max_width
+        max_width=$(KAYRA_MENU_MAX_WIDTH=$MAX_MENU_WIDTH menu_width "${MSG[PROMPT_XKB_OPTIONS]}" 1 "${lines[@]}")
 
         pkill -x fuzzel 2>/dev/null || true
         selected=$(printf '%s\n' "${lines[@]}" |
@@ -652,9 +621,7 @@ build_menu() {
 read_keyboard_conf
 build_menu
 
-MAX_WIDTH=$(printf '%s\n' "${MENU_LINES[@]}" |
-    awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }')
-MAX_WIDTH=$(clamp_width "$MAX_WIDTH")
+MAX_WIDTH=$(KAYRA_MENU_MAX_WIDTH=$MAX_MENU_WIDTH menu_width "" 1 "${MENU_LINES[@]}")
 
 pkill -x fuzzel 2>/dev/null || true
 

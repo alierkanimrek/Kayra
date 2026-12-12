@@ -34,6 +34,7 @@ source /usr/local/lib/kayra/klog.sh
 
 NOTIFY_ICON=$(printf '%b' '\U000F009A')     # notifications
 source /usr/local/lib/kayra/notify.sh
+source /usr/local/lib/kayra/kayra-lib.sh
 
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 SWAYNC_CONFIG="$CONFIG_HOME/swaync/config.json"
@@ -83,18 +84,6 @@ ICON_RESET=$(printf '%b' '\U000F099B')     # restore
 # ------------------------------------------------------------------
 # Value helpers
 # ------------------------------------------------------------------
-normalize_bool() {  # normalize_bool <value> <default>
-    case "${1:-}" in
-        true|false) printf '%s\n' "$1" ;;
-        *) printf '%s\n' "$2" ;;
-    esac
-}
-
-normalize_int() {  # normalize_int <value> <default>
-    local value=${1:-}
-    [[ $value =~ ^[0-9]+$ ]] || value=$2
-    printf '%s\n' "$value"
-}
 
 normalize_choice() {  # normalize_choice <value> <allowed> <default>
     local value=${1:-} allowed=$2
@@ -439,9 +428,9 @@ while :; do
 check_config
 
 DND_STATE=$(dnd_get)
-TIMEOUT_VALUE=$(normalize_int "$(swaync_read timeout)" "${DEFAULTS[timeout]}")
-TIMEOUT_LOW_VALUE=$(normalize_int "$(swaync_read timeout-low)" "${DEFAULTS[timeout-low]}")
-TIMEOUT_CRITICAL_VALUE=$(normalize_int "$(swaync_read timeout-critical)" "${DEFAULTS[timeout-critical]}")
+TIMEOUT_VALUE=$(normalize_int "$(swaync_read timeout)" "${DEFAULTS[timeout]}" 0 2147483647)
+TIMEOUT_LOW_VALUE=$(normalize_int "$(swaync_read timeout-low)" "${DEFAULTS[timeout-low]}" 0 2147483647)
+TIMEOUT_CRITICAL_VALUE=$(normalize_int "$(swaync_read timeout-critical)" "${DEFAULTS[timeout-critical]}" 0 2147483647)
 POSITION_X=$(normalize_choice "$(swaync_read positionX)" "left center right" "${DEFAULTS[positionX]}")
 POSITION_Y=$(normalize_choice "$(swaync_read positionY)" "top center bottom" "${DEFAULTS[positionY]}")
 GROUPING_VALUE=$(normalize_bool "$(swaync_read notification-grouping)" "${DEFAULTS[notification-grouping]}")

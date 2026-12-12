@@ -32,16 +32,9 @@ LOG="$HOME/.local/var/log/kayra-autostart.log"
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/i18n.sh
 source /usr/local/lib/kayra/notify.sh
+source /usr/local/lib/kayra/kayra-lib.sh
 declare -n MSG=i18n_AUTOSTART
 declare -n MENU=autostart_menu
-
-# Removes leading and trailing whitespace from the given string.
-trim() {
-    local s="$1"
-    s="${s#"${s%%[![:space:]]*}"}"
-    s="${s%"${s##*[![:space:]]}"}"
-    printf '%s' "$s"
-}
 
 # Creates the state file with a short header when it does not exist.
 ensure_state_file() {

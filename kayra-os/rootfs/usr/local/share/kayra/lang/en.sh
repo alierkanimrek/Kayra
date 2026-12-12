@@ -1240,6 +1240,8 @@ declare -A i18n_ACTIONS=(
   [ACTION_EXPIRED]="The action has expired."
   [SOURCE_UNKNOWN]="unknown"
   [API_KEY_LABEL]="API key: add environment variable"
+  [COMMAND_LABEL]="Run: {COMMAND}"
+  [COMMAND_TITLE]="Run command"
   [GITHUB_LABEL]="GitHub: clone {REPO}"
   [GITHUB_TITLE]="GitHub repository"
   [GITHUB_EXISTS]="The target directory already exists: {TARGET}"
@@ -1280,6 +1282,7 @@ declare -A i18n_ACTIONS=(
   [TIMEOUT_MINUTES]="{COUNT} minutes"
   [TIMEOUT_HOURS]="{COUNT} hours"
   [MANAGE_NAME_API_KEY]="API key -> environment variable"
+  [MANAGE_NAME_COMMAND]="Copied command -> run in terminal"
   [MANAGE_NAME_GITHUB]="GitHub repository -> clone"
   [MANAGE_NAME_URL]="Web link -> open / Markdown"
 )

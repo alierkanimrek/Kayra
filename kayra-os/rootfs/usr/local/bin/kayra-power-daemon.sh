@@ -45,6 +45,7 @@ source /usr/local/lib/kayra/i18n.sh
 declare -n MSG=i18n_LOCK_SUSPEND
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
+source /usr/local/lib/kayra/kayra-lib.sh
 
 # Symbols Nerd Font Mono "battery_alert".
 NOTIFY_ICON=$(printf '%b' '\U000F0083')
@@ -61,16 +62,6 @@ if ! command -v swayidle >/dev/null 2>&1; then
     notify_error "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_SWAYIDLE_MISSING]}"
     exit 1
 fi
-
-normalize_int() {  # normalize_int <value> <default> <min> <max>
-    local value=${1:-} default=$2 min=$3 max=$4
-
-    [[ $value =~ ^[0-9]+$ ]] || value=$default
-    value=$((10#$value))
-    (( value < min )) && value=$min
-    (( value > max )) && value=$max
-    printf '%s\n' "$value"
-}
 
 read_user_settings() {  # sets LOCK_MIN, DISPLAY_MIN
     local lock display

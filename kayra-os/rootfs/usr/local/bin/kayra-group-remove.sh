@@ -33,6 +33,7 @@ declare -n MSG=i18n_GROUP_MANAGEMENT
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/groups-client.sh
+source /usr/local/lib/kayra/kayra-lib.sh
 
 # The user the group is removed from.
 TARGET_USER="$(id -un)"
@@ -49,15 +50,6 @@ PROTECTED_GROUPS=(kayra-admin)
 # Groups that may be removed only after a confirmation. wheel grants
 # sudo/polkit access.
 CONFIRM_GROUPS=(wheel)
-
-# Returns the message of a key, the fallback is used when the key is
-# missing. The fallback is passed as a separate argument, a placeholder
-# inside a ${...:-default} expression would break the expansion.
-msg_text() {
-    local value="${MSG[$1]}"
-    [ -n "$value" ] || value="$2"
-    printf '%s' "$value"
-}
 
 manager_unavailable() {
     log ERROR "kayra-group-services is not reachable"

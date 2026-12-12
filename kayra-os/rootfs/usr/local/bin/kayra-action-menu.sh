@@ -19,7 +19,7 @@
 #   kayra-action-menu.sh manage    (system menu -> Actions)
 #
 # Used commands: fuzzel, jq, pkill, swaymsg, date, cat, printf, awk
-# Used libraries: action-lib.sh, klog.sh, i18n.sh, notify.sh
+# Used libraries: action-lib.sh, klog.sh, i18n.sh, notify.sh, kayra-lib.sh
 
 set -uo pipefail
 export LC_ALL=C.UTF-8
@@ -34,6 +34,7 @@ export KAYRA_LIB_DIR ACTION_STATE_DIR ACTION_DB ACTION_SYSTEM_SETTINGS ACTION_US
 . "$KAYRA_LIB_DIR/i18n.sh"
 # shellcheck source=/dev/null
 . "$KAYRA_LIB_DIR/notify.sh"
+. "$KAYRA_LIB_DIR/kayra-lib.sh"
 
 declare -n MSG=i18n_ACTIONS
 
@@ -167,12 +168,9 @@ show_list() {
         exit 0
     fi
 
-    max_width=$(printf '%s\n' "${lines[@]}" |
-        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m + 0 }')
+    max_width=$(menu_width "${MSG[PROMPT_LIST]}" 1 "${lines[@]}")
 
-    pkill -x fuzzel 2>/dev/null || true
-    [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] &&
-        swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
+    menu_dismiss
 
     idx=$(printf '%s\n' "${lines[@]}" |
         fuzzel --dmenu --anchor=top-right --log-no-syslog --index \
@@ -230,12 +228,9 @@ control_menu() {
     fi
 
     local max_width
-    max_width=$(printf '%s\n' "${lines[@]}" |
-        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m + 0 }')
+    max_width=$(menu_width "" 1 "${lines[@]}")
 
-    pkill -x fuzzel 2>/dev/null || true
-    [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] &&
-        swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
+    menu_dismiss
 
     idx=$(printf '%s\n' "${lines[@]}" |
         fuzzel --dmenu --anchor=top-right --log-no-syslog --index \
@@ -341,6 +336,7 @@ action_display_name() {
         case "$id" in
             api-key-env)  name=${MSG[MANAGE_NAME_API_KEY]} ;;
             github-clone) name=${MSG[MANAGE_NAME_GITHUB]} ;;
+            run-command)  name=${MSG[MANAGE_NAME_COMMAND]} ;;
             url)          name=${MSG[MANAGE_NAME_URL]} ;;
             *)            name=$id ;;
         esac
@@ -377,16 +373,13 @@ manage_menu() {
             state=" (${MSG[MANAGE_DISABLED]})"
         fi
         glyph=$(action_icon_glyph "$icon") || glyph=$(action_icon_glyph F040A)
-        lines+=("$glyph $name $mode_icons$state")
+        lines+=("$glyph $mode_icons $name$state")
         ids+=("$id")
     done <<<"$all"
 
-    max_width=$(printf '%s\n' "${lines[@]}" |
-        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m + 0 }')
+    max_width=$(menu_width "${MSG[MANAGE_PROMPT]}" 2 "${lines[@]}")
 
-    pkill -x fuzzel 2>/dev/null || true
-    [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] &&
-        swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
+    menu_dismiss
 
     idx=$(printf '%s\n' "${lines[@]}" |
         fuzzel --dmenu --anchor=top-right --log-no-syslog --index \
@@ -406,7 +399,7 @@ manage_menu() {
 # Edit one configured action: enable/disable and automatic/manual mode.
 edit_action_menu() {
     local id=$1 entry name enabled mode mode_icon status_icon
-    local idx max_width key new_mode new_modes
+    local idx max_width key new_mode new_modes prompt
     local -a lines=() keys=()
 
     entry=$(action_db_entry "$id") || entry=""
@@ -416,6 +409,7 @@ edit_action_menu() {
     fi
 
     name=$(action_display_name "$entry")
+    prompt="${name}: "
     enabled=$(jq -r '.enabled // true' <<<"$entry")
     mode=$(jq -r '(.modes // []) | if index("auto") != null then "auto"
                   elif index("manual") != null then "manual" else "manual" end' <<<"$entry")
@@ -446,16 +440,13 @@ edit_action_menu() {
     lines+=("$ICON_BACK ${MSG[MANAGE_BACK]}")
     keys+=(back)
 
-    max_width=$(printf '%s\n' "${lines[@]}" |
-        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m + 0 }')
+    max_width=$(menu_width "$prompt" 1 "${lines[@]}")
 
-    pkill -x fuzzel 2>/dev/null || true
-    [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] &&
-        swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
+    menu_dismiss
 
     idx=$(printf '%s\n' "${lines[@]}" |
         fuzzel --dmenu --anchor=top-right --log-no-syslog --index \
-            --minimal-lines --width="$max_width" --prompt="${name}: ")
+            --minimal-lines --width="$max_width" --prompt="$prompt")
     unset KAYRA_MOVE_POINTER
     [[ $idx =~ ^[0-9]+$ ]] || exit 0
     idx=$((10#$idx))
@@ -524,12 +515,9 @@ timeout_menu() {
     lines+=("$ICON_TIMEOUT $(i18n_template "${MSG[TIMEOUT_HOUR]}" COUNT=1)"); values+=(3600)
     lines+=("$ICON_BACK ${MSG[MANAGE_BACK]}"); values+=(back)
 
-    max_width=$(printf '%s\n' "${lines[@]}" |
-        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m + 0 }')
+    max_width=$(menu_width "${MSG[MANAGE_TIMEOUT_PROMPT]}" 1 "${lines[@]}")
 
-    pkill -x fuzzel 2>/dev/null || true
-    [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]] &&
-        swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
+    menu_dismiss
 
     idx=$(printf '%s\n' "${lines[@]}" |
         fuzzel --dmenu --anchor=top-right --log-no-syslog --index \

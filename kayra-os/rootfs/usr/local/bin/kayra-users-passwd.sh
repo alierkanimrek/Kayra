@@ -32,14 +32,9 @@ declare -n MSG=i18n_USERS
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/users-client.sh
+source /usr/local/lib/kayra/kayra-lib.sh
 
 HELPER="/usr/local/libexec/kayra-group-services/passwd-helper"
-
-msg_text() {
-    local value="${MSG[$1]}"
-    [ -n "$value" ] || value="$2"
-    printf '%s' "$value"
-}
 
 # ------------------------------------------------------------------
 # Resolve and validate the target user

@@ -42,6 +42,7 @@ declare -n MSG=i18n_NIGHT_LIGHT
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/single-instance.sh
+source /usr/local/lib/kayra/kayra-lib.sh
 
 # Symbols Nerd Font Mono "dark_mode".
 NOTIFY_ICON=$(printf '%b' '\U000F0594')
@@ -71,25 +72,6 @@ MAX_TEMP=10000
 SCHEDULE_PID=""
 APPLIED=0
 LAST_SIGNATURE=""
-
-# Prints an integer clamped to the given range; invalid input uses <default>.
-normalize_int() {  # normalize_int <value> <default> <min> <max>
-    local value=${1:-} default=$2 min=$3 max=$4
-
-    [[ $value =~ ^[0-9]+$ ]] || value=$default
-    value=$((10#$value))
-    (( value < min )) && value=$min
-    (( value > max )) && value=$max
-    printf '%s\n' "$value"
-}
-
-# Prints true or false; anything else uses <default>.
-normalize_bool() {  # normalize_bool <value> <default>
-    case "${1:-}" in
-        true|false) printf '%s\n' "$1" ;;
-        *) printf '%s\n' "$2" ;;
-    esac
-}
 
 # Prints manual or schedule; anything else uses schedule.
 normalize_mode() {  # normalize_mode <value>
@@ -336,12 +318,6 @@ cmd_run() {
     done
 }
 
-# Fuzzel width calculation used by the menus (glyphs are one cell).
-menu_width() {
-    printf '%s\n' "$@" |
-        awk '{ n = length($0) + 2; if (n > m) m = n } END { print m+0 }'
-}
-
 # Shows a short fixed menu. Prints the selected value; returns 1 when cancelled.
 choose_value() {  # choose_value <prompt> <current> <value>...
     local prompt=$1 current=$2
@@ -365,7 +341,7 @@ choose_value() {  # choose_value <prompt> <current> <value>...
         values+=("$value")
     done
 
-    max_width=$(menu_width "${lines[@]}")
+    max_width=$(menu_width "" 1 "${lines[@]}")
     prompt_width=$(( ${#prompt} + 1 ))
     (( prompt_width > max_width )) && max_width=$prompt_width
 
@@ -396,7 +372,7 @@ choose_mode() {
         lines=("${MSG[MODE_MANUAL]}" "$ICON_CHECK ${MSG[MODE_SCHEDULE]}")
     fi
 
-    max_width=$(menu_width "${lines[@]}")
+    max_width=$(menu_width "" 1 "${lines[@]}")
     pkill -x fuzzel 2>/dev/null || true
 
     selected=$(printf '%s\n' "${lines[@]}" |
@@ -517,7 +493,7 @@ cmd_menu() {
         read_settings
         build_menu
 
-        MAX_WIDTH=$(menu_width "${MENU_LINES[@]}")
+        MAX_WIDTH=$(menu_width "" 1 "${MENU_LINES[@]}")
 
         pkill -x fuzzel 2>/dev/null || true
 

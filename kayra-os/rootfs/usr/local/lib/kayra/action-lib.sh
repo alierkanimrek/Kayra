@@ -389,6 +389,7 @@ action_db_all_entries() {
                         else [] end),
                 confirm: (if ($u | has("confirm")) then $u.confirm
                           elif ($s | has("confirm")) then $s.confirm
+                          elif ($a | has("confirm")) then $a.confirm
                           else false end)
             }
         ) | .[]
