@@ -1,13 +1,13 @@
 /*
  * Kayra OS removable storage policy.
  *
- * The format helper runs as root through pkexec. Active local users may run
- * it without a password, but only for the specific helper program. The helper
- * validates that the target is an existing removable partition and refuses
- * system, boot and swap disks, so this rule never grants general root access.
+ * The format helper runs as root through pkexec. Only members of the fixed
+ * kayra-admin group may run it, and they authenticate as themselves. The
+ * helper validates that the target is an existing removable partition and
+ * refuses system, boot and swap disks, so this rule never grants general root
+ * access.
  *
- * A passwordless format is intentional: the desktop storage menu is expected
- * to work without a polkit prompt. The helper path must stay in sync with:
+ * The helper path must stay in sync with:
  *   /usr/local/libexec/kayra-storage/format-helper
  */
 polkit.addRule(function(action, subject) {
@@ -17,8 +17,8 @@ polkit.addRule(function(action, subject) {
     if (action.lookup("program") != "/usr/local/libexec/kayra-storage/format-helper") {
         return;
     }
-    if (subject.local && subject.active) {
-        return polkit.Result.YES;
+    if (subject.local && subject.active && subject.isInGroup("kayra-admin")) {
+        return polkit.Result.AUTH_SELF;
     }
     return polkit.Result.NO;
 });

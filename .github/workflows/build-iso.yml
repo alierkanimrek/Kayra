@@ -17,7 +17,7 @@ jobs:
           sudo apt-get install -y \
             git make gcc \
             xorriso squashfs-tools syslinux syslinux-utils \
-            dosfstools parted mtools lz4 wget shellcheck
+            dosfstools parted mtools lz4 wget shellcheck bats
 
       - name: Check shell components
         run: |
@@ -38,6 +38,9 @@ jobs:
             kayra-os/rootfs/etc/runit \
             kayra-os/rootfs/etc/sv | sort -u)
           shellcheck -S error -f gcc "${files[@]}"
+
+      - name: Run bats tests
+        run: bats tests
 
       - name: Bootstrap static xbps tools
         run: |
