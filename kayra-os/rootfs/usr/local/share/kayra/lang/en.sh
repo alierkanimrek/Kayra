@@ -355,6 +355,7 @@ declare -A i18n_CUPS_MENU=(
 declare -A i18n_PRINT_SCAN_MENU=(
   [ITEM_PRINTERS]="Manage Printers"
   [ITEM_SCAN]="Scan"
+  [ITEM_OPEN_FOLDER]="Open PDF Folder"
 )
 
 declare -A i18n_SHARE_MENU=(

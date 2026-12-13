@@ -30,8 +30,18 @@ mkdir -p /etc/alsa/conf.d
 ln -s /usr/share/alsa/alsa.conf.d/50-pipewire.conf /etc/alsa/conf.d
 ln -s /usr/share/alsa/alsa.conf.d/99-pipewire-default.conf /etc/alsa/conf.d
 
-#Cups PDF Dir
-sed -i 's|^#*Out .*|Out ${HOME}/Documents/|' /etc/cups/cups-pdf.conf
+#Cups PDF Dir: print into a hidden per-user spool and let the postprocessing
+#helper move each job to the localized XDG Documents directory.
+sed -i 's|^#*Out .*|Out ${HOME}/.local/share/kayra/print/|' /etc/cups/cups-pdf.conf
+if grep -q '^PostProcessing ' /etc/cups/cups-pdf.conf; then
+    :
+elif grep -q '^#*PostProcessing' /etc/cups/cups-pdf.conf; then
+    sed -i 's|^#*PostProcessing.*|PostProcessing /usr/local/libexec/kayra-cups-pdf/print-to-xdg|' \
+        /etc/cups/cups-pdf.conf
+else
+    printf '\nPostProcessing /usr/local/libexec/kayra-cups-pdf/print-to-xdg\n' \
+        >> /etc/cups/cups-pdf.conf
+fi
 
 #Services
 ln -s /etc/sv/socklog-unix /etc/runit/runsvdir/current

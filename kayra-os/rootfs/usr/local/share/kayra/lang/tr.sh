@@ -355,6 +355,7 @@ declare -A i18n_CUPS_MENU=(
 declare -A i18n_PRINT_SCAN_MENU=(
   [ITEM_PRINTERS]="Yazıcıları Yönet"
   [ITEM_SCAN]="Tara"
+  [ITEM_OPEN_FOLDER]="PDF Klasörünü Aç"
 )
 
 declare -A i18n_SHARE_MENU=(

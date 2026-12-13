@@ -25,8 +25,10 @@
 #              already running service, the runsv supervisor is recreated so it
 #              picks up the new log pipe.
 #   helpers    usr/local/libexec/kayra-storage/ -> /usr/local/libexec/kayra-storage/
-#              (0755) installs privileged helpers that are not runit services,
-#              for example the removable-storage format-helper.
+#              usr/local/libexec/kayra-cups-pdf/ -> /usr/local/libexec/kayra-cups-pdf/
+#              (0755) installs helpers that are not runit services, for example
+#              the removable-storage format-helper and the cups-pdf
+#              postprocessing helper.
 #   core       etc/runit/core-services/  -> /etc/runit/core-services/ (0755);
 #              removes the retired 06-flatpak.sh early-boot script
 #   session    usr/share/wayland-sessions/ -> /usr/share/wayland-sessions/
@@ -202,6 +204,7 @@ task_services() {
 # Privileged helpers that are invoked through pkexec rather than runit.
 task_helpers() {
   sync_dir usr/local/libexec/kayra-storage /usr/local/libexec/kayra-storage 0755
+  sync_dir usr/local/libexec/kayra-cups-pdf /usr/local/libexec/kayra-cups-pdf 0755
 }
 
 task_core() {
@@ -517,6 +520,47 @@ migrate_user_bookmarks() {
   done
 }
 
+# migrate_cups_pdf_conf
+# Point cups-pdf at the hidden per-user spool and enable the postprocessing
+# helper. Only the known legacy Out values and an empty PostProcessing are
+# replaced; an administrator customisation is kept untouched.
+migrate_cups_pdf_conf() {
+  local conf=/etc/cups/cups-pdf.conf out post=0 changed=0
+
+  [[ -f $conf ]] || return 0
+
+  out=$(grep -m1 '^Out[[:space:]]' "$conf" 2>/dev/null | sed 's/^Out[[:space:]]*//')
+  case $out in
+    '${HOME}/.local/share/kayra/print/'|'${HOME}/.local/share/kayra/print')
+      post=1
+      ;;
+    '${HOME}/Exports/documents/'|'${HOME}/Exports/documents'|\
+    '${HOME}/Documents/'|'${HOME}/Documents')
+      sed -i 's|^Out .*|Out ${HOME}/.local/share/kayra/print/|' "$conf" &&
+        changed=1
+      post=1
+      ;;
+    *)
+      post=0
+      ;;
+  esac
+
+  if (( post )) && ! grep -q '^PostProcessing[[:space:]]' "$conf"; then
+    if grep -q '^#*PostProcessing' "$conf"; then
+      sed -i 's|^#*PostProcessing.*|PostProcessing /usr/local/libexec/kayra-cups-pdf/print-to-xdg|' "$conf" &&
+        changed=1
+    else
+      printf '\nPostProcessing /usr/local/libexec/kayra-cups-pdf/print-to-xdg\n' >>"$conf" &&
+        changed=1
+    fi
+  fi
+
+  if (( changed )); then
+    printf 'kayra-deploy: cups-pdf configured for the XDG Documents directory\n'
+    sv restart cupsd >/dev/null 2>&1 || true
+  fi
+}
+
 # migrate seeds the session locale, removes the legacy LANG/LC_ALL lines from
 # the user profile, prunes keys that moved out of the settings files and moves
 # Alacritty colors to the generated kayra-colors.toml import. sed -i replaces
@@ -540,6 +584,8 @@ task_migrate() {
   case "$sys_lang" in
     ''|*[!A-Za-z0-9._@-]*) sys_lang=C.UTF-8 ;;
   esac
+
+  migrate_cups_pdf_conf || true
 
   for home in /home/* /root; do
     [[ -d $home ]] || continue
