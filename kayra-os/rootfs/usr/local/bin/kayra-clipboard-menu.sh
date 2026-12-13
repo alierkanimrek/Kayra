@@ -21,7 +21,7 @@
 # Used libraries: klog.sh, i18n.sh, settings-conf.sh, notify.sh.
 #
 # Usage:
-#   kayra-clipboard-menu.sh          # copy mode (left click / Mod4+Shift+v)
+#   kayra-clipboard-menu.sh          # copy mode (left click / Mod4+Control+v)
 #   kayra-clipboard-menu.sh manage   # management mode (Waybar right click)
 
 set -uo pipefail

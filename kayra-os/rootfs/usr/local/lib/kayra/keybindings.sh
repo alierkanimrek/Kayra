@@ -11,7 +11,7 @@
 #   keybind_get <id> [state-file]
 #       Print the effective shortcut of one action (empty when unassigned).
 #   keybind_display <combo>
-#       Print a user friendly shortcut, for example Mod4+Shift+s -> Super+Shift+s.
+#       Print a user friendly shortcut, for example Mod4+Control+s -> Super+Ctrl+s.
 #   keybind_canonicalize <combo>
 #       Normalize modifier names and order for Sway.
 #   keybind_changed_ids <committed-state> <draft-file>

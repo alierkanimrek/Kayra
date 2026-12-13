@@ -64,15 +64,13 @@ CONFLICT_OWNER=""
 CONFLICT_COMBO=""
 
 MOD_LABELS=(
-    "Super" "Super+Shift" "Super+Ctrl" "Super+Alt"
-    "Super+Ctrl+Shift" "Super+Alt+Shift" "Super+Ctrl+Alt" "Super+Ctrl+Alt+Shift"
-    "Ctrl+Alt" "Ctrl+Shift" "Alt+Shift" "Ctrl+Alt+Shift"
-    "(Yok)" "Serbest metin..."
+    "${MSG[MOD_SUPER]}" "${MSG[MOD_SUPER_SHIFT]}" "${MSG[MOD_SUPER_CTRL]}"
+    "${MSG[MOD_CTRL_ALT]}" "${MSG[MOD_CTRL_SHIFT]}" "${MSG[MOD_ALT_SHIFT]}"
+    "${MSG[MOD_NONE]}" "${MSG[MOD_FREE]}"
 )
 MOD_VALUES=(
-    "Mod4" "Mod4+Shift" "Mod4+Control" "Mod4+Mod1"
-    "Mod4+Control+Shift" "Mod4+Mod1+Shift" "Mod4+Control+Mod1" "Mod4+Control+Mod1+Shift"
-    "Control+Mod1" "Control+Shift" "Mod1+Shift" "Control+Mod1+Shift"
+    "Mod4" "Mod4+Shift" "Mod4+Control"
+    "Control+Mod1" "Control+Shift" "Mod1+Shift"
     "" "__FREE__"
 )
 
@@ -307,6 +305,32 @@ work_shadow_prune_owner() {
     ' "$WORK" >"$tmp" || {
         rm -f -- "$tmp"; return 1;
     }
+    mv -f -- "$tmp" "$WORK"
+}
+
+# Drop shadow records whose tool owner no longer uses the shadowed combo.
+# Sway-owned shadows are left alone because their source binding lives in the
+# base Sway config, not in the user state.
+work_shadow_prune_stale_tools() {
+    local combo owner binding canon tmp stale_json
+    local -a stale=()
+
+    while IFS=$'\t' read -r combo owner; do
+        [[ -n $combo && -n $owner && $owner != Sway ]] || continue
+        binding=$(keybind_get "$owner" "$WORK" 2>/dev/null)
+        canon=$(keybind_canonicalize "$binding")
+        [[ ${combo,,} == "${canon,,}" ]] || stale+=("$combo")
+    done < <(jq -r '(.shadowed // {}) | to_entries[] | [.key,.value] | @tsv' "$WORK")
+
+    (( ${#stale[@]} )) || return 0
+
+    stale_json=$(printf '%s\n' "${stale[@]}" | jq -R . | jq -s .) || return 1
+    tmp=$(mktemp "${TMPDIR:-/tmp}/kayra-shadow.XXXXXX") || return 1
+    if ! jq --argjson stale "$stale_json" \
+        'reduce $stale[] as $c (. ; del(.shadowed[$c]))' "$WORK" >"$tmp"; then
+        rm -f -- "$tmp"
+        return 1
+    fi
     mv -f -- "$tmp" "$WORK"
 }
 
@@ -1164,6 +1188,10 @@ apply_draft() {
         notify_err "${MSG[MSG_DRAFT_CORRUPT]}"
         return 1
     fi
+
+    # Old shadow records can outlive the binding they shadow. Prune the tool
+    # owners before writing the include; a failure here must not block apply.
+    work_shadow_prune_stale_tools || true
 
     old_include=$(mktemp "${TMPDIR:-/tmp}/kayra-include.XXXXXX") || return 1
     old_state=$(mktemp "${TMPDIR:-/tmp}/kayra-state.XXXXXX") || return 1

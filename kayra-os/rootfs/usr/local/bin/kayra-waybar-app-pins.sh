@@ -20,8 +20,8 @@
 #               current shortcut of the slot.
 #   launch N    Launch the application (action pin) stored in slot N, or run
 #               the command (cmd: pin) inside a terminal. The fixed shortcuts
-#               in the Sway config map Super+Alt+1..9 to slots 0..8 and
-#               Super+Alt+0 to slot 9.
+#               in the Sway config map Super+Ctrl+1..9 to slots 0..8 and
+#               Super+Ctrl+0 to slot 9.
 #   remove N    Fuzzel menu with a single "Remove" entry that unpins slot N.
 #
 # Adding or removing a pin only rewrites the state file, then sends

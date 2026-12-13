@@ -13,7 +13,7 @@
 # shows the clipboard value or a remaining timeout.
 #
 # Usage:
-#   kayra-action-menu.sh trigger   (Waybar left click, Mod4+Ctrl+v)
+#   kayra-action-menu.sh trigger   (Waybar left click, Mod4+Control+period)
 #   kayra-action-menu.sh list
 #   kayra-action-menu.sh control   (Waybar right click)
 #   kayra-action-menu.sh manage    (system menu -> Actions)

@@ -1576,7 +1576,7 @@ declare -A i18n_KEYBINDINGS=(
   [ACTION_DELETE]="Delete"
   [ACTION_BACK]="Back"
   [PROMPT_KEY]="Select a key: "
-  [PROMPT_SHORTCUT]="Shortcut (e.g. Mod4+Shift+s): "
+  [PROMPT_SHORTCUT]="Shortcut (e.g. Mod4+Control+s): "
   [PROMPT_APPLICATION]="Select an application or tool: "
   [PROMPT_EDIT]="Select a shortcut: "
   [PROMPT_NAME]="Name: "
@@ -1678,6 +1678,14 @@ declare -A i18n_KEYBINDINGS=(
   [MSG_OVERRIDE_CONFIRM]="{SHORTCUT} is already used by {NAME}. Assign the application anyway and unbind the existing shortcut?"
   [MSG_OWNER_SWAY]="Sway"
   [MSG_SHADOWED]="(overridden)"
+  [MOD_SUPER]="Super"
+  [MOD_SUPER_SHIFT]="Super+Shift"
+  [MOD_SUPER_CTRL]="Super+Ctrl"
+  [MOD_CTRL_ALT]="Ctrl+Alt"
+  [MOD_CTRL_SHIFT]="Ctrl+Shift"
+  [MOD_ALT_SHIFT]="Alt+Shift"
+  [MOD_NONE]="(None)"
+  [MOD_FREE]="Free text..."
 )
 
 declare -A i18n_NIGHT_LIGHT=(

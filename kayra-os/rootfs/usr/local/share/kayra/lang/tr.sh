@@ -1576,7 +1576,7 @@ declare -A i18n_KEYBINDINGS=(
   [ACTION_DELETE]="Sil"
   [ACTION_BACK]="Geri"
   [PROMPT_KEY]="Tuş seç: "
-  [PROMPT_SHORTCUT]="Kısayol (örn. Mod4+Shift+s): "
+  [PROMPT_SHORTCUT]="Kısayol (örn. Mod4+Control+s): "
   [PROMPT_APPLICATION]="Uygulama veya araç seç: "
   [PROMPT_EDIT]="Kısayol seç: "
   [PROMPT_NAME]="Ad: "
@@ -1678,6 +1678,14 @@ declare -A i18n_KEYBINDINGS=(
   [MSG_OVERRIDE_CONFIRM]="{SHORTCUT} şu anda {NAME} tarafından kullanılıyor. Uygulama lehine ezip mevcut kısayolu boşa almak istiyor musunuz?"
   [MSG_OWNER_SWAY]="Sway"
   [MSG_SHADOWED]="(ezildi)"
+  [MOD_SUPER]="Super"
+  [MOD_SUPER_SHIFT]="Super+Shift"
+  [MOD_SUPER_CTRL]="Super+Ctrl"
+  [MOD_CTRL_ALT]="Ctrl+Alt"
+  [MOD_CTRL_SHIFT]="Ctrl+Shift"
+  [MOD_ALT_SHIFT]="Alt+Shift"
+  [MOD_NONE]="(Yok)"
+  [MOD_FREE]="Serbest metin..."
 )
 
 declare -A i18n_NIGHT_LIGHT=(
