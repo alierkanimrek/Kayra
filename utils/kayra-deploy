@@ -17,6 +17,8 @@
 #              keys and suggested variable names are coupled to the scripts)
 #   lang       usr/local/share/kayra/lang/ -> /usr/local/share/kayra/lang/ (0644)
 #   data       usr/local/share/kayra/data/ -> /usr/local/share/kayra/data/ (0644)
+#              (includes protected-packages.txt, the software manager
+#              removal warning list)
 #   services   etc/sv/<name>/            -> /etc/sv/<name>/         (0755)
 #              usr/local/libexec/<name>/ -> /usr/local/libexec/<name>/
 #              Relative paths are preserved (log/run etc.). The service is

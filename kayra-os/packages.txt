@@ -2,6 +2,10 @@
 # One package per line. Lines starting with # and blank lines are ignored.
 # Order: repositories -> base system -> desktop -> applications.
 # Package names are case-sensitive.
+#
+# This file is the ISO install list. The software manager removal-protection
+# list is separate and lives in
+# rootfs/usr/local/share/kayra/data/protected-packages.txt.
 
 # Repositories (must be installed first)
 void-repo-nonfree

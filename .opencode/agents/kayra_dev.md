@@ -79,6 +79,10 @@ the header; the library header is their only home.
   `sudo utils/kayra-deploy scripts`.
 - Source libraries with absolute paths from `/usr/local/lib/kayra/` and read
   their headers. Read/write settings with `settings-conf.sh`.
+- Keep `rootfs/usr/local/share/kayra/data/protected-packages.txt` in sync with
+  the commands used by scripts. Protected packages stay visible in the
+  software manager; only the frontend removal flow asks for a second
+  confirmation, and the package service does not enforce the list.
 - Read the UI language from `lang` in `settings.conf` via `settings-conf.sh`;
   never use a `lang/current.sh` symlink.
 - Log with `klog.sh`, with embedded only English messages.

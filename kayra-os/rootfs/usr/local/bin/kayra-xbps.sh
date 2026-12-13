@@ -4,7 +4,8 @@
 # service.
 #
 # The script is only a client: it asks kayra-package-services for a plan,
-# shows a single confirmation and sends the selected operation. There is no
+# shows one normal confirmation and sends the selected operation. Protected
+# packages get a second removal warning before the request is sent. There is no
 # pkexec fallback and no direct xbps-install/xbps-remove/xbps-src call. The
 # source/binary distinction is displayed as information; the service decides
 # the backend. It is available to kayra-admin members only.
@@ -12,7 +13,14 @@
 # Usage: kayra-xbps.sh <package-name>
 #        kayra-xbps.sh -update
 #
-# Used commands: jq, notify-send (via notify.sh), socat (via package-client.sh)
+# Protected packages stay visible in the package list. Their removal flow asks
+# for a second, explicit confirmation after the normal removal confirmation;
+# the package service does not enforce the protected list.
+#
+# Used commands: jq, awk, notify-send (via notify.sh),
+#                socat (via package-client.sh)
+# Used libraries: i18n.sh, admin.sh, klog.sh, notify.sh,
+#                 package-client.sh, package-protect.sh
 #
 
 set -uo pipefail
@@ -29,6 +37,7 @@ require_kayra_admin
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
 source /usr/local/lib/kayra/package-client.sh
+source /usr/local/lib/kayra/package-protect.sh
 
 human_size() {
     awk -v b="$1" 'BEGIN {
@@ -84,6 +93,43 @@ show_failure() {  # show_failure <fallback-message>
     log ERROR "Package operation failed: $(package_result_msg)"
 }
 
+PROTECTED_CONFIRMED=""
+
+protected_remove_guard() {  # protected_remove_guard <pkg> [pkg...]
+    local pkg=$1
+    shift
+    local name action body names
+    local -a pending=()
+
+    for name in "$pkg" "$@"; do
+        [[ -n "$name" ]] || continue
+        package_is_protected "$name" || continue
+        [[ "$PROTECTED_CONFIRMED" == *",$name,"* ]] && continue
+        pending+=("$name")
+    done
+    (( ${#pending[@]} > 0 )) || return 0
+
+    names=$(printf '%s\n' "${pending[@]}" |
+        awk 'BEGIN { first = 1 } { if (!first) printf ", "; printf "%s", $0; first = 0 }')
+    body=$(i18n_template "${MSG[PROTECTED_REMOVE_WARNING]}" PACKAGE="$names")
+
+    action=$(NOTIFY_URGENCY=critical NOTIFY_ICON='\U000F0026' \
+        notify_action "${MSG[APP_NAME]}" "$body" \
+        "remove=${MSG[ACTION_REMOVE_ANYWAY]}" \
+        "cancel=${MSG[ACTION_CANCEL]}") || true
+
+    if [[ "$action" != "remove" ]]; then
+        log INFO "Protected package removal cancelled: $names"
+        return 1
+    fi
+
+    for name in "${pending[@]}"; do
+        PROTECTED_CONFIRMED+=",$name,"
+    done
+    log WARN "Protected package removal confirmed: $names"
+    return 0
+}
+
 # ---- installed package -----------------------------------------------------
 if xbps-query -S "$pkg" >/dev/null 2>&1; then
     package_plan update "$pkg"
@@ -110,6 +156,15 @@ if xbps-query -S "$pkg" >/dev/null 2>&1; then
 
     case "$action" in
         remove)
+            if ! package_protect_ready; then
+                notify_error "${MSG[APP_NAME]}" "${MSG[PROTECTED_LIST_MISSING]}"
+                log ERROR "Protected package list is not readable: $PROTECTED_PACKAGES_FILE"
+                exit 0
+            fi
+            if ! protected_remove_guard "$pkg"; then
+                exit 0
+            fi
+
             phase_msg=$(i18n_template "${MSG[LOCK_REMOVE]}" PACKAGE="$pkg")
             log INFO "$phase_msg"
             package_remove "$pkg" safe
@@ -130,6 +185,14 @@ if xbps-query -S "$pkg" >/dev/null 2>&1; then
                     "recursive=${MSG[ACTION_REMOVE_DEPS]}" \
                     "cancel=${MSG[ACTION_CANCEL]}") || true
                 if [[ "$action" == "recursive" ]]; then
+                    mapfile -t revdep_list < <(
+                        jq -r '.revdeps[]?' <<<"$data"
+                    )
+                    if (( ${#revdep_list[@]} > 0 )) &&
+                        ! protected_remove_guard "${revdep_list[@]}"; then
+                        exit 0
+                    fi
+
                     package_remove "$pkg" recursive
                     rc=$?
                     service_busy "$rc" && exit 0
