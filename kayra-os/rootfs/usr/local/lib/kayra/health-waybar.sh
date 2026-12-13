@@ -25,6 +25,20 @@
 # Bar text separates tokens (including the icon gap) with a Pango gap
 # span; tooltips keep normal spaces.
 #
+# Load and temperature use three layers:
+#   - the summary text and the Waybar class use a short average over the last
+#     15 seconds of samples;
+#   - the detail view shows the instantaneous value and its extra information;
+#   - a critical notification is sent once the short average has stayed at or
+#     above the critical threshold for 120 seconds (load) or 60 seconds
+#     (temperature). One notification is sent per critical episode; the state
+#     is re-armed only after the average falls one unit below the critical
+#     threshold, so brief dips do not cause repeated notifications.
+#   - the Waybar class uses a two unit recovery margin for the same reason.
+#
+# Samples are timestamped with the sampler's ts_epoch. Samples older than the
+# window are dropped, and a repeated ts_epoch is not added twice.
+#
 # Network limits are read from the system settings on every sample:
 #   health_net_err_delta, health_net_drop_delta, health_net_hold_seconds,
 #   health_net_cooldown_seconds (defaults 1, 1, 30, 300).
@@ -49,6 +63,16 @@ source /usr/local/lib/kayra/i18n.sh
 declare -n HEALTH_MSG=i18n_HEALTH_MONITOR
 
 HEALTH_STATE_FILE=${HEALTH_STATE_FILE:-/run/kayra-health/state.json}
+
+# Short display averages and critical notification persistence. Load and
+# temperature have separate constants so they can be tuned independently.
+HEALTH_LOAD_AVG_WINDOW_SECONDS=15
+HEALTH_TEMP_AVG_WINDOW_SECONDS=15
+HEALTH_LOAD_NOTIFY_PERSIST_SECONDS=120
+HEALTH_TEMP_NOTIFY_PERSIST_SECONDS=60
+HEALTH_LOAD_NOTIFY_REARM_MARGIN=1
+HEALTH_TEMP_NOTIFY_REARM_MARGIN=1
+HEALTH_AVG_CLASS_HYSTERESIS=2
 
 HEALTH_MODULES=(cpu-load cpu-temp gpu-load gpu-temp mem disk net)
 
@@ -113,7 +137,18 @@ declare -A HEALTH_NOTIFY_ICON=(
 HEALTH_LAST_CRITICAL=0
 HEALTH_INITIALIZED=0
 HEALTH_LAST_NOTIFY=0
-HEALTH_TEMP_HISTORY=()
+
+# Short average history. The sampler timestamp is stored next to every value
+# so the window is measured in seconds, not in samples.
+HEALTH_HISTORY_VALUES=()
+HEALTH_HISTORY_TS=()
+HEALTH_HISTORY_LAST_TS=""
+HEALTH_HISTORY_REWOUND=0
+HEALTH_LAST_CLASS=""
+
+# Critical notification persistence for the averaged modules.
+HEALTH_CRIT_SINCE=0
+HEALTH_NOTIFY_CRITICAL=0
 
 # Network event state.
 NET_PREV_ERR=""
@@ -132,6 +167,8 @@ EVAL_CRITICAL=0
 EVAL_HIDE=0
 EVAL_NOTIFY_TITLE=""
 EVAL_NOTIFY_BODY=""
+EVAL_NOTIFY_AVERAGE=0
+EVAL_NOTIFY_CRITICAL=0
 EVAL_NET_EVENT=0
 EVAL_NET_EVENT_KIND=""
 
@@ -293,24 +330,145 @@ health_disk_critical_mounts() {  # health_disk_critical_mounts <state-json>
     ' <<<"$state" 2>/dev/null
 }
 
-health_temp_history_push() {  # health_temp_history_push <celsius>
-    local value=${1:-}
-    [[ $value =~ ^[0-9]+$ ]] || return 0
-    HEALTH_TEMP_HISTORY+=("$value")
-    if (( ${#HEALTH_TEMP_HISTORY[@]} > 10 )); then
-        HEALTH_TEMP_HISTORY=("${HEALTH_TEMP_HISTORY[@]:1}")
+health_state_ts() {  # health_state_ts <state-json>
+    local state=${1:-} ts
+    ts=$(jq -r '.ts_epoch // 0' <<<"$state" 2>/dev/null) || ts=0
+    if [[ $ts =~ ^[0-9]+$ ]] && (( ts > 0 )); then
+        printf '%s' "$ts"
+    else
+        printf '%(%s)T' -1
     fi
 }
 
-health_temp_history_clear() {
-    HEALTH_TEMP_HISTORY=()
+health_average_level() {  # health_average_level <avg> <warn> <crit> <previous>
+    local avg=$1 warn=$2 crit=$3 previous=${4:-}
+    local margin=$HEALTH_AVG_CLASS_HYSTERESIS
+
+    if (( avg >= crit )); then
+        printf 'critical'
+    elif [[ $previous == critical ]] && (( avg >= crit - margin )); then
+        printf 'critical'
+    elif (( avg >= warn )); then
+        printf 'warning'
+    elif [[ $previous == warning ]] && (( avg >= warn - margin )); then
+        printf 'warning'
+    fi
 }
 
-health_temp_history_avg() {
-    local count=${#HEALTH_TEMP_HISTORY[@]}
+health_history_clear() {
+    HEALTH_HISTORY_VALUES=()
+    HEALTH_HISTORY_TS=()
+    HEALTH_HISTORY_LAST_TS=""
+    HEALTH_HISTORY_REWOUND=0
+}
+
+health_history_add() {  # health_history_add <ts> <value> <window>
+    local ts=$1 value=$2 window=$3
+    local cutoff count i
+
+    [[ $ts =~ ^[0-9]+$ && $value =~ ^[0-9]+$ ]] || return 1
+    [[ $window =~ ^[0-9]+$ ]] && (( window > 0 )) || window=15
+
+    HEALTH_HISTORY_REWOUND=0
+    if [[ -n $HEALTH_HISTORY_LAST_TS ]]; then
+        if (( ts < HEALTH_HISTORY_LAST_TS )); then
+            health_history_clear
+            HEALTH_HISTORY_REWOUND=1
+        elif (( ts == HEALTH_HISTORY_LAST_TS )); then
+            return 0
+        fi
+    fi
+
+    HEALTH_HISTORY_VALUES+=("$value")
+    HEALTH_HISTORY_TS+=("$ts")
+    HEALTH_HISTORY_LAST_TS=$ts
+
+    cutoff=$(( ts - window ))
+    count=${#HEALTH_HISTORY_TS[@]}
+    i=0
+    while (( i + 1 < count )) && (( HEALTH_HISTORY_TS[i] < cutoff )); do
+        i=$((i + 1))
+    done
+    if (( i > 0 )); then
+        HEALTH_HISTORY_VALUES=("${HEALTH_HISTORY_VALUES[@]:i}")
+        HEALTH_HISTORY_TS=("${HEALTH_HISTORY_TS[@]:i}")
+    fi
+}
+
+# Fill the display window with the current value when the instantaneous value
+# falls below the critical threshold. This deliberately lowers the average and
+# gives the notification state a fresh start without waiting for the old high
+# samples to age out.
+health_history_fill_window() {  # health_history_fill_window <ts> <value> <window> <step>
+    local ts=$1 value=$2 window=$3 step=$4
+    local count i t
+
+    [[ $ts =~ ^[0-9]+$ && $value =~ ^[0-9]+$ ]] || return 1
+    [[ $window =~ ^[0-9]+$ ]] && (( window > 0 )) || window=15
+    [[ $step =~ ^[0-9]+$ ]] && (( step > 0 )) || step=5
+
+    HEALTH_HISTORY_REWOUND=0
+    if [[ -n $HEALTH_HISTORY_LAST_TS ]]; then
+        if (( ts < HEALTH_HISTORY_LAST_TS )); then
+            HEALTH_HISTORY_REWOUND=1
+        elif (( ts == HEALTH_HISTORY_LAST_TS )); then
+            return 0
+        fi
+    fi
+
+    count=$(( (window + step - 1) / step ))
+    (( count < 1 )) && count=1
+    HEALTH_HISTORY_VALUES=()
+    HEALTH_HISTORY_TS=()
+    for (( i = count - 1; i >= 0; i-- )); do
+        t=$(( ts - i * step ))
+        (( t < 0 )) && t=0
+        HEALTH_HISTORY_VALUES+=("$value")
+        HEALTH_HISTORY_TS+=("$t")
+    done
+    HEALTH_HISTORY_LAST_TS=$ts
+}
+
+health_history_avg() {
+    local count=${#HEALTH_HISTORY_VALUES[@]}
+    local sum=0 value
+
     (( count > 0 )) || return 1
-    printf '%s\n' "${HEALTH_TEMP_HISTORY[@]}" |
-        awk '{ sum += $1; n++ } END { if (n > 0) printf "%.0f", sum / n }'
+    for value in "${HEALTH_HISTORY_VALUES[@]}"; do
+        sum=$(( sum + value ))
+    done
+    printf '%s' "$(( sum / count ))"
+}
+
+health_metric_reset() {
+    health_history_clear
+    HEALTH_LAST_CLASS=""
+    HEALTH_CRIT_SINCE=0
+    HEALTH_NOTIFY_CRITICAL=0
+}
+
+health_update_notify_state() {  # <avg> <crit> <persist> <margin>
+    local avg=$1 crit=$2 persist=$3 margin=$4 now
+
+    [[ $avg =~ ^[0-9]+$ && $crit =~ ^[0-9]+$ ]] || return 1
+    [[ $persist =~ ^[0-9]+$ ]] || persist=0
+    [[ $margin =~ ^[0-9]+$ ]] || margin=0
+    printf -v now '%(%s)T' -1
+
+    if (( avg >= crit )); then
+        if (( HEALTH_CRIT_SINCE == 0 || now < HEALTH_CRIT_SINCE )); then
+            HEALTH_CRIT_SINCE=$now
+        fi
+        if (( now - HEALTH_CRIT_SINCE >= persist )); then
+            HEALTH_NOTIFY_CRITICAL=1
+        fi
+    elif (( HEALTH_CRIT_SINCE > 0 && avg >= crit - margin )); then
+        # A small dip keeps the timer and the current notification state.
+        :
+    else
+        HEALTH_CRIT_SINCE=0
+        HEALTH_NOTIFY_CRITICAL=0
+    fi
 }
 
 health_format_freq() {  # health_format_freq <mhz>
@@ -398,6 +556,7 @@ health_hidden() {
 health_eval_cpu_load() {  # health_eval_cpu_load <state> <detailed>
     local state=$1 detailed=$2
     local usage freq l1 l5 l15 cores warn crit class text
+    local ts step window persist margin avg count
 
     read -r usage freq l1 l5 l15 cores warn crit < <(jq -r '
         [ (.cpu.usage // "null"), (.cpu.freq_mhz // "null"),
@@ -409,32 +568,63 @@ health_eval_cpu_load() {  # health_eval_cpu_load <state> <detailed>
 
     EVAL_HIDE=0
     [[ $usage =~ ^[0-9]+$ ]] || { EVAL_HIDE=1; return; }
+    [[ $warn =~ ^[0-9]+$ && $crit =~ ^[0-9]+$ ]] || { EVAL_HIDE=1; return; }
 
-    class=$(health_alert_level "$state" cpu)
+    ts=$(health_state_ts "$state")
+    step=$(health_interval_seconds "$state")
+    window=$HEALTH_LOAD_AVG_WINDOW_SECONDS
+    persist=$HEALTH_LOAD_NOTIFY_PERSIST_SECONDS
+    margin=$HEALTH_LOAD_NOTIFY_REARM_MARGIN
+
+    if (( usage < crit )); then
+        health_history_fill_window "$ts" "$usage" "$window" "$step"
+    else
+        health_history_add "$ts" "$usage" "$window"
+    fi
+    if (( HEALTH_HISTORY_REWOUND )); then
+        HEALTH_LAST_CLASS=""
+        HEALTH_CRIT_SINCE=0
+        HEALTH_NOTIFY_CRITICAL=0
+    fi
+    avg=$(health_history_avg) || avg=$usage
+    count=${#HEALTH_HISTORY_VALUES[@]}
+
+    class=$(health_average_level "$avg" "$warn" "$crit" "$HEALTH_LAST_CLASS")
     EVAL_CLASS=$class
+    HEALTH_LAST_CLASS=$class
     [[ $class == critical ]] && EVAL_CRITICAL=1
 
-    text="$ICON_CPU_LOAD$GAP$usage%"
-    if (( detailed )) && [[ $freq =~ ^[0-9]+$ ]]; then
-        text+="$GAP$(health_gapify "$(health_format_freq "$freq")")"
+    EVAL_NOTIFY_AVERAGE=1
+    health_update_notify_state "$avg" "$crit" "$persist" "$margin"
+    EVAL_NOTIFY_CRITICAL=$HEALTH_NOTIFY_CRITICAL
+
+    if (( detailed )); then
+        text="$ICON_CPU_LOAD$GAP$usage%"
+        if [[ $freq =~ ^[0-9]+$ ]]; then
+            text+="$GAP$(health_gapify "$(health_format_freq "$freq")")"
+        fi
+    else
+        text="$ICON_CPU_LOAD$GAP~${avg}%"
     fi
     EVAL_TEXT=$text
 
     EVAL_TOOLTIP=$(i18n_template \
-        "$(hmsg TOOLTIP_CPU_LOAD 'CPU usage: {VALUE}%\nLoad: {L1} / {L5} / {L15}\nCores: {CORES}\nFrequency: {FREQ}\nWarning: {WARN}% · Critical: {CRIT}%')" \
-        VALUE="$usage" \
+        "$(hmsg TOOLTIP_CPU_LOAD 'CPU usage: {VALUE}%\nAverage (last {WINDOW}s, {COUNT} samples): {AVG}%\nLoad: {L1} / {L5} / {L15}\nCores: {CORES}\nFrequency: {FREQ}\nWarning: {WARN}% · Critical: {CRIT}%')" \
+        VALUE="$usage" WINDOW="$window" COUNT="$count" AVG="$avg" \
         L1="${l1/#null/N/A}" L5="${l5/#null/N/A}" L15="${l15/#null/N/A}" \
         CORES="${cores/#null/N/A}" \
         FREQ="$([[ $freq =~ ^[0-9]+$ ]] && health_format_freq "$freq" || printf 'N/A')" \
         WARN="${warn/#null/N/A}" CRIT="${crit/#null/N/A}")
     EVAL_NOTIFY_TITLE=$(hmsg NOTIFY_TITLE_CPU_LOAD 'CPU load')
     EVAL_NOTIFY_BODY=$(i18n_template \
-        "$(hmsg NOTIFY_CPU_LOAD 'CPU usage critical: {VALUE}%')" VALUE="$usage")
+        "$(hmsg NOTIFY_CPU_LOAD 'CPU usage critical for {DURATION}s: average {AVG}% (current {VALUE}%)')" \
+        DURATION="$persist" AVG="$avg" VALUE="$usage")
 }
 
 health_eval_cpu_temp() {  # health_eval_cpu_temp <state> <detailed>
     local state=$1 detailed=$2
     local temp warn crit class avg count text
+    local ts step window persist margin
 
     read -r temp warn crit < <(jq -r '
         [ (.temp.cpu_c // "null"),
@@ -444,35 +634,59 @@ health_eval_cpu_temp() {  # health_eval_cpu_temp <state> <detailed>
 
     EVAL_HIDE=0
     [[ $temp =~ ^[0-9]+$ ]] || { EVAL_HIDE=1; return; }
+    [[ $warn =~ ^[0-9]+$ && $crit =~ ^[0-9]+$ ]] || { EVAL_HIDE=1; return; }
 
-    health_temp_history_push "$temp"
-    avg=$(health_temp_history_avg || true)
-    count=${#HEALTH_TEMP_HISTORY[@]}
+    ts=$(health_state_ts "$state")
+    step=$(health_interval_seconds "$state")
+    window=$HEALTH_TEMP_AVG_WINDOW_SECONDS
+    persist=$HEALTH_TEMP_NOTIFY_PERSIST_SECONDS
+    margin=$HEALTH_TEMP_NOTIFY_REARM_MARGIN
 
-    class=$(health_alert_level "$state" temp_cpu)
+    if (( temp < crit )); then
+        health_history_fill_window "$ts" "$temp" "$window" "$step"
+    else
+        health_history_add "$ts" "$temp" "$window"
+    fi
+    if (( HEALTH_HISTORY_REWOUND )); then
+        HEALTH_LAST_CLASS=""
+        HEALTH_CRIT_SINCE=0
+        HEALTH_NOTIFY_CRITICAL=0
+    fi
+    avg=$(health_history_avg) || avg=$temp
+    count=${#HEALTH_HISTORY_VALUES[@]}
+
+    class=$(health_average_level "$avg" "$warn" "$crit" "$HEALTH_LAST_CLASS")
     EVAL_CLASS=$class
+    HEALTH_LAST_CLASS=$class
     [[ $class == critical ]] && EVAL_CRITICAL=1
 
-    text="${temp}°C"
-    if (( detailed )) && [ -n "$avg" ]; then
-        text+="$GAP~$avg°C"
+    EVAL_NOTIFY_AVERAGE=1
+    health_update_notify_state "$avg" "$crit" "$persist" "$margin"
+    EVAL_NOTIFY_CRITICAL=$HEALTH_NOTIFY_CRITICAL
+
+    if (( detailed )); then
+        text="${temp}°C"
+    else
+        text="~${avg}°C"
     fi
     # The load module normally carries the icon; add one when it is hidden.
     health_load_shown cpu-load "$state" || text="$ICON_CPU_TEMP$GAP$text"
     EVAL_TEXT=$text
 
     EVAL_TOOLTIP=$(i18n_template \
-        "$(hmsg TOOLTIP_CPU_TEMP 'CPU temperature: {VALUE}°C\nAverage (last {COUNT}): {AVG}°C\nWarning: {WARN}°C · Critical: {CRIT}°C')" \
-        VALUE="$temp" COUNT="$count" AVG="${avg:-N/A}" \
+        "$(hmsg TOOLTIP_CPU_TEMP 'CPU temperature: {VALUE}°C\nAverage (last {WINDOW}s, {COUNT} samples): {AVG}°C\nWarning: {WARN}°C · Critical: {CRIT}°C')" \
+        VALUE="$temp" WINDOW="$window" COUNT="$count" AVG="$avg" \
         WARN="${warn/#null/N/A}" CRIT="${crit/#null/N/A}")
     EVAL_NOTIFY_TITLE=$(hmsg NOTIFY_TITLE_CPU_TEMP 'CPU temperature')
     EVAL_NOTIFY_BODY=$(i18n_template \
-        "$(hmsg NOTIFY_CPU_TEMP 'CPU temperature critical: {VALUE}°C')" VALUE="$temp")
+        "$(hmsg NOTIFY_CPU_TEMP 'CPU temperature critical for {DURATION}s: average {AVG}°C (current {VALUE}°C)')" \
+        DURATION="$persist" AVG="$avg" VALUE="$temp")
 }
 
 health_eval_gpu_load() {  # health_eval_gpu_load <state> <detailed>
     local state=$1 detailed=$2
     local busy used total vendor warn crit class text
+    local ts step window persist margin avg count
 
     read -r busy used total vendor warn crit < <(jq -r '
         [ (.gpu.busy_pct // "null"), (.gpu.vram_used_mb // "null"),
@@ -483,32 +697,61 @@ health_eval_gpu_load() {  # health_eval_gpu_load <state> <detailed>
 
     EVAL_HIDE=0
     [[ $busy =~ ^[0-9]+$ ]] || { EVAL_HIDE=1; return; }
+    [[ $warn =~ ^[0-9]+$ && $crit =~ ^[0-9]+$ ]] || { EVAL_HIDE=1; return; }
 
-    class=$(health_alert_level "$state" gpu)
+    ts=$(health_state_ts "$state")
+    step=$(health_interval_seconds "$state")
+    window=$HEALTH_LOAD_AVG_WINDOW_SECONDS
+    persist=$HEALTH_LOAD_NOTIFY_PERSIST_SECONDS
+    margin=$HEALTH_LOAD_NOTIFY_REARM_MARGIN
+
+    if (( busy < crit )); then
+        health_history_fill_window "$ts" "$busy" "$window" "$step"
+    else
+        health_history_add "$ts" "$busy" "$window"
+    fi
+    if (( HEALTH_HISTORY_REWOUND )); then
+        HEALTH_LAST_CLASS=""
+        HEALTH_CRIT_SINCE=0
+        HEALTH_NOTIFY_CRITICAL=0
+    fi
+    avg=$(health_history_avg) || avg=$busy
+    count=${#HEALTH_HISTORY_VALUES[@]}
+
+    class=$(health_average_level "$avg" "$warn" "$crit" "$HEALTH_LAST_CLASS")
     EVAL_CLASS=$class
+    HEALTH_LAST_CLASS=$class
     [[ $class == critical ]] && EVAL_CRITICAL=1
 
-    text="$ICON_GPU_LOAD$GAP$busy%"
+    EVAL_NOTIFY_AVERAGE=1
+    health_update_notify_state "$avg" "$crit" "$persist" "$margin"
+    EVAL_NOTIFY_CRITICAL=$HEALTH_NOTIFY_CRITICAL
+
     if (( detailed )); then
+        text="$ICON_GPU_LOAD$GAP$busy%"
         text+="$GAP$(health_gapify "$(health_format_vram_pair "$used" "$total")")"
+    else
+        text="$ICON_GPU_LOAD$GAP~${avg}%"
     fi
     EVAL_TEXT=$text
 
     EVAL_TOOLTIP=$(i18n_template \
-        "$(hmsg TOOLTIP_GPU_LOAD 'GPU usage: {VALUE}%\nVRAM: {USED} / {TOTAL}\nVendor: {VENDOR}\nWarning: {WARN}% · Critical: {CRIT}%')" \
-        VALUE="$busy" \
+        "$(hmsg TOOLTIP_GPU_LOAD 'GPU usage: {VALUE}%\nAverage (last {WINDOW}s, {COUNT} samples): {AVG}%\nVRAM: {USED} / {TOTAL}\nVendor: {VENDOR}\nWarning: {WARN}% · Critical: {CRIT}%')" \
+        VALUE="$busy" WINDOW="$window" COUNT="$count" AVG="$avg" \
         USED="$([[ $used =~ ^[0-9]+$ ]] && health_format_mb "$used" || printf 'N/A')" \
         TOTAL="$([[ $total =~ ^[0-9]+$ ]] && health_format_mb "$total" || printf 'N/A')" \
         VENDOR="${vendor/#null/N/A}" \
         WARN="${warn/#null/N/A}" CRIT="${crit/#null/N/A}")
     EVAL_NOTIFY_TITLE=$(hmsg NOTIFY_TITLE_GPU_LOAD 'GPU load')
     EVAL_NOTIFY_BODY=$(i18n_template \
-        "$(hmsg NOTIFY_GPU_LOAD 'GPU usage critical: {VALUE}%')" VALUE="$busy")
+        "$(hmsg NOTIFY_GPU_LOAD 'GPU usage critical for {DURATION}s: average {AVG}% (current {VALUE}%)')" \
+        DURATION="$persist" AVG="$avg" VALUE="$busy")
 }
 
 health_eval_gpu_temp() {  # health_eval_gpu_temp <state> <detailed>
     local state=$1 detailed=$2
     local temp warn crit class avg count text
+    local ts step window persist margin
 
     read -r temp warn crit < <(jq -r '
         [ (.temp.gpu_c // "null"),
@@ -518,30 +761,53 @@ health_eval_gpu_temp() {  # health_eval_gpu_temp <state> <detailed>
 
     EVAL_HIDE=0
     [[ $temp =~ ^[0-9]+$ ]] || { EVAL_HIDE=1; return; }
+    [[ $warn =~ ^[0-9]+$ && $crit =~ ^[0-9]+$ ]] || { EVAL_HIDE=1; return; }
 
-    health_temp_history_push "$temp"
-    avg=$(health_temp_history_avg || true)
-    count=${#HEALTH_TEMP_HISTORY[@]}
+    ts=$(health_state_ts "$state")
+    step=$(health_interval_seconds "$state")
+    window=$HEALTH_TEMP_AVG_WINDOW_SECONDS
+    persist=$HEALTH_TEMP_NOTIFY_PERSIST_SECONDS
+    margin=$HEALTH_TEMP_NOTIFY_REARM_MARGIN
 
-    class=$(health_alert_level "$state" temp_gpu)
+    if (( temp < crit )); then
+        health_history_fill_window "$ts" "$temp" "$window" "$step"
+    else
+        health_history_add "$ts" "$temp" "$window"
+    fi
+    if (( HEALTH_HISTORY_REWOUND )); then
+        HEALTH_LAST_CLASS=""
+        HEALTH_CRIT_SINCE=0
+        HEALTH_NOTIFY_CRITICAL=0
+    fi
+    avg=$(health_history_avg) || avg=$temp
+    count=${#HEALTH_HISTORY_VALUES[@]}
+
+    class=$(health_average_level "$avg" "$warn" "$crit" "$HEALTH_LAST_CLASS")
     EVAL_CLASS=$class
+    HEALTH_LAST_CLASS=$class
     [[ $class == critical ]] && EVAL_CRITICAL=1
 
-    text="${temp}°C"
-    if (( detailed )) && [ -n "$avg" ]; then
-        text+="$GAP~$avg°C"
+    EVAL_NOTIFY_AVERAGE=1
+    health_update_notify_state "$avg" "$crit" "$persist" "$margin"
+    EVAL_NOTIFY_CRITICAL=$HEALTH_NOTIFY_CRITICAL
+
+    if (( detailed )); then
+        text="${temp}°C"
+    else
+        text="~${avg}°C"
     fi
     # The load module normally carries the icon; add one when it is hidden.
     health_load_shown gpu-load "$state" || text="$ICON_GPU_TEMP$GAP$text"
     EVAL_TEXT=$text
 
     EVAL_TOOLTIP=$(i18n_template \
-        "$(hmsg TOOLTIP_GPU_TEMP 'GPU temperature: {VALUE}°C\nAverage (last {COUNT}): {AVG}°C\nWarning: {WARN}°C · Critical: {CRIT}°C')" \
-        VALUE="$temp" COUNT="$count" AVG="${avg:-N/A}" \
+        "$(hmsg TOOLTIP_GPU_TEMP 'GPU temperature: {VALUE}°C\nAverage (last {WINDOW}s, {COUNT} samples): {AVG}°C\nWarning: {WARN}°C · Critical: {CRIT}°C')" \
+        VALUE="$temp" WINDOW="$window" COUNT="$count" AVG="$avg" \
         WARN="${warn/#null/N/A}" CRIT="${crit/#null/N/A}")
     EVAL_NOTIFY_TITLE=$(hmsg NOTIFY_TITLE_GPU_TEMP 'GPU temperature')
     EVAL_NOTIFY_BODY=$(i18n_template \
-        "$(hmsg NOTIFY_GPU_TEMP 'GPU temperature critical: {VALUE}°C')" VALUE="$temp")
+        "$(hmsg NOTIFY_GPU_TEMP 'GPU temperature critical for {DURATION}s: average {AVG}°C (current {VALUE}°C)')" \
+        DURATION="$persist" AVG="$avg" VALUE="$temp")
 }
 
 health_eval_mem() {  # health_eval_mem <state> <detailed>
@@ -751,6 +1017,8 @@ health_eval_reset() {
     EVAL_HIDE=0
     EVAL_NOTIFY_TITLE=""
     EVAL_NOTIFY_BODY=""
+    EVAL_NOTIFY_AVERAGE=0
+    EVAL_NOTIFY_CRITICAL=0
     EVAL_NET_EVENT=0
     EVAL_NET_EVENT_KIND=""
 }
@@ -777,21 +1045,24 @@ health_send_notify() {  # health_send_notify <id>
 }
 
 health_threshold_notify() {  # health_threshold_notify <id> <notify-enabled>
-    local id=$1 notify=$2
+    local id=$1 notify=$2 critical
+
+    critical=$EVAL_CRITICAL
+    (( EVAL_NOTIFY_AVERAGE )) && critical=$EVAL_NOTIFY_CRITICAL
 
     if (( HEALTH_INITIALIZED == 0 )); then
-        HEALTH_LAST_CRITICAL=$EVAL_CRITICAL
+        HEALTH_LAST_CRITICAL=$critical
         HEALTH_INITIALIZED=1
         return 0
     fi
 
-    if (( EVAL_CRITICAL == 1 && HEALTH_LAST_CRITICAL == 0 )); then
+    if (( critical == 1 && HEALTH_LAST_CRITICAL == 0 )); then
         HEALTH_LAST_CRITICAL=1
         if (( notify )) && ! health_notifications_suppressed; then
             health_send_notify "$id"
         fi
     else
-        HEALTH_LAST_CRITICAL=$EVAL_CRITICAL
+        HEALTH_LAST_CRITICAL=$critical
     fi
 }
 
@@ -841,7 +1112,7 @@ health_module_main() {  # health_module_main <id>
         HEALTH_LAST_NOTIFY=$notify
 
         if (( visible == 0 && notify == 0 )); then
-            health_temp_history_clear
+            health_metric_reset
             NET_PREV_ERR=""
             NET_PREV_DROP=""
             NET_LAST_ERR_TS=0
@@ -857,7 +1128,7 @@ health_module_main() {  # health_module_main <id>
 
         state=$(health_state_read) || state=""
         if [ -z "$state" ] || ! health_state_fresh "$state"; then
-            health_temp_history_clear
+            health_metric_reset
             NET_PREV_ERR=""
             NET_PREV_DROP=""
             NET_LAST_ERR_TS=0
@@ -877,6 +1148,7 @@ health_module_main() {  # health_module_main <id>
         health_eval_module "$id" "$state" "$detailed"
 
         if (( EVAL_HIDE )); then
+            health_metric_reset
             HEALTH_LAST_CRITICAL=0
             HEALTH_INITIALIZED=0
             if (( visible )); then
