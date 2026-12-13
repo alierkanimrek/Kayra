@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=SC2154 # set by sv_handler_begin.
 #
 # handler.sh - job handler of the Kayra time service (kayra-time-services).
 #
@@ -29,6 +30,7 @@
 # Response codes:
 #   0 success, 3 operation failed, 4 invalid request
 #
+# Used libraries: sv-lib.sh (handler skeleton)
 # Used commands: jq, logger, realpath, ln, chown, mv, rm, sed, grep, printf
 #
 
@@ -45,42 +47,18 @@ ZONEINFO=${ZONEINFO:-/usr/share/zoneinfo}
 LOCALTIME=${LOCALTIME:-/etc/localtime}
 RC_CONF=${RC_CONF:-/etc/rc.conf}
 
-. /usr/local/lib/kayra/socat-link.sh
+# shellcheck source=/dev/null
+. /usr/local/lib/kayra/sv-lib.sh
 
 
-log_svc() {  # log_svc <level> <message>
-    logger -t kayra-time-services -p "user.$1" -- "$2" 2>/dev/null || true
-}
 
 timezone_data() {  # timezone_data <zone> <target> <rc-conf-updated>
     jq -cn --arg zone "$1" --arg target "$2" --argjson updated "$3" \
         '{timezone: $zone, target: $target, rc_conf_updated: $updated}'
 }
 
-emit_event() {  # emit_event <level> <event> <message> <data-json>
-    local level=$1 event=$2 message=$3 data=${4:-'{}'} line
 
-    line=$(sl_msg evt id="$id" owner="$owner" cmd="$cmd" parm="$parm" \
-        level="$level" event="$event" msg="$message" data="$data") || return 1
 
-    # Write the event stream before the client socket; ignore socket errors.
-    printf '%s\n' "$line" >> "$EVENTS_FILE" 2>/dev/null || true
-    printf '%s\n' "$line" 2>/dev/null || true
-}
-
-respond() {  # respond <ok> <code> <message> [data-json]
-    local ok=$1 code=$2 message=$3 data=${4:-'{}'} line
-
-    line=$(sl_msg res id="$id" owner="$owner" cmd="$cmd" parm="$parm" \
-        ok="$ok" code="$code" msg="$message" data="$data") || return 1
-    printf '%s\n' "$line" 2>/dev/null || true
-}
-
-invalid_request() {  # invalid_request <message>
-    log_svc warn "$1"
-    respond false 4 "$1" '{}'
-    exit 0
-}
 
 valid_timezone() {  # valid_timezone <zone>
     local zone=${1:-} path
@@ -119,7 +97,7 @@ comment_rc_conf_override() {  # prints true when the line was changed
             "$RC_CONF" 2>/dev/null; then
             changed=true
         else
-            log_svc warn "Could not remove the TIMEZONE override from $RC_CONF"
+            sv_handler_log warn "Could not remove the TIMEZONE override from $RC_CONF"
         fi
     fi
 
@@ -130,10 +108,10 @@ handle_timezone() {  # handle_timezone <zone>
     local zone=$1 target tmp updated
 
     if ! valid_timezone "$zone"; then
-        log_svc warn "Invalid time zone: ${zone:-<empty>}"
-        emit_event "$SL_LVL_WARN" timezone_invalid "Invalid time zone" \
+        sv_handler_log warn "Invalid time zone: ${zone:-<empty>}"
+        sv_handler_event "$SL_LVL_WARN" timezone_invalid "Invalid time zone" \
             "$(timezone_data "$zone" "" false)"
-        respond false 4 "Invalid time zone" \
+        sv_handler_respond false 4 "Invalid time zone" \
             "$(timezone_data "$zone" "" false)"
         return 0
     fi
@@ -143,11 +121,11 @@ handle_timezone() {  # handle_timezone <zone>
 
     rm -f -- "$tmp" 2>/dev/null || true
     if ! ln -s -- "$target" "$tmp" 2>/dev/null; then
-        log_svc err "Could not create the localtime symlink"
-        emit_event "$SL_LVL_ERR" timezone_failed \
+        sv_handler_log err "Could not create the localtime symlink"
+        sv_handler_event "$SL_LVL_ERR" timezone_failed \
             "Could not create the localtime symlink" \
             "$(timezone_data "$zone" "$target" false)"
-        respond false 3 "Could not create the localtime symlink" \
+        sv_handler_respond false 3 "Could not create the localtime symlink" \
             "$(timezone_data "$zone" "$target" false)"
         return 0
     fi
@@ -158,51 +136,37 @@ handle_timezone() {  # handle_timezone <zone>
 
     if ! mv -Tf -- "$tmp" "$LOCALTIME" 2>/dev/null; then
         rm -f -- "$tmp" 2>/dev/null || true
-        log_svc err "Could not replace $LOCALTIME"
-        emit_event "$SL_LVL_ERR" timezone_failed \
+        sv_handler_log err "Could not replace $LOCALTIME"
+        sv_handler_event "$SL_LVL_ERR" timezone_failed \
             "Could not replace $LOCALTIME" \
             "$(timezone_data "$zone" "$target" false)"
-        respond false 3 "Could not replace $LOCALTIME" \
+        sv_handler_respond false 3 "Could not replace $LOCALTIME" \
             "$(timezone_data "$zone" "$target" false)"
         return 0
     fi
 
     updated=$(comment_rc_conf_override)
 
-    log_svc info "Time zone set: $zone"
-    emit_event "$SL_LVL_INFO" timezone_set "Time zone set: $zone" \
+    sv_handler_log info "Time zone set: $zone"
+    sv_handler_event "$SL_LVL_INFO" timezone_set "Time zone set: $zone" \
         "$(timezone_data "$zone" "$target" "$updated")"
-    respond true 0 "Time zone set" \
+    sv_handler_respond true 0 "Time zone set" \
         "$(timezone_data "$zone" "$target" "$updated")"
 }
 
 # ------------------------------------------------------------------
 # Read and validate one request
 # ------------------------------------------------------------------
-IFS= read -r -t 10 -n 4097 req || exit 0
-(( ${#req} <= 4096 )) || {
-    log_svc warn "Request is too large"
-    exit 0
-}
-
-req_type=$(jq -r '.type // empty' <<<"$req" 2>/dev/null)
-[ "$req_type" = "req" ] || exit 0
-
-id=$(jq -r '.id // empty' <<<"$req" 2>/dev/null)
-owner=$(jq -r '.owner // "unknown"' <<<"$req" 2>/dev/null)
-cmd=$(jq -r '.cmd // empty' <<<"$req" 2>/dev/null)
-parm=$(jq -c 'if ((.parm | type) == "array") or ((.parm | type) == "object")
-              then .parm else [] end' <<<"$req" 2>/dev/null)
-[ -n "$parm" ] || parm='[]'
+sv_handler_begin kayra-time-services
 
 case "$cmd" in
     timezone) need=1 ;;
-    *) invalid_request "Invalid command" ;;
+    *) sv_handler_invalid "Invalid command" ;;
 esac
 
 parm_len=$(jq -r 'if (.parm | type) == "array" then (.parm | length) else -1 end' \
     <<<"$req" 2>/dev/null)
-[ "$parm_len" = "$need" ] || invalid_request "Invalid request parameters"
+[ "$parm_len" = "$need" ] || sv_handler_invalid "Invalid request parameters"
 
 zone=$(jq -r --argjson i 0 \
     '.parm[0] | if type == "string" then . else "" end' \

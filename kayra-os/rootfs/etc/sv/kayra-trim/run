@@ -16,38 +16,27 @@
 # State:
 #   /var/lib/kayra-trim/last-run   0644 root:root  snooze time file
 #
+# Used libraries: sv-lib.sh (service skeleton)
 # Used commands: install, logger, command, sleep, snooze
 #
 
 exec 2>&1
 
-export LC_ALL=C.UTF-8
-PATH=/usr/bin:/usr/sbin:/bin:/sbin
-umask 027
+# shellcheck source=/dev/null
+. /usr/local/lib/kayra/sv-lib.sh
 
-STATE_DIR="/var/lib/kayra-trim"
-TIMEFILE="$STATE_DIR/last-run"
-TRIM_SCRIPT="/usr/local/libexec/kayra-trim/trim.sh"
+STATE_DIR=/var/lib/kayra-trim
+TIMEFILE=$STATE_DIR/last-run
+TRIM_SCRIPT=/usr/local/libexec/kayra-trim/trim.sh
 
-install -d -m 0755 -o root -g root "$STATE_DIR" || exit 1
+sv_service_init kayra-trim "$STATE_DIR" || exit 1
+sv_service_require_exec "$TRIM_SCRIPT" "Trim script" || exit 1
 
-if [ ! -x "$TRIM_SCRIPT" ]; then
-    logger -t kayra-trim -p user.err \
-        "Trim script not found: $TRIM_SCRIPT" 2>/dev/null || true
-    exit 1
-fi
-
-# snooze is a declared dependency. Keep a missing package from producing a
-# one-second runsv restart loop: log once and retry after five minutes.
 SNOOZE=$(command -v snooze 2>/dev/null || true)
 if [ -z "$SNOOZE" ]; then
-    logger -t kayra-trim -p user.err \
-        "snooze is not installed; TRIM scheduler is disabled until it is available" \
-        2>/dev/null || true
+    sv_service_log err "snooze is not installed; TRIM scheduler is disabled until it is available"
     exec sleep 300
 fi
 
-logger -t kayra-trim -p user.info \
-    "Starting weekly TRIM scheduler (Sunday 03:00, 7 day catch-up)" 2>/dev/null || true
-
+sv_service_log info "Starting weekly TRIM scheduler (Sunday 03:00, 7 day catch-up)"
 exec "$SNOOZE" -w 0 -H 3 -s 7d -t "$TIMEFILE" -- "$TRIM_SCRIPT"

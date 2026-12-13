@@ -21,6 +21,13 @@ by `utils/kayra-xbps-build.sh`; do not edit the copies in the build tree.
 
 ## Build
 
+Repository coordinates live in `packaging/kayra-repo.conf` (owner/repository,
+branch, browser URL and raw URL). `kayra-xbps-build.sh` sources that file and
+renders each template's `homepage` and `distfiles` lines when it copies the
+template into the build tree, so a repository move only changes the
+configuration file. Environment variables such as `KAYRA_REPO_SLUG` or
+`REPO_SLUG` override the file for one run.
+
 ```sh
 sudo utils/kayra-xbps-build.sh
 ```
@@ -90,9 +97,10 @@ template; the script fails when they differ.
 
 ## Notes
 
-- Source archives are fetched from the `master` branch of this repository.
-  Local builds do not need network access: the build script places the
-  archive in the source cache first.
+- Source archives are fetched from the branch configured in
+  `packaging/kayra-repo.conf` (default `master`). Local builds do not need
+  network access: the build script places the archive in the source cache
+  first.
 - When an archive changes, bump the template version and checksum. Rebuilding
   an older version then requires the matching archive at that URL.
 - Remote xbps repositories must be signed, local directories must not. The ISO

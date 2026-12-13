@@ -67,7 +67,7 @@ sağlar. Başlıca olanlar:
 | `kayra-lib.sh` | Menü genişliği/kapatma gibi ortak UI yardımcıları |
 | `single-instance.sh` | Sürekli döngüler için tek örnek kilidi |
 | `socat-link.sh` | Servis IPC çerçevesi: socket, `flock`, NDJSON zarfı |
-| `sv-lib.sh` | runit servis durumunu root olmadan tahmin eder |
+| `sv-lib.sh` | runit servis durumu + ortak run/handler iskeleti |
 | `*-client.sh` | İlgili servisin job socket istemcisi |
 | `device-inventory.sh`, `lkddb.sh` | Donanım envanteri ve sürücü bilgisi |
 
@@ -132,6 +132,8 @@ açılışta yeniden denenir.
 
 ## Genişletme noktaları
 
+- Sağlık kontrolü: `kayra-doctor` (salt okunur; kimlik, servisler, builder,
+  sistem dosyaları ve izinler).
 - Yeni kullanıcı komutu: `usr/local/bin/kayra-<ad>` + `kayra-deploy scripts`.
 - Yeni kütüphane: `usr/local/lib/kayra/<ad>.sh` (başlık + bats testi).
 - Yeni servis: `etc/sv/<ad>/run`, `usr/local/libexec/<ad>/handler.sh`,

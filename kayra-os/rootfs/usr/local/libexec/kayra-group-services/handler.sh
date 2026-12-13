@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=SC2154 # set by sv_handler_begin.
 #
 # handler.sh - job handler of the Kayra group management service
 #              (kayra-group-services).
@@ -40,6 +41,7 @@
 #   4 invalid request, 5 target user not allowed, 6 user or group exists,
 #   7 the last Kayra administrator can not be removed
 #
+# Used libraries: sv-lib.sh (handler skeleton)
 # Used commands: jq, usermod, gpasswd, useradd, id, getent, timeout, logger,
 #                awk, system-groups.sh (KAYRA_ADMIN_GROUPS),
 #                settings-conf.sh (system_conf_get)
@@ -60,8 +62,11 @@ EVENTS_FILE=${EVENTS_FILE:-/run/kayra-group-services/events.ndjson}
 # remove-admin command is the exception used by the administrator user menu.
 PROTECTED_REMOVE_GROUPS=" kayra-admin "
 
-. /usr/local/lib/kayra/socat-link.sh
+# shellcheck source=/dev/null
+. /usr/local/lib/kayra/sv-lib.sh
+# shellcheck source=/dev/null
 . /usr/local/lib/kayra/settings-conf.sh
+# shellcheck source=/dev/null
 . /usr/local/lib/kayra/system-groups.sh
 
 
@@ -72,9 +77,6 @@ UID_MAX=$(awk '$1 == "UID_MAX" { print $2; exit }' /etc/login.defs 2>/dev/null)
 [[ $UID_MIN =~ ^[0-9]+$ ]] || UID_MIN=1000
 [[ $UID_MAX =~ ^[0-9]+$ ]] || UID_MAX=65533
 
-log_svc() {  # log_svc <level> <message>
-    logger -t kayra-group-services -p "user.$1" -- "$2" 2>/dev/null || true
-}
 
 valid_user_name() {  # valid_user_name <user>
     local name=$1
@@ -181,9 +183,9 @@ fail_create() {  # fail_create <user> <reason>
     local user=$1 reason=$2 message="Failed to create user $user"
 
     [ -n "$reason" ] && message="$message: $reason"
-    log_svc err "$message"
-    emit_event "$SL_LVL_ERR" failed "$message" "$(event_data "$user")"
-    respond false 3 "$message" "$(event_data "$user")"
+    sv_handler_log err "$message"
+    sv_handler_event "$SL_LVL_ERR" failed "$message" "$(event_data "$user")"
+    sv_handler_respond false 3 "$message" "$(event_data "$user")"
 }
 
 event_data() {  # event_data <user> [group]
@@ -232,24 +234,7 @@ create_result_data() {  # create_result_data <user> <role> <uid>
     '
 }
 
-emit_event() {  # emit_event <level> <event> <message> <data-json>
-    local level=$1 event=$2 message=$3 data=${4:-'{}'} line
 
-    line=$(sl_msg evt id="$id" owner="$owner" cmd="$cmd" parm="$parm" \
-        level="$level" event="$event" msg="$message" data="$data") || return 1
-
-    # Write the event stream before the client socket; ignore socket errors.
-    printf '%s\n' "$line" >> "$EVENTS_FILE" 2>/dev/null || true
-    printf '%s\n' "$line" 2>/dev/null || true
-}
-
-respond() {  # respond <ok> <code> <message> [data-json]
-    local ok=$1 code=$2 message=$3 data=${4:-'{}'} line
-
-    line=$(sl_msg res id="$id" owner="$owner" cmd="$cmd" parm="$parm" \
-        ok="$ok" code="$code" msg="$message" data="$data") || return 1
-    printf '%s\n' "$line" 2>/dev/null || true
-}
 
 fail_action() {  # fail_action <action> <user> <group> <reason>
     local action=$1 user=$2 group=$3 reason=$4 message
@@ -261,9 +246,9 @@ fail_action() {  # fail_action <action> <user> <group> <reason>
     fi
     [ -n "$reason" ] && message="$message: $reason"
 
-    log_svc err "$message"
-    emit_event "$SL_LVL_ERR" failed "$message" "$(event_data "$user" "$group")"
-    respond false 3 "$message" "$(event_data "$user" "$group")"
+    sv_handler_log err "$message"
+    sv_handler_event "$SL_LVL_ERR" failed "$message" "$(event_data "$user" "$group")"
+    sv_handler_respond false 3 "$message" "$(event_data "$user" "$group")"
 }
 
 # ------------------------------------------------------------------
@@ -280,35 +265,35 @@ handle_list() {  # handle_list <user>
         {user: $user, primary: $primary, groups: $groups}
     ') || data='{"groups":[]}'
 
-    respond true 0 "" "$data"
+    sv_handler_respond true 0 "" "$data"
 }
 
 handle_add() {  # handle_add <user> <group>
     local user=$1 group=$2
 
     if ! group_exists "$group"; then
-        log_svc warn "Group not found: $group"
-        emit_event "$SL_LVL_WARN" notfound "Group not found: $group" \
+        sv_handler_log warn "Group not found: $group"
+        sv_handler_event "$SL_LVL_WARN" notfound "Group not found: $group" \
             "$(event_data "$user" "$group")"
-        respond false 1 "Group not found: $group" "$(event_data "$user" "$group")"
+        sv_handler_respond false 1 "Group not found: $group" "$(event_data "$user" "$group")"
         return 0
     fi
 
     # Groups starting with "_" are allocated system groups; they are never
     # offered to or accepted from a desktop user.
     if [[ $group == _* ]]; then
-        log_svc warn "Internal group can not be added: $group"
-        respond false 4 "Internal group can not be added" \
+        sv_handler_log warn "Internal group can not be added: $group"
+        sv_handler_respond false 4 "Internal group can not be added" \
             "$(event_data "$user" "$group")"
         return 0
     fi
 
     if user_is_member "$user" "$group"; then
-        log_svc info "User $user is already a member of $group"
-        emit_event "$SL_LVL_INFO" unchanged \
+        sv_handler_log info "User $user is already a member of $group"
+        sv_handler_event "$SL_LVL_INFO" unchanged \
             "User $user is already a member of group $group" \
             "$(event_data "$user" "$group")"
-        respond true 0 "User is already a member of the group" \
+        sv_handler_respond true 0 "User is already a member of the group" \
             "$(result_data "$user" "$group" false)"
         return 0
     fi
@@ -318,44 +303,44 @@ handle_add() {  # handle_add <user> <group>
         return 0
     fi
 
-    log_svc info "User $user added to group $group"
-    emit_event "$SL_LVL_INFO" added "User $user added to group $group" \
+    sv_handler_log info "User $user added to group $group"
+    sv_handler_event "$SL_LVL_INFO" added "User $user added to group $group" \
         "$(event_data "$user" "$group")"
-    respond true 0 "User added to group" "$(result_data "$user" "$group" true)"
+    sv_handler_respond true 0 "User added to group" "$(result_data "$user" "$group" true)"
 }
 
 handle_remove() {  # handle_remove <user> <group>
     local user=$1 group=$2 primary
 
     if ! group_exists "$group"; then
-        log_svc warn "Group not found: $group"
-        emit_event "$SL_LVL_WARN" notfound "Group not found: $group" \
+        sv_handler_log warn "Group not found: $group"
+        sv_handler_event "$SL_LVL_WARN" notfound "Group not found: $group" \
             "$(event_data "$user" "$group")"
-        respond false 1 "Group not found: $group" "$(event_data "$user" "$group")"
+        sv_handler_respond false 1 "Group not found: $group" "$(event_data "$user" "$group")"
         return 0
     fi
 
     primary=$(user_primary_group "$user" 2>/dev/null || true)
     if [ "$primary" = "$group" ]; then
-        log_svc warn "The primary group can not be removed: $group"
-        respond false 4 "The primary group can not be removed" \
+        sv_handler_log warn "The primary group can not be removed: $group"
+        sv_handler_respond false 4 "The primary group can not be removed" \
             "$(event_data "$user" "$group")"
         return 0
     fi
 
     if [[ $PROTECTED_REMOVE_GROUPS == *" $group "* ]]; then
-        log_svc warn "The protected group can not be removed: $group"
-        respond false 4 "The protected group can not be removed" \
+        sv_handler_log warn "The protected group can not be removed: $group"
+        sv_handler_respond false 4 "The protected group can not be removed" \
             "$(event_data "$user" "$group")"
         return 0
     fi
 
     if ! user_is_member "$user" "$group"; then
-        log_svc info "User $user is not a member of $group"
-        emit_event "$SL_LVL_INFO" unchanged \
+        sv_handler_log info "User $user is not a member of $group"
+        sv_handler_event "$SL_LVL_INFO" unchanged \
             "User $user is not a member of group $group" \
             "$(event_data "$user" "$group")"
-        respond true 0 "User is not a member of the group" \
+        sv_handler_respond true 0 "User is not a member of the group" \
             "$(result_data "$user" "$group" false)"
         return 0
     fi
@@ -367,10 +352,10 @@ handle_remove() {  # handle_remove <user> <group>
         return 0
     fi
 
-    log_svc info "User $user removed from group $group"
-    emit_event "$SL_LVL_INFO" removed "User $user removed from group $group" \
+    sv_handler_log info "User $user removed from group $group"
+    sv_handler_event "$SL_LVL_INFO" removed "User $user removed from group $group" \
         "$(event_data "$user" "$group")"
-    respond true 0 "User removed from group" \
+    sv_handler_respond true 0 "User removed from group" \
         "$(result_data "$user" "$group" true)"
 }
 
@@ -380,10 +365,10 @@ handle_create() {  # handle_create <user> <user|admin>
 
     if getent passwd "$user" >/dev/null 2>&1 ||
         getent group "$user" >/dev/null 2>&1; then
-        log_svc warn "User or group already exists: $user"
-        emit_event "$SL_LVL_WARN" exists "User or group already exists: $user" \
+        sv_handler_log warn "User or group already exists: $user"
+        sv_handler_event "$SL_LVL_WARN" exists "User or group already exists: $user" \
             "$(event_data "$user")"
-        respond false 6 "User or group already exists" "$(event_data "$user")"
+        sv_handler_respond false 6 "User or group already exists" "$(event_data "$user")"
         return 0
     fi
 
@@ -421,9 +406,9 @@ handle_create() {  # handle_create <user> <user|admin>
         {user: $user, role: $role, uid: $uid}
     ')
 
-    log_svc info "Created $role user $user (uid ${uid:-unknown})"
-    emit_event "$SL_LVL_INFO" created "Created $role user $user" "$data"
-    respond true 0 "User created" \
+    sv_handler_log info "Created $role user $user (uid ${uid:-unknown})"
+    sv_handler_event "$SL_LVL_INFO" created "Created $role user $user" "$data"
+    sv_handler_respond true 0 "User created" \
         "$(create_result_data "$user" "$role" "${uid:-0}")"
 }
 
@@ -431,28 +416,28 @@ handle_remove_admin() {  # handle_remove_admin <user>
     local user=$1 primary name uid other_count=0
 
     if ! group_exists kayra-admin; then
-        log_svc warn "Group not found: kayra-admin"
-        emit_event "$SL_LVL_WARN" notfound "Group not found: kayra-admin" \
+        sv_handler_log warn "Group not found: kayra-admin"
+        sv_handler_event "$SL_LVL_WARN" notfound "Group not found: kayra-admin" \
             "$(event_data "$user" "kayra-admin")"
-        respond false 1 "Group not found: kayra-admin" \
+        sv_handler_respond false 1 "Group not found: kayra-admin" \
             "$(event_data "$user" "kayra-admin")"
         return 0
     fi
 
     primary=$(user_primary_group "$user" 2>/dev/null || true)
     if [ "$primary" = "kayra-admin" ]; then
-        log_svc warn "The primary group can not be removed: kayra-admin"
-        respond false 4 "The primary group can not be removed" \
+        sv_handler_log warn "The primary group can not be removed: kayra-admin"
+        sv_handler_respond false 4 "The primary group can not be removed" \
             "$(event_data "$user" "kayra-admin")"
         return 0
     fi
 
     if ! user_is_member "$user" "kayra-admin"; then
-        log_svc info "User $user is not a member of kayra-admin"
-        emit_event "$SL_LVL_INFO" unchanged \
+        sv_handler_log info "User $user is not a member of kayra-admin"
+        sv_handler_event "$SL_LVL_INFO" unchanged \
             "User $user is not a member of group kayra-admin" \
             "$(event_data "$user" "kayra-admin")"
-        respond true 0 "User is not a member of the group" \
+        sv_handler_respond true 0 "User is not a member of the group" \
             "$(result_data "$user" "kayra-admin" false)"
         return 0
     fi
@@ -469,11 +454,11 @@ handle_remove_admin() {  # handle_remove_admin <user>
     done < <(getent passwd 2>/dev/null)
 
     if (( other_count == 0 )); then
-        log_svc warn "The last Kayra administrator can not be removed: $user"
-        emit_event "$SL_LVL_WARN" protected \
+        sv_handler_log warn "The last Kayra administrator can not be removed: $user"
+        sv_handler_event "$SL_LVL_WARN" protected \
             "The last Kayra administrator can not be removed: $user" \
             "$(event_data "$user" "kayra-admin")"
-        respond false 7 "The last Kayra administrator can not be removed" \
+        sv_handler_respond false 7 "The last Kayra administrator can not be removed" \
             "$(event_data "$user" "kayra-admin")"
         return 0
     fi
@@ -483,49 +468,30 @@ handle_remove_admin() {  # handle_remove_admin <user>
         return 0
     fi
 
-    log_svc info "User $user removed from group kayra-admin"
-    emit_event "$SL_LVL_INFO" removed "User $user removed from group kayra-admin" \
+    sv_handler_log info "User $user removed from group kayra-admin"
+    sv_handler_event "$SL_LVL_INFO" removed "User $user removed from group kayra-admin" \
         "$(event_data "$user" "kayra-admin")"
-    respond true 0 "User removed from group" \
+    sv_handler_respond true 0 "User removed from group" \
         "$(result_data "$user" "kayra-admin" true)"
 }
 
-invalid_request() {  # invalid_request <message>
-    log_svc warn "$1"
-    respond false 4 "$1" '{}'
-    exit 0
-}
 
 # ------------------------------------------------------------------
 # Read and validate one request
 # ------------------------------------------------------------------
-IFS= read -r -t 10 -n 4097 req || exit 0
-(( ${#req} <= 4096 )) || {
-    log_svc warn "Request is too large"
-    exit 0
-}
-
-req_type=$(jq -r '.type // empty' <<<"$req" 2>/dev/null)
-[ "$req_type" = "req" ] || exit 0
-
-id=$(jq -r '.id // empty' <<<"$req" 2>/dev/null)
-owner=$(jq -r '.owner // "unknown"' <<<"$req" 2>/dev/null)
-cmd=$(jq -r '.cmd // empty' <<<"$req" 2>/dev/null)
-parm=$(jq -c 'if ((.parm | type) == "array") or ((.parm | type) == "object")
-              then .parm else [] end' <<<"$req" 2>/dev/null)
-[ -n "$parm" ] || parm='[]'
+sv_handler_begin kayra-group-services
 
 case "$cmd" in
     list|remove-admin) need=1 ;;
     add|remove|create) need=2 ;;
     *)
-        invalid_request "Invalid command"
+        sv_handler_invalid "Invalid command"
         ;;
 esac
 
 parm_len=$(jq -r 'if (.parm | type) == "array" then (.parm | length) else -1 end' \
     <<<"$req" 2>/dev/null)
-[ "$parm_len" = "$need" ] || invalid_request "Invalid request parameters"
+[ "$parm_len" = "$need" ] || sv_handler_invalid "Invalid request parameters"
 
 parm_str() {  # parm_str <index>
     jq -r --argjson i "$1" \
@@ -536,14 +502,14 @@ parm_str() {  # parm_str <index>
 user=$(parm_str 0)
 if [ "$cmd" = "create" ]; then
     if ! valid_user_name "$user"; then
-        log_svc warn "Invalid user name: ${user:-<empty>}"
-        respond false 4 "Invalid user name" '{}'
+        sv_handler_log warn "Invalid user name: ${user:-<empty>}"
+        sv_handler_respond false 4 "Invalid user name" '{}'
         exit 0
     fi
 else
     if ! target_user_allowed "$user"; then
-        log_svc warn "Target user is not allowed: ${user:-<empty>}"
-        respond false 5 "Target user is not allowed" '{}'
+        sv_handler_log warn "Target user is not allowed: ${user:-<empty>}"
+        sv_handler_respond false 5 "Target user is not allowed" '{}'
         exit 0
     fi
 fi
@@ -560,7 +526,7 @@ case "$cmd" in
         case "$role" in
             user|admin) ;;
             *)
-                invalid_request "Invalid role"
+                sv_handler_invalid "Invalid role"
                 ;;
         esac
         handle_create "$user" "$role"
@@ -568,8 +534,8 @@ case "$cmd" in
     add|remove)
         group=$(parm_str 1)
         if ! valid_group_name "$group"; then
-            log_svc warn "Invalid group name: ${group:-<empty>}"
-            respond false 4 "Invalid group name" '{}'
+            sv_handler_log warn "Invalid group name: ${group:-<empty>}"
+            sv_handler_respond false 4 "Invalid group name" '{}'
             exit 0
         fi
         if [ "$cmd" = "add" ]; then

@@ -18,37 +18,21 @@
 #   streams the recent log lines (last 20, then follow) until the client
 #   disconnects.
 #
+# Used libraries: sv-lib.sh (service skeleton)
 # Used commands: install, groupadd, getent, logger, socat
 #
 
 exec 2>&1
 
-export LC_ALL=C.UTF-8
-PATH=/usr/bin:/usr/sbin:/bin:/sbin
-umask 027
+# shellcheck source=/dev/null
+. /usr/local/lib/kayra/sv-lib.sh
 
-RUN_DIR="/run/kayra-system-logs"
-SOCK="$RUN_DIR/log.sock"
-HANDLER="/usr/local/libexec/kayra-system-logs/handler.sh"
+RUN_DIR=/run/kayra-system-logs
+SOCK=$RUN_DIR/log.sock
+HANDLER=/usr/local/libexec/kayra-system-logs/handler.sh
 
-install -d -m 0755 -o root -g root "$RUN_DIR" || exit 1
+sv_service_init kayra-system-logs "$RUN_DIR" || exit 1
+sv_service_require_exec "$HANDLER" Handler || exit 1
 
-# The admin group is hard coded. Create it when a service starts on an
-# upgraded system where the first-boot helper has not run yet.
-if ! getent group kayra-admin >/dev/null 2>&1; then
-    groupadd -r kayra-admin 2>/dev/null ||
-        getent group kayra-admin >/dev/null 2>&1 || exit 1
-fi
-
-if [ ! -x "$HANDLER" ]; then
-    logger -t kayra-system-logs -p user.err \
-        "Handler not found: $HANDLER" 2>/dev/null || true
-    exit 1
-fi
-
-logger -t kayra-system-logs -p user.info \
-    "Starting log socket: $SOCK" 2>/dev/null || true
-
-exec socat \
-    "UNIX-LISTEN:${SOCK},fork,unlink-early,mode=0660,group=kayra-admin,max-children=8" \
-    "EXEC:${HANDLER},nofork,stderr"
+sv_service_log info "Starting log socket: $SOCK"
+sv_service_stream_socket "$SOCK" "$HANDLER" 8

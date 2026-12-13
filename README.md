@@ -45,6 +45,12 @@ yolu yoktur; dosyalar ISO'ya ham overlay olarak girer. İmzalı xbps deposuna
 geçiş planı ve mevcut eksikler `docs/dagitim-analizi.md` dosyasında
 listelenmiştir.
 
+Güncelleme veya sorun giderme sonrası sistem durumunu kontrol etmek için:
+
+```sh
+kayra-doctor
+```
+
 ## Hata bildirimi
 
 https://github.com/alierkanimrek/Kayra/issues

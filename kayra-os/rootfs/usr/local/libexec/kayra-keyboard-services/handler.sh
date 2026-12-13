@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=SC2154 # set by sv_handler_begin.
 #
 # handler.sh - job handler of the Kayra keyboard service
 #              (kayra-keyboard-services).
@@ -24,6 +25,7 @@
 # Response codes:
 #   0 success, 3 operation failed, 4 invalid request
 #
+# Used libraries: sv-lib.sh (handler skeleton)
 # Used commands: jq, logger, awk, find, mktemp, mv, stat, chown, chmod, printf
 #
 
@@ -41,12 +43,10 @@ GREETER_CONFIG=${GREETER_CONFIG:-/etc/greetd/sway-config}
 KEYMAP_DIR=${KEYMAP_DIR:-/usr/share/kbd/keymaps}
 LAYOUT_DATA=${LAYOUT_DATA:-/usr/local/share/kayra/data/keyboard-data}
 
-. /usr/local/lib/kayra/socat-link.sh
+# shellcheck source=/dev/null
+. /usr/local/lib/kayra/sv-lib.sh
 
 
-log_svc() {  # log_svc <level> <message>
-    logger -t kayra-keyboard-services -p "user.$1" -- "$2" 2>/dev/null || true
-}
 
 keyboard_data() {  # keyboard_data <layout> <variant> <keymap> <rc> <greeter>
     jq -cn --arg layout "$1" --arg variant "$2" --arg keymap "$3" \
@@ -55,30 +55,8 @@ keyboard_data() {  # keyboard_data <layout> <variant> <keymap> <rc> <greeter>
           rc_conf_updated: $rc, greeter_updated: $greeter}'
 }
 
-emit_event() {  # emit_event <level> <event> <message> <data-json>
-    local level=$1 event=$2 message=$3 data=${4:-'{}'} line
 
-    line=$(sl_msg evt id="$id" owner="$owner" cmd="$cmd" parm="$parm" \
-        level="$level" event="$event" msg="$message" data="$data") || return 1
 
-    # Write the event stream before the client socket; ignore socket errors.
-    printf '%s\n' "$line" >> "$EVENTS_FILE" 2>/dev/null || true
-    printf '%s\n' "$line" 2>/dev/null || true
-}
-
-respond() {  # respond <ok> <code> <message> [data-json]
-    local ok=$1 code=$2 message=$3 data=${4:-'{}'} line
-
-    line=$(sl_msg res id="$id" owner="$owner" cmd="$cmd" parm="$parm" \
-        ok="$ok" code="$code" msg="$message" data="$data") || return 1
-    printf '%s\n' "$line" 2>/dev/null || true
-}
-
-invalid_request() {  # invalid_request <message>
-    log_svc warn "$1"
-    respond false 4 "$1" '{}'
-    exit 0
-}
 
 valid_layout() {
     local layout=${1:-}
@@ -251,19 +229,19 @@ handle_apply() {  # handle_apply <layout> <variant>
 
     if ! valid_layout "$layout" || ! valid_variant "$variant" ||
        ! valid_keyboard_pair "$layout" "$variant"; then
-        log_svc warn "Invalid keyboard layout: ${layout:-<empty>} / ${variant:-<empty>}"
-        emit_event "$SL_LVL_WARN" layout_invalid "Invalid keyboard layout" \
+        sv_handler_log warn "Invalid keyboard layout: ${layout:-<empty>} / ${variant:-<empty>}"
+        sv_handler_event "$SL_LVL_WARN" layout_invalid "Invalid keyboard layout" \
             "$(keyboard_data "$layout" "$variant" "" false false)"
-        respond false 4 "Invalid keyboard layout" \
+        sv_handler_respond false 4 "Invalid keyboard layout" \
             "$(keyboard_data "$layout" "$variant" "" false false)"
         return 0
     fi
 
     if ! keymap=$(console_keymap_for "$layout" "$variant"); then
-        log_svc warn "No console keymap for layout: $layout / $variant"
-        emit_event "$SL_LVL_ERR" layout_failed "No console keymap found" \
+        sv_handler_log warn "No console keymap for layout: $layout / $variant"
+        sv_handler_event "$SL_LVL_ERR" layout_failed "No console keymap found" \
             "$(keyboard_data "$layout" "$variant" "" false false)"
-        respond false 3 "No console keymap found for the selected layout" \
+        sv_handler_respond false 3 "No console keymap found for the selected layout" \
             "$(keyboard_data "$layout" "$variant" "" false false)"
         return 0
     fi
@@ -271,27 +249,27 @@ handle_apply() {  # handle_apply <layout> <variant>
     if write_rc_keymap "$keymap"; then
         rc_updated=true
     else
-        log_svc err "Could not update $RC_CONF"
+        sv_handler_log err "Could not update $RC_CONF"
     fi
 
     if write_greeter_layout "$layout" "$variant"; then
         greeter_updated=true
     else
-        log_svc err "Could not update $GREETER_CONFIG"
+        sv_handler_log err "Could not update $GREETER_CONFIG"
     fi
 
     if [[ $rc_updated == true && $greeter_updated == true ]]; then
-        log_svc info "System keyboard layout applied: layout=$layout variant=$variant keymap=$keymap"
-        emit_event "$SL_LVL_INFO" layout_applied "System keyboard layout applied" \
+        sv_handler_log info "System keyboard layout applied: layout=$layout variant=$variant keymap=$keymap"
+        sv_handler_event "$SL_LVL_INFO" layout_applied "System keyboard layout applied" \
             "$(keyboard_data "$layout" "$variant" "$keymap" true true)"
-        respond true 0 "Layout applied to the system" \
+        sv_handler_respond true 0 "Layout applied to the system" \
             "$(keyboard_data "$layout" "$variant" "$keymap" true true)"
     else
-        log_svc err "System keyboard files were not fully updated: rc=$rc_updated greeter=$greeter_updated"
-        emit_event "$SL_LVL_ERR" layout_failed \
+        sv_handler_log err "System keyboard files were not fully updated: rc=$rc_updated greeter=$greeter_updated"
+        sv_handler_event "$SL_LVL_ERR" layout_failed \
             "Could not update all system keyboard files" \
             "$(keyboard_data "$layout" "$variant" "$keymap" "$rc_updated" "$greeter_updated")"
-        respond false 3 "Could not update all system keyboard files" \
+        sv_handler_respond false 3 "Could not update all system keyboard files" \
             "$(keyboard_data "$layout" "$variant" "$keymap" "$rc_updated" "$greeter_updated")"
     fi
 }
@@ -299,30 +277,16 @@ handle_apply() {  # handle_apply <layout> <variant>
 # ------------------------------------------------------------------
 # Read and validate one request
 # ------------------------------------------------------------------
-IFS= read -r -t 10 -n 4097 req || exit 0
-(( ${#req} <= 4096 )) || {
-    log_svc warn "Request is too large"
-    exit 0
-}
-
-req_type=$(jq -r '.type // empty' <<<"$req" 2>/dev/null)
-[ "$req_type" = "req" ] || exit 0
-
-id=$(jq -r '.id // empty' <<<"$req" 2>/dev/null)
-owner=$(jq -r '.owner // "unknown"' <<<"$req" 2>/dev/null)
-cmd=$(jq -r '.cmd // empty' <<<"$req" 2>/dev/null)
-parm=$(jq -c 'if ((.parm | type) == "array") or ((.parm | type) == "object")
-              then .parm else [] end' <<<"$req" 2>/dev/null)
-[ -n "$parm" ] || parm='[]'
+sv_handler_begin kayra-keyboard-services
 
 case "$cmd" in
     apply) need=2 ;;
-    *) invalid_request "Invalid command" ;;
+    *) sv_handler_invalid "Invalid command" ;;
 esac
 
 parm_len=$(jq -r 'if (.parm | type) == "array" then (.parm | length) else -1 end' \
     <<<"$req" 2>/dev/null)
-[ "$parm_len" = "$need" ] || invalid_request "Invalid request parameters"
+[ "$parm_len" = "$need" ] || sv_handler_invalid "Invalid request parameters"
 
 layout=$(jq -r --argjson i 0 \
     '.parm[0] | if type == "string" then . else "" end' \

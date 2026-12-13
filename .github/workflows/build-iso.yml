@@ -2,6 +2,17 @@ name: Kayra OS ISO Build
 
 on:
   workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+env:
+  # Pin the build tooling. Update both values in the same change.
+  MKLIVE_COMMIT: 92e580a90a5e806649f95b772650f03a598c9f35
+  XBPS_STATIC_VERSION: "0.60.4_1"
 
 jobs:
   build:
@@ -10,6 +21,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          lfs: true
 
       - name: Install host build dependencies
         run: |
@@ -17,7 +30,8 @@ jobs:
           sudo apt-get install -y \
             git make gcc \
             xorriso squashfs-tools syslinux syslinux-utils \
-            dosfstools parted mtools lz4 wget shellcheck bats
+            dosfstools parted mtools lz4 wget shellcheck bats \
+            qemu-system-x86 gnupg
 
       - name: Check shell components
         run: |
@@ -42,11 +56,31 @@ jobs:
       - name: Run bats tests
         run: bats tests
 
+      - name: Check translation catalogs
+        run: |
+          LANG_DIR="$PWD/kayra-os/rootfs/usr/local/share/kayra/lang" \
+            utils/kayra-check-translations.sh
+
+      - name: Stamp version metadata
+        run: |
+          # shellcheck source=../packaging/kayra-repo.conf
+          . packaging/kayra-repo.conf
+          version=$(tr -d '[:space:]' < VERSION)
+          [ -n "$version" ] || { echo "::error::VERSION is empty"; exit 1; }
+          short_sha=${GITHUB_SHA::12}
+          os_release=kayra-os/rootfs/etc/os-release
+          sed -i "s|^VERSION_ID=.*|VERSION_ID=\"$version\"|" "$os_release"
+          sed -i "s|^BUILD_ID=.*|BUILD_ID=\"$short_sha\"|" "$os_release"
+          sed -i "s|^HOME_URL=.*|HOME_URL=\"$KAYRA_REPO_URL\"|" "$os_release"
+          sed -i "s|^DOCUMENTATION_URL=.*|DOCUMENTATION_URL=\"$KAYRA_REPO_URL/tree/$KAYRA_REPO_BRANCH/docs\"|" "$os_release"
+          grep -E '^(VERSION_ID|BUILD_ID|HOME_URL|DOCUMENTATION_URL)=' "$os_release"
+
       - name: Bootstrap static xbps tools
         run: |
-          wget https://repo-default.voidlinux.org/static/xbps-static-latest.x86_64-musl.tar.xz
+          archive="xbps-static-static-${XBPS_STATIC_VERSION}.x86_64-musl.tar.xz"
+          wget "https://repo-default.voidlinux.org/static/$archive"
           mkdir -p "$HOME/XBPS"
-          tar xf xbps-static-latest.x86_64-musl.tar.xz -C "$HOME/XBPS"
+          tar xf "$archive" -C "$HOME/XBPS"
           echo "$HOME/XBPS/usr/bin" >> "$GITHUB_PATH"
 
       - name: Fetch Kayra packages
@@ -63,8 +97,9 @@ jobs:
 
       - name: Clone void-mklive
         run: |
-          git clone --depth=1 https://github.com/void-linux/void-mklive.git
+          git clone https://github.com/void-linux/void-mklive.git
           cd void-mklive
+          git checkout --detach "$MKLIVE_COMMIT"
           make
 
       - name: Apply Kayra OS customizations
@@ -95,8 +130,105 @@ jobs:
             -p "$PKGS" \
             -g "linux-firmware-intel linux-firmware-nvidia linux-firmware-amd linux-firmware-network"
 
+      - name: Smoke test ISO structure
+        run: |
+          iso=$(find void-mklive -maxdepth 1 -name '*.iso' -print -quit)
+          [ -n "$iso" ] || { echo "::error::no ISO was produced"; exit 1; }
+          xorriso -indev "$iso" -report_el_torito plain 2>/dev/null |
+            grep -qi 'El Torito' || {
+              echo "::error::ISO has no El Torito boot record"
+              exit 1
+            }
+
+      - name: Smoke test ISO in QEMU
+        run: |
+          iso=$(find void-mklive -maxdepth 1 -name '*.iso' -print -quit)
+          rc=0
+          timeout 180 qemu-system-x86_64 \
+            -m 2048 -smp 2 -nographic -monitor none -no-reboot \
+            -cdrom "$iso" -boot d > qemu.log 2>&1 || rc=$?
+          if grep -qi 'no bootable device' qemu.log; then
+            cat qemu.log
+            echo "::error::QEMU did not find a bootable device"
+            exit 1
+          fi
+          if [ "$rc" -ne 0 ] && [ "$rc" -ne 124 ]; then
+            cat qemu.log
+            echo "::error::QEMU exited with status $rc"
+            exit 1
+          fi
+
       - name: Upload ISO Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Kayra-OS-Live-ISO
           path: void-mklive/*.iso
+          retention-days: 7
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download ISO artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: Kayra-OS-Live-ISO
+          path: dist
+
+      - name: Check tag against VERSION
+        run: |
+          version=$(tr -d '[:space:]' < VERSION)
+          [ "$GITHUB_REF_NAME" = "v$version" ] || {
+            echo "::error::tag $GITHUB_REF_NAME does not match VERSION=v$version"
+            exit 1
+          }
+
+      - name: Create checksum and signature
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.KAYRA_GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.KAYRA_GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          cd dist
+          iso=$(find . -maxdepth 1 -name '*.iso' -printf '%f\n' -quit)
+          [ -n "$iso" ] || { echo "::error::no ISO in the artifact"; exit 1; }
+
+          sha256sum "$iso" > "$iso.sha256"
+
+          if [ -z "${GPG_PRIVATE_KEY:-}" ]; then
+            echo "::error::KAYRA_GPG_PRIVATE_KEY is not configured"
+            echo "Add the armored private key and its passphrase as repository secrets."
+            exit 1
+          fi
+
+          export GNUPGHOME
+          GNUPGHOME=$(mktemp -d)
+          chmod 700 "$GNUPGHOME"
+          trap 'rm -rf "$GNUPGHOME"' EXIT
+
+          printf '%s\n' "$GPG_PRIVATE_KEY" | gpg --batch --import
+          if [ -n "${GPG_PASSPHRASE:-}" ]; then
+            gpg --batch --yes --pinentry-mode loopback \
+              --passphrase "$GPG_PASSPHRASE" \
+              --armor --detach-sign --output "$iso.sig" "$iso"
+          else
+            gpg --batch --yes --pinentry-mode loopback \
+              --armor --detach-sign --output "$iso.sig" "$iso"
+          fi
+          gpg --armor --export > kayra-signing-key.asc
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "${{ github.repository }}" \
+            --title "Kayra OS $GITHUB_REF_NAME" \
+            --generate-notes

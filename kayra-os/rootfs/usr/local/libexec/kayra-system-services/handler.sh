@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=SC2154 # set by sv_handler_begin.
 #
 # handler.sh - job handler of the Kayra system service manager
 #              (kayra-system-services).
@@ -51,6 +52,7 @@
 # Response codes:
 #   0 success, 1 not found, 2 protected, 3 operation failed, 4 invalid request
 #
+# Used libraries: sv-lib.sh (handler skeleton)
 # Used commands: jq, sv, ln, rm, install, readlink, sleep, timeout, head,
 #                awk, logger, settings-conf.sh (system_conf_get)
 #
@@ -100,7 +102,9 @@ ALWAYS_PROTECTED_SERVICES=(
     kayra-power-monitor
 )
 
-. /usr/local/lib/kayra/socat-link.sh
+# shellcheck source=/dev/null
+. /usr/local/lib/kayra/sv-lib.sh
+# shellcheck source=/dev/null
 . /usr/local/lib/kayra/settings-conf.sh
 
 # Service names never contain spaces, so splitting on whitespace is safe.
@@ -112,9 +116,6 @@ else
 fi
 
 
-log_svc() {  # log_svc <level> <message>
-    logger -t kayra-system-services -p "user.$1" -- "$2" 2>/dev/null || true
-}
 
 is_protected() {  # is_protected <service>
     local service=$1 protected
@@ -138,33 +139,16 @@ event_data() {  # event_data <service> <action>
         '{service: $service, action: $action}'
 }
 
-emit_event() {  # emit_event <level> <event> <message> <data-json>
-    local level=$1 event=$2 message=$3 data=${4:-'{}'} line
 
-    line=$(sl_msg evt id="$id" owner="$owner" cmd="$cmd" parm="$parm" \
-        level="$level" event="$event" msg="$message" data="$data") || return 1
-
-    # Write the event stream before the client socket; ignore socket errors.
-    printf '%s\n' "$line" >> "$EVENTS_FILE" 2>/dev/null || true
-    printf '%s\n' "$line" 2>/dev/null || true
-}
-
-respond() {  # respond <ok> <code> <message> [data-json]
-    local ok=$1 code=$2 message=$3 data=${4:-'{}'} line
-
-    line=$(sl_msg res id="$id" owner="$owner" cmd="$cmd" parm="$parm" \
-        ok="$ok" code="$code" msg="$message" data="$data") || return 1
-    printf '%s\n' "$line" 2>/dev/null || true
-}
 
 fail_action() {  # fail_action <action> <service> <reason>
     local action=$1 service=$2 reason=$3
     local message="Failed to $action service $service"
 
     [ -n "$reason" ] && message="$message: $reason"
-    log_svc err "$message"
-    emit_event "$SL_LVL_ERR" failed "$message" "$(event_data "$service" "$action")"
-    respond false 3 "$message" "$(event_data "$service" "$action")"
+    sv_handler_log err "$message"
+    sv_handler_event "$SL_LVL_ERR" failed "$message" "$(event_data "$service" "$action")"
+    sv_handler_respond false 3 "$message" "$(event_data "$service" "$action")"
 }
 
 link_exists() {  # link_exists <service>
@@ -279,14 +263,14 @@ disable_service() {  # disable_service <service>
     fi
 
     if [ ! -L "$link" ]; then
-        log_svc err "Refusing to remove a non-symlink: $link"
+        sv_handler_log err "Refusing to remove a non-symlink: $link"
         return 1
     fi
 
     target=$(readlink -f -- "$link" 2>/dev/null || true)
     expected=$(readlink -f -- "$SV_DIR/$service" 2>/dev/null || true)
     if [ -z "$target" ] || [ "$target" != "$expected" ]; then
-        log_svc err "Refusing to remove a link outside $SV_DIR: $link"
+        sv_handler_log err "Refusing to remove a link outside $SV_DIR: $link"
         return 1
     fi
 
@@ -301,14 +285,14 @@ disable_service() {  # disable_service <service>
     done
 
     if [ "$(service_state "$service")" = "running" ]; then
-        log_svc err "Service is still running, not disabling: $service"
+        sv_handler_log err "Service is still running, not disabling: $service"
         return 1
     fi
 
     rm -f -- "$link" || return 1
 
     if [ -e "$link" ] || [ -L "$link" ]; then
-        log_svc err "Service link still exists: $link"
+        sv_handler_log err "Service link still exists: $link"
         return 1
     fi
 
@@ -375,15 +359,15 @@ handle_list() {
         | {services: .}
     ') || resp_data='{"services":[]}'
 
-    respond true 0 "" "$resp_data"
+    sv_handler_respond true 0 "" "$resp_data"
 }
 
 handle_check() {  # handle_check <service>
     local service=$1 data
 
     if [ ! -d "$SV_DIR/$service" ]; then
-        log_svc warn "Service not found: $service"
-        respond false 1 "Service not found: $service" \
+        sv_handler_log warn "Service not found: $service"
+        sv_handler_respond false 1 "Service not found: $service" \
             "$(event_data "$service" "check")"
         return 0
     fi
@@ -394,7 +378,7 @@ handle_check() {  # handle_check <service>
         --argjson ok "$CHECK_OK" --arg message "$CHECK_MSG" \
         '{service: $service, defined: $defined, ok: $ok, message: $message}')
 
-    respond true 0 "" "$data"
+    sv_handler_respond true 0 "" "$data"
 }
 
 handle_detail() {  # handle_detail <service>
@@ -402,8 +386,8 @@ handle_detail() {  # handle_detail <service>
     local state boot status_line pid uptime protected_flag detail
 
     if [ ! -d "$SV_DIR/$service" ]; then
-        log_svc warn "Service not found: $service"
-        respond false 1 "Service not found: $service" \
+        sv_handler_log warn "Service not found: $service"
+        sv_handler_respond false 1 "Service not found: $service" \
             "$(event_data "$service" "detail")"
         return 0
     fi
@@ -451,7 +435,7 @@ handle_detail() {  # handle_detail <service>
             }
         }')
 
-    respond true 0 "" "$detail"
+    sv_handler_respond true 0 "" "$detail"
 }
 
 handle_action() {  # handle_action <action> <service>
@@ -461,19 +445,19 @@ handle_action() {  # handle_action <action> <service>
     data=$(event_data "$service" "$action")
 
     if [ ! -d "$SV_DIR/$service" ]; then
-        log_svc warn "Service not found: $service"
-        emit_event "$SL_LVL_WARN" notfound "Service not found: $service" "$data"
-        respond false 1 "Service not found: $service" "$data"
+        sv_handler_log warn "Service not found: $service"
+        sv_handler_event "$SL_LVL_WARN" notfound "Service not found: $service" "$data"
+        sv_handler_respond false 1 "Service not found: $service" "$data"
         return 0
     fi
 
     case "$action" in
         stop|restart|disable|boot-off|once)
             if is_protected "$service"; then
-                log_svc warn "Service is protected: $service"
-                emit_event "$SL_LVL_WARN" protected \
+                sv_handler_log warn "Service is protected: $service"
+                sv_handler_event "$SL_LVL_WARN" protected \
                     "Service is protected: $service" "$data"
-                respond false 2 "Service is protected: $service" "$data"
+                sv_handler_respond false 2 "Service is protected: $service" "$data"
                 return 0
             fi
             ;;
@@ -487,10 +471,10 @@ handle_action() {  # handle_action <action> <service>
             fi
             sv up "$SERVICE_DIR/$service" >/dev/null 2>&1 || true
             if wait_for_state "$service" running 6; then
-                log_svc info "Service started: $service"
-                emit_event "$SL_LVL_INFO" started \
+                sv_handler_log info "Service started: $service"
+                sv_handler_event "$SL_LVL_INFO" started \
                     "Service started: $service" "$data"
-                respond true 0 "Service started: $service" "$data"
+                sv_handler_respond true 0 "Service started: $service" "$data"
             else
                 fail_action "$action" "$service" "sv up failed"
             fi
@@ -502,10 +486,10 @@ handle_action() {  # handle_action <action> <service>
             fi
             sv down "$SERVICE_DIR/$service" >/dev/null 2>&1 || true
             if wait_for_state "$service" not-running 6; then
-                log_svc info "Service stopped: $service"
-                emit_event "$SL_LVL_INFO" stopped \
+                sv_handler_log info "Service stopped: $service"
+                sv_handler_event "$SL_LVL_INFO" stopped \
                     "Service stopped: $service" "$data"
-                respond true 0 "Service stopped: $service" "$data"
+                sv_handler_respond true 0 "Service stopped: $service" "$data"
             else
                 fail_action "$action" "$service" "sv down failed"
             fi
@@ -527,10 +511,10 @@ handle_action() {  # handle_action <action> <service>
                 wait_for_state "$service" running 6 && restarted_ok=1
             fi
             if [ "$restarted_ok" -eq 1 ]; then
-                log_svc info "Service restarted: $service"
-                emit_event "$SL_LVL_INFO" restarted \
+                sv_handler_log info "Service restarted: $service"
+                sv_handler_event "$SL_LVL_INFO" restarted \
                     "Service restarted: $service" "$data"
-                respond true 0 "Service restarted: $service" "$data"
+                sv_handler_respond true 0 "Service restarted: $service" "$data"
             else
                 fail_action "$action" "$service" "sv restart failed"
             fi
@@ -546,20 +530,20 @@ handle_action() {  # handle_action <action> <service>
             fi
             sv up "$SERVICE_DIR/$service" >/dev/null 2>&1 || true
             if wait_for_state "$service" running 6; then
-                log_svc info "Service enabled and started: $service"
-                emit_event "$SL_LVL_INFO" enabled \
+                sv_handler_log info "Service enabled and started: $service"
+                sv_handler_event "$SL_LVL_INFO" enabled \
                     "Service enabled and started: $service" "$data"
-                respond true 0 "Service enabled and started: $service" "$data"
+                sv_handler_respond true 0 "Service enabled and started: $service" "$data"
             else
                 fail_action "$action" "$service" "sv up failed after enabling"
             fi
             ;;
         disable)
             if disable_service "$service"; then
-                log_svc info "Service disabled: $service"
-                emit_event "$SL_LVL_INFO" disabled \
+                sv_handler_log info "Service disabled: $service"
+                sv_handler_event "$SL_LVL_INFO" disabled \
                     "Service disabled: $service" "$data"
-                respond true 0 "Service disabled: $service" "$data"
+                sv_handler_respond true 0 "Service disabled: $service" "$data"
             else
                 fail_action "$action" "$service" "could not disable the service"
             fi
@@ -570,10 +554,10 @@ handle_action() {  # handle_action <action> <service>
 
             if install -m 0644 -o root -g root /dev/null \
                 "$(down_file "$service")" 2>/dev/null; then
-                log_svc info "Service set to manual boot: $service"
-                emit_event "$SL_LVL_INFO" boot_off \
+                sv_handler_log info "Service set to manual boot: $service"
+                sv_handler_event "$SL_LVL_INFO" boot_off \
                     "Service will not start at boot: $service" "$data"
-                respond true 0 "Service will not start at boot: $service" "$data"
+                sv_handler_respond true 0 "Service will not start at boot: $service" "$data"
             else
                 # Do not leave a half-created down file behind.
                 if [ "$had_down" -eq 0 ]; then
@@ -584,10 +568,10 @@ handle_action() {  # handle_action <action> <service>
             ;;
         boot-on)
             if rm -f -- "$(down_file "$service")" 2>/dev/null; then
-                log_svc info "Service set to automatic boot: $service"
-                emit_event "$SL_LVL_INFO" boot_on \
+                sv_handler_log info "Service set to automatic boot: $service"
+                sv_handler_event "$SL_LVL_INFO" boot_on \
                     "Service will start at boot: $service" "$data"
-                respond true 0 "Service will start at boot: $service" "$data"
+                sv_handler_respond true 0 "Service will start at boot: $service" "$data"
             else
                 fail_action "$action" "$service" "could not remove the down file"
             fi
@@ -605,10 +589,10 @@ handle_action() {  # handle_action <action> <service>
                     ;;
             esac
             if sv once "$SERVICE_DIR/$service" >/dev/null 2>&1; then
-                log_svc info "Service run once: $service"
-                emit_event "$SL_LVL_INFO" once \
+                sv_handler_log info "Service run once: $service"
+                sv_handler_event "$SL_LVL_INFO" once \
                     "Service run once: $service" "$data"
-                respond true 0 "Service run once: $service" "$data"
+                sv_handler_respond true 0 "Service run once: $service" "$data"
             else
                 fail_action "$action" "$service" "sv once failed"
             fi
@@ -619,21 +603,7 @@ handle_action() {  # handle_action <action> <service>
 # ------------------------------------------------------------------
 # Read and validate one request
 # ------------------------------------------------------------------
-IFS= read -r -t 10 -n 4097 req || exit 0
-(( ${#req} <= 4096 )) || {
-    log_svc warn "Request is too large"
-    exit 0
-}
-
-req_type=$(jq -r '.type // empty' <<<"$req" 2>/dev/null)
-[ "$req_type" = "req" ] || exit 0
-
-id=$(jq -r '.id // empty' <<<"$req" 2>/dev/null)
-owner=$(jq -r '.owner // "unknown"' <<<"$req" 2>/dev/null)
-cmd=$(jq -r '.cmd // empty' <<<"$req" 2>/dev/null)
-parm=$(jq -c 'if ((.parm | type) == "array") or ((.parm | type) == "object")
-              then .parm else [] end' <<<"$req" 2>/dev/null)
-[ -n "$parm" ] || parm='[]'
+sv_handler_begin kayra-system-services
 
 case "$cmd" in
     list)
@@ -643,8 +613,8 @@ case "$cmd" in
     start|stop|restart|enable|disable|boot-off|boot-on|check|once|detail)
         ;;
     *)
-        log_svc warn "Invalid command: ${cmd:-<empty>}"
-        respond false 4 "Invalid command" '{}'
+        sv_handler_log warn "Invalid command: ${cmd:-<empty>}"
+        sv_handler_respond false 4 "Invalid command" '{}'
         exit 0
         ;;
 esac
@@ -653,8 +623,8 @@ service=$(jq -r 'if (.parm | type) == "array" then (.parm[0] // "") else "" end'
     <<<"$req" 2>/dev/null)
 
 if ! valid_service_name "$service"; then
-    log_svc warn "Invalid service name: ${service:-<empty>}"
-    respond false 4 "Invalid service name" '{}'
+    sv_handler_log warn "Invalid service name: ${service:-<empty>}"
+    sv_handler_respond false 4 "Invalid service name" '{}'
     exit 0
 fi
 

@@ -48,7 +48,14 @@ shellcheck -S error <değişen dosyalar>
 
 # Kütüphane testleri
 bats tests
+
+# Çeviri katalogları
+utils/kayra-check-translations.sh
 ```
+
+Büyük kaynak arşivleri Git LFS ile izlenir (`assets/` altındaki `.tar.*` ve
+`.zip` dosyaları). Klonlamadan önce `git lfs install` çalıştırın; LFS
+kullanmayan bir klonda bu dosyaları değiştirmeyin.
 
 CI bu kontrolleri çalıştırır. ShellCheck şu an rapor amaçlıdır; mevcut
 hatalar temizlendikçe bloklayıcı hale getirilecektir.
@@ -78,6 +85,8 @@ Kullanıcı betikleri için:
 Servis betikleri için:
 
 - Dosyaları `root:root` ve kullanıcı tarafından yazılamaz tutun.
+- Yeni servislerde `run`/`handler` iskeletini `sv-lib.sh` üzerinden kurun
+  (`sv_service_init`, `sv_service_job_socket`, `sv_handler_begin`, ...).
 - `run`: `#!/bin/bash`, `exec 2>&1`, sabit `PATH`, kısıtlayıcı `umask` ve
   gerçek süreci `exec`.
 - Log için `logger -t <etiket> -p user.<seviye>`; tek satır, ANSI yok.
@@ -100,8 +109,28 @@ Servis betikleri için:
 
 - Betik ve kütüphane başlıkları API'nin tek kaynağıdır; davranış değişince
   başlığı aynı değişiklikte güncelleyin.
+- Sürüm `VERSION` dosyasındadır; release etiketleri `vX.Y.Z` biçimindedir ve
+  `VERSION` ile eşleşmelidir. Değişiklikleri `CHANGELOG.md` dosyasına yazın.
 - Mimari değişikliklerde `docs/mimari.md`, dağıtım/güncelleme kararlarında
   `docs/dagitim-analizi.md` güncellenmelidir.
+
+## Sürüm ve yayın
+
+- Sürüm numarası `VERSION` dosyasındadır; `CHANGELOG.md` "Keep a Changelog"
+  biçimini kullanır.
+- Yayın etiketi `vX.Y.Z` biçiminde olmalı ve `VERSION` ile birebir eşleşmelidir;
+  CI bunu kontrol eder.
+- Yayın akışı:
+
+  ```sh
+  # VERSION ve CHANGELOG.md güncellendikten sonra
+  git tag -a "v$(cat VERSION)" -m "Kayra OS $(cat VERSION)"
+  git push origin "v$(cat VERSION)"
+  ```
+
+  Tag push'u ISO derlemesini, SHA256 dosyasını ve detached GPG imzasını
+  (`KAYRA_GPG_PRIVATE_KEY` / `KAYRA_GPG_PASSPHRASE` secret'ları) üretip GitHub
+  Release'e yükler.
 
 ## Hata bildirimi
 

@@ -11,6 +11,11 @@
 #
 # A version bump only changes version/checksum in the template.
 #
+# Repository coordinates (owner/repo, branch, raw URL) live in
+# packaging/kayra-repo.conf. When templates are copied into the xbps-src tree,
+# their homepage and distfiles lines are rendered from that file, so a
+# repository move only changes one configuration file.
+#
 # Usage:
 #   sudo utils/kayra-xbps-build.sh            # build
 #   sudo utils/kayra-xbps-build.sh --upload   # build and upload to the release
@@ -18,13 +23,25 @@
 # The build runs as BUILDER_USER because xbps-src refuses to run as root.
 # The upload runs gh as the user that invoked sudo.
 #
-# Used commands: install, runuser, sed, awk, sha256sum, find, getent, mktemp, gh
+# Used commands: install, runuser, sed, awk, sha256sum, find, getent, mktemp,
+#                chown, chmod, gh
 #
 set -euo pipefail
 export LC_ALL=C.UTF-8
 
 REPO_ROOT=$(cd -- "$(dirname -- "$0")/.." && pwd -P)
 TEMPLATE_DIR=$REPO_ROOT/packaging/xbps
+REPO_CONFIG=${KAYRA_REPO_CONFIG:-$REPO_ROOT/packaging/kayra-repo.conf}
+
+if [[ -r $REPO_CONFIG ]]; then
+	# shellcheck disable=SC1090,SC1091 # path is configurable via KAYRA_REPO_CONFIG.
+	. "$REPO_CONFIG"
+fi
+
+REPO_SLUG=${KAYRA_REPO_SLUG:-${REPO_SLUG:-alierkanimrek/Kayra}}
+REPO_BRANCH=${KAYRA_REPO_BRANCH:-master}
+REPO_URL=${KAYRA_REPO_URL:-https://github.com/$REPO_SLUG}
+REPO_RAW=${KAYRA_REPO_RAW:-https://raw.githubusercontent.com/$REPO_SLUG/$REPO_BRANCH}
 
 PACKAGES_DIR=${PACKAGES_DIR:-/var/spool/void-packages}
 XBPS_HOSTDIR=${XBPS_HOSTDIR:-/var/lib/kayra/xbps/hostdir}
@@ -33,7 +50,6 @@ BUILDER_USER=${BUILDER_USER:-kayra-builder}
 BUILDER_HOME=${BUILDER_HOME:-/var/lib/kayra-builder}
 LOCAL_REPO=$XBPS_HOSTDIR/binpkgs/kayra
 RELEASE_TAG=${RELEASE_TAG:-kayra-packages}
-REPO_SLUG=${REPO_SLUG:-alierkanimrek/Kayra}
 
 PKGS=(
 	kayra-gtk-theme
@@ -155,8 +171,15 @@ for pkg in "${PKGS[@]}"; do
 	echo "==> preparing $pkg $version"
 	install -d -o "$BUILDER_USER" -g "$BUILDER_USER" -m 0755 \
 		"$PACKAGES_DIR/srcpkgs/$pkg"
-	install -o "$BUILDER_USER" -g "$BUILDER_USER" -m 0644 \
-		"$template" "$PACKAGES_DIR/srcpkgs/$pkg/template"
+	# Render the repository URLs from the central configuration. The source
+	# archive is seeded under its template distfile name, so only the base
+	# URL changes here.
+	sed -e "s|^homepage=.*|homepage=\"$REPO_URL\"|" \
+		-e "s|^distfiles=.*|distfiles=\"$REPO_RAW/$source_rel\"|" \
+		"$template" >"$PACKAGES_DIR/srcpkgs/$pkg/template"
+	chown "$BUILDER_USER:$BUILDER_USER" \
+		"$PACKAGES_DIR/srcpkgs/$pkg/template"
+	chmod 0644 "$PACKAGES_DIR/srcpkgs/$pkg/template"
 
 	install -d -o "$BUILDER_USER" -g "$BUILDER_USER" -m 0750 \
 		"$XBPS_HOSTDIR/sources/$pkg-$version"

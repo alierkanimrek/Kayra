@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=SC2154 # set by sv_handler_begin.
 #
 # handler.sh - job handler of the Kayra power profile service
 #              (kayra-power-services).
@@ -38,6 +39,7 @@
 # Response codes:
 #   0 success, 3 operation failed, 4 invalid request
 #
+# Used libraries: sv-lib.sh (handler skeleton)
 # Used commands: jq, logger, tlpctl, tlp, settings-conf.sh (system_conf_get,
 #                system_conf_set_many, system_conf_unset_many)
 #
@@ -51,7 +53,9 @@ umask 027
 
 EVENTS_FILE=${EVENTS_FILE:-/run/kayra-power-services/events.ndjson}
 
-. /usr/local/lib/kayra/socat-link.sh
+# shellcheck source=/dev/null
+. /usr/local/lib/kayra/sv-lib.sh
+# shellcheck source=/dev/null
 . /usr/local/lib/kayra/settings-conf.sh
 
 
@@ -60,32 +64,12 @@ if ! command -v tlpctl >/dev/null 2>&1; then
     exit 1
 fi
 
-log_svc() {  # log_svc <level> <message>
-    logger -t kayra-power-services -p "user.$1" -- "$2" 2>/dev/null || true
-}
 
 profile_data() {  # profile_data <profile>
     jq -cn --arg profile "$1" '{profile: $profile}'
 }
 
-emit_event() {  # emit_event <level> <event> <message> <data-json>
-    local level=$1 event=$2 message=$3 data=${4:-'{}'} line
 
-    line=$(sl_msg evt id="$id" owner="$owner" cmd="$cmd" parm="$parm" \
-        level="$level" event="$event" msg="$message" data="$data") || return 1
-
-    # Write the event stream before the client socket; ignore socket errors.
-    printf '%s\n' "$line" >> "$EVENTS_FILE" 2>/dev/null || true
-    printf '%s\n' "$line" 2>/dev/null || true
-}
-
-respond() {  # respond <ok> <code> <message> [data-json]
-    local ok=$1 code=$2 message=$3 data=${4:-'{}'} line
-
-    line=$(sl_msg res id="$id" owner="$owner" cmd="$cmd" parm="$parm" \
-        ok="$ok" code="$code" msg="$message" data="$data") || return 1
-    printf '%s\n' "$line" 2>/dev/null || true
-}
 
 active_profile() {  # prints the active profile, empty when it can not be read
     tlpctl get 2>/dev/null | head -n1 | tr -d '[:space:]'
@@ -135,22 +119,22 @@ handle_status() {
 
     # status is a read: it is answered without an event so a menu open does
     # not fill the event log.
-    respond true 0 "Power profile status" "$data"
+    sv_handler_respond true 0 "Power profile status" "$data"
 }
 
 handle_policy() {
     local data
 
     data=$(policy_data)
-    respond true 0 "Automatic suspend policy" "$data"
+    sv_handler_respond true 0 "Automatic suspend policy" "$data"
 }
 
 policy_invalid() {  # policy_invalid <message>
     local message=$1
 
-    log_svc warn "$message"
-    emit_event "$SL_LVL_WARN" policy_invalid "$message" "$(policy_data)"
-    respond false 4 "$message" "$(policy_data)"
+    sv_handler_log warn "$message"
+    sv_handler_event "$SL_LVL_WARN" policy_invalid "$message" "$(policy_data)"
+    sv_handler_respond false 4 "$message" "$(policy_data)"
 }
 
 handle_policy_set() {
@@ -184,16 +168,16 @@ handle_policy_set() {
         battery_low_percent="$low" \
         battery_critical_percent="$critical"; then
         message="Could not write the automatic suspend policy"
-        log_svc err "$message"
-        emit_event "$SL_LVL_ERR" policy_failed "$message" "$(policy_data)"
-        respond false 3 "$message" "$(policy_data)"
+        sv_handler_log err "$message"
+        sv_handler_event "$SL_LVL_ERR" policy_failed "$message" "$(policy_data)"
+        sv_handler_respond false 3 "$message" "$(policy_data)"
         return 0
     fi
 
     message="Automatic suspend policy updated"
-    log_svc info "$message"
-    emit_event "$SL_LVL_INFO" policy_set "$message" "$(policy_data)"
-    respond true 0 "$message" "$(policy_data)"
+    sv_handler_log info "$message"
+    sv_handler_event "$SL_LVL_INFO" policy_set "$message" "$(policy_data)"
+    sv_handler_respond true 0 "$message" "$(policy_data)"
 }
 
 handle_policy_reset() {
@@ -205,16 +189,16 @@ handle_policy_reset() {
         battery_low_percent \
         battery_critical_percent; then
         message="Could not reset the automatic suspend policy"
-        log_svc err "$message"
-        emit_event "$SL_LVL_ERR" policy_failed "$message" "$(policy_data)"
-        respond false 3 "$message" "$(policy_data)"
+        sv_handler_log err "$message"
+        sv_handler_event "$SL_LVL_ERR" policy_failed "$message" "$(policy_data)"
+        sv_handler_respond false 3 "$message" "$(policy_data)"
         return 0
     fi
 
     message="Automatic suspend policy reset to defaults"
-    log_svc info "$message"
-    emit_event "$SL_LVL_INFO" policy_reset "$message" "$(policy_data)"
-    respond true 0 "$message" "$(policy_data)"
+    sv_handler_log info "$message"
+    sv_handler_event "$SL_LVL_INFO" policy_reset "$message" "$(policy_data)"
+    sv_handler_respond true 0 "$message" "$(policy_data)"
 }
 
 handle_profile() {  # handle_profile <profile>
@@ -232,44 +216,30 @@ handle_profile() {  # handle_profile <profile>
             rc=$?
             ;;
         *)
-            log_svc warn "Invalid profile: ${profile:-<empty>}"
-            emit_event "$SL_LVL_WARN" profile_invalid \
+            sv_handler_log warn "Invalid profile: ${profile:-<empty>}"
+            sv_handler_event "$SL_LVL_WARN" profile_invalid \
                 "Invalid profile" "$(profile_data "$profile")"
-            respond false 4 "Invalid profile" "$(profile_data "$profile")"
+            sv_handler_respond false 4 "Invalid profile" "$(profile_data "$profile")"
             return 0
             ;;
     esac
 
     if [ "$rc" -eq 0 ]; then
-        log_svc info "Power profile set: $profile"
-        emit_event "$SL_LVL_INFO" profile_set "Power profile set: $profile" "$data"
-        respond true 0 "Power profile set: $profile" "$data"
+        sv_handler_log info "Power profile set: $profile"
+        sv_handler_event "$SL_LVL_INFO" profile_set "Power profile set: $profile" "$data"
+        sv_handler_respond true 0 "Power profile set: $profile" "$data"
     else
-        log_svc err "Failed to set power profile: $profile"
-        emit_event "$SL_LVL_ERR" profile_failed \
+        sv_handler_log err "Failed to set power profile: $profile"
+        sv_handler_event "$SL_LVL_ERR" profile_failed \
             "Failed to set power profile: $profile" "$data"
-        respond false 3 "Failed to set power profile: $profile" "$data"
+        sv_handler_respond false 3 "Failed to set power profile: $profile" "$data"
     fi
 }
 
 # ------------------------------------------------------------------
 # Read and validate one request
 # ------------------------------------------------------------------
-IFS= read -r -t 10 -n 4097 req || exit 0
-(( ${#req} <= 4096 )) || {
-    log_svc warn "Request is too large"
-    exit 0
-}
-
-req_type=$(jq -r '.type // empty' <<<"$req" 2>/dev/null)
-[ "$req_type" = "req" ] || exit 0
-
-id=$(jq -r '.id // empty' <<<"$req" 2>/dev/null)
-owner=$(jq -r '.owner // "unknown"' <<<"$req" 2>/dev/null)
-cmd=$(jq -r '.cmd // empty' <<<"$req" 2>/dev/null)
-parm=$(jq -c 'if ((.parm | type) == "array") or ((.parm | type) == "object")
-              then .parm else [] end' <<<"$req" 2>/dev/null)
-[ -n "$parm" ] || parm='[]'
+sv_handler_begin kayra-power-services
 
 case "$cmd" in
     status)
@@ -291,8 +261,8 @@ case "$cmd" in
     profile)
         ;;
     *)
-        log_svc warn "Invalid command: ${cmd:-<empty>}"
-        respond false 4 "Invalid command" '{}'
+        sv_handler_log warn "Invalid command: ${cmd:-<empty>}"
+        sv_handler_respond false 4 "Invalid command" '{}'
         exit 0
         ;;
 esac
