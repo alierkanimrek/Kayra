@@ -14,14 +14,16 @@
 #   copy-region  Select a region and copy it into the clipboard.
 #   edit         Select a region, open it in swappy and save the result.
 #
-# Files are saved to $GRIM_DEFAULT_DIR, or to ~/Pictures/screenshots when the
-# variable is not set. The directory is created when it is missing.
+# Files are saved to $KAYRA_SCREENSHOT_DIR, or to the XDG Pictures directory
+# when the variable is not set. All saving modes (full, region, window, edit)
+# use that directory; copy modes write to the clipboard only. The directory is
+# created when it is missing.
 #
 # Usage:
 #   kayra-screenshot.sh [full|region|window|copy|copy-region|edit]
 #
 # Commands used: grim, slurp, swappy, wl-copy, swaymsg, jq, date, mkdir, head
-# Used libraries: klog.sh, i18n.sh, notify.sh
+# Used libraries: klog.sh, i18n.sh, notify.sh, xdg-dirs.sh
 #
 
 set -uo pipefail
@@ -30,13 +32,14 @@ export LC_ALL=C.UTF-8
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/i18n.sh
 source /usr/local/lib/kayra/notify.sh
+source /usr/local/lib/kayra/xdg-dirs.sh
 declare -n MSG=i18n_SCREENSHOT
 
 # Symbols Nerd Font Mono "photo_camera" glyph for the notifications.
 export NOTIFY_ICON=$(printf '%b' '\U000F0100')
 
 MODE=${1:-full}
-OUT_DIR=${GRIM_DEFAULT_DIR:-${HOME:-}/Pictures/screenshots}
+OUT_DIR=${KAYRA_SCREENSHOT_DIR:-"$(xdg_dir PICTURES)"}
 
 # Print the usage line and stop on an unknown mode.
 usage_error() {

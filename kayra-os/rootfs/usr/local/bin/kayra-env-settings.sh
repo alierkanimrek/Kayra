@@ -38,6 +38,15 @@
 #       the preferred form for secrets because the value is not in the process
 #       argument list.
 #   kayra-env-settings.sh --check    verify env.sh matches env.json (no write)
+#   kayra-env-settings.sh --set NAME VALUE
+#       Store one variable without opening a menu. Intended for scripts that
+#       migrate or adapt a value; nothing is notified. Invalid names and values
+#       are reported on standard error.
+#   kayra-env-settings.sh --set-stdin NAME
+#       Read the value from standard input, then store it. Keeps the value out
+#       of the process argument list.
+#   kayra-env-settings.sh --unset NAME
+#       Remove one variable. Removing a missing variable succeeds.
 #   kayra-env-settings.sh --help
 #
 # Used commands: fuzzel, pkill, jq, awk, mktemp, chmod, stat, sh, swaymsg,
@@ -940,12 +949,64 @@ main_menu() {
     esac
 }
 
+# cli_error <message>
+# Print a non-interactive error on standard error.
+cli_error() {
+    printf '%s: %s\n' "${0##*/}" "$1" >&2
+}
+
+# cli_store <name> <value>
+# Store one variable without a menu or a notification.
+cli_store() {
+    local name=$1 value=$2 rc
+
+    store_var "$name" "$value"
+    rc=$?
+    case $rc in
+        0) return 0 ;;
+        2) cli_error "invalid variable name: $name"; return 2 ;;
+        3) cli_error "reserved variable name: $name"; return 3 ;;
+        4) cli_error "invalid value for $name"; return 4 ;;
+        *) cli_error "cannot save $name"; return 1 ;;
+    esac
+}
+
+# cli_unset <name>
+# Remove one variable; a missing variable is not an error.
+cli_unset() {
+    local name=$1 rc
+
+    valid_name "$name"
+    rc=$?
+    case $rc in
+        0) ;;
+        2) cli_error "invalid variable name: $name"; return 2 ;;
+        3) cli_error "reserved variable name: $name"; return 3 ;;
+    esac
+
+    if [[ -f $ENV_FILE ]] &&
+        jq -e --arg n "$name" '.vars | has($n)' "$ENV_FILE" >/dev/null 2>&1; then
+        store_delete_var "$name"
+        rc=$?
+        case $rc in
+            0) return 0 ;;
+            2) cli_error "invalid variable name: $name"; return 2 ;;
+            3) cli_error "reserved variable name: $name"; return 3 ;;
+            *) cli_error "cannot remove $name"; return 1 ;;
+        esac
+    fi
+    return 0
+}
+
 usage() {
     printf '%s\n' \
         "Usage:" \
         "  ${0##*/} [fuzzel parameters...]" \
         "  ${0##*/} --value VALUE [--allow-empty]" \
         "  ${0##*/} --value-stdin [--allow-empty]" \
+        "  ${0##*/} --set NAME VALUE" \
+        "  ${0##*/} --set-stdin NAME" \
+        "  ${0##*/} --unset NAME" \
         "  ${0##*/} --check" \
         "  ${0##*/} --help"
 }
@@ -989,6 +1050,34 @@ case "${1:-}" in
         fi
         usage
         exit 0
+        ;;
+    --set)
+        if (( $# != 3 )); then
+            usage >&2
+            exit 2
+        fi
+        cli_store "$2" "$3"
+        exit $?
+        ;;
+    --set-stdin)
+        if (( $# != 2 )); then
+            usage >&2
+            exit 2
+        fi
+        if [[ -t 0 ]]; then
+            cli_error "--set-stdin expects data on standard input"
+            exit 2
+        fi
+        cli_store "$2" "$(cat)"
+        exit $?
+        ;;
+    --unset)
+        if (( $# != 2 )); then
+            usage >&2
+            exit 2
+        fi
+        cli_unset "$2"
+        exit $?
         ;;
     --value)
         if (( $# < 2 || $# > 3 )); then

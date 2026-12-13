@@ -38,6 +38,7 @@ source /usr/local/lib/kayra/i18n.sh
 declare -n MSG=i18n_SHARE_MENU
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/notify.sh
+source /usr/local/lib/kayra/xdg-dirs.sh
 source /usr/local/lib/kayra/kayra-lib.sh
 
 # Symbols Nerd Font Mono (MDI) codepoints for the menu rows.
@@ -107,7 +108,7 @@ show_menu() {
 # ------------------------------------------------------------------
 
 open_public() {
-    local dir="${XDG_PUBLICSHARE_DIR:-$HOME/Public}"
+    local dir="${XDG_PUBLICSHARE_DIR:-$(xdg_dir PUBLICSHARE)}"
 
     mkdir -p "$dir" 2>/dev/null || true
     log INFO "Opening the public folder"

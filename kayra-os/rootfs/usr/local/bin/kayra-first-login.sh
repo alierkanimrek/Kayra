@@ -16,7 +16,7 @@
 # has already generated the locale it wrote to /etc/locale.conf.
 #
 # Used commands: awk, sed, head, mkdir, dirname, rm, printf,
-#                kayra-waybar-config-builder.sh
+#                kayra-waybar-config-builder.sh, kayra-user-dirs-locale.sh
 #                (settings-conf.sh provides conf_get/conf_set)
 #
 
@@ -83,6 +83,12 @@ if [ -z "$current_locale" ]; then
     esac
 
     conf_set locale "$seed"
+fi
+
+# Localize the XDG user directories for the seeded locale before anything
+# creates them. The rename script also creates missing directories.
+if [ -x /usr/local/bin/kayra-user-dirs-locale.sh ]; then
+    /usr/local/bin/kayra-user-dirs-locale.sh --apply || true
 fi
 
 # Build the Waybar configuration from the shipped template. The builder loads

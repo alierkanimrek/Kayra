@@ -148,6 +148,9 @@
     {"name": "ELECTRON_OZONE_PLATFORM_HINT", "category": "DESKTOP", "secret": false},
     {"name": "LIBVA_DRIVER_NAME", "category": "DESKTOP", "secret": false},
     {"name": "XCURSOR_SIZE", "category": "DESKTOP", "secret": false},
-    {"name": "XCURSOR_THEME", "category": "DESKTOP", "secret": false}
+    {"name": "XCURSOR_THEME", "category": "DESKTOP", "secret": false},
+    {"name": "KAYRA_SCREENSHOT_DIR", "category": "DESKTOP", "secret": false},
+    {"name": "KAYRA_SCREEN_RECORD_DIR", "category": "DESKTOP", "secret": false},
+    {"name": "KAYRA_VOICE_RECORD_DIR", "category": "DESKTOP", "secret": false}
   ]
 }

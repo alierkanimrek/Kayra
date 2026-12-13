@@ -26,7 +26,7 @@
 #
 # Used commands: awk, sed, basename, dirname, mkdir, printf, bash, swaymsg,
 #                dbus-update-activation-environment, settings-conf.sh,
-#                locale-client.sh
+#                locale-client.sh, kayra-user-dirs-locale.sh
 #
 set -uo pipefail
 export LC_ALL=C.UTF-8
@@ -163,6 +163,13 @@ else
     notify_warn "${MSG[NOTIFY_TITLE]}" \
         "$(i18n_template "${MSG[MSG_NO_LOCALE_DATA]}" \
             LANG="$NATIVE_NAME" LOCALE="$LOCALE_STRING")"
+fi
+
+# Offer to localize the XDG user directory names for the new language. A
+# failure must not abort the language change.
+if [ -x /usr/local/bin/kayra-user-dirs-locale.sh ]; then
+    /usr/local/bin/kayra-user-dirs-locale.sh --auto ||
+        log WARN "User directory localization failed"
 fi
 
 exit 0

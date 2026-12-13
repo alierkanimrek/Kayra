@@ -18,9 +18,7 @@ function defaultDirs() {
 
     return [
         pictures,
-        pictures && GLib.build_filenamev([pictures, 'wallpapers']),
         downloads,
-        downloads && GLib.build_filenamev([downloads, 'images']),
         desktop,
         kayra
     ].filter(d => !!d);

@@ -12,9 +12,10 @@
 # applications keep working; Qt and SDL detect Wayland from WAYLAND_DISPLAY.
 # If an EFL application needs ELM_DISPLAY=wl, set it in kayra-session.
 #
-# User-managed variables (for example GRIM_DEFAULT_DIR, KAYRA_RECORD_DIR and
-# QT_SCALE_FACTOR) live in ~/.config/kayra/env.json and are exported by the
-# generated ~/.config/kayra/env.sh. kayra-env-settings.sh maintains that file.
+# User-managed variables (for example KAYRA_SCREENSHOT_DIR,
+# KAYRA_SCREEN_RECORD_DIR and QT_SCALE_FACTOR) live in
+# ~/.config/kayra/env.json and are exported by the generated
+# ~/.config/kayra/env.sh. kayra-env-settings.sh maintains that file.
 
 export QT_QPA_PLATFORMTHEME=gtk3
 

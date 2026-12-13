@@ -915,6 +915,7 @@ declare -A i18n_LANGUAGE_SETTINGS=(
   [ADD_LANGUAGE]="Dil Ekle..."
   [SYSTEM_ONLY]="Kayra çevirisi yok"
   [MSG_ADD_UNAVAILABLE]="Dil ekleme yardımcısı bulunamadı."
+  [FOLDER_NAMES]="Klasör Adları..."
 )
 
 declare -A i18n_LANGUAGE_ADD=(
@@ -1704,4 +1705,26 @@ declare -A i18n_NIGHT_LIGHT=(
   [MSG_NO_SETTINGS]="Kullanıcı ayar dosyası bulunamadı"
   [MSG_GAMMASTEP_MISSING]="gammastep kurulu değil"
   [MSG_RESET]="Gece ışığı ayarları varsayılana döndürüldü"
+)
+
+# XDG kullanıcı dizini adları ve klasör adı değiştirme soruları. Anahtar adları
+# kayra-user-dirs-locale.sh ile ortaktır; her dilde aynı kalmalıdır.
+declare -A i18n_USER_DIRS=(
+  [DESKTOP]="Masaüstü"
+  [DOCUMENTS]="Belgeler"
+  [DOWNLOAD]="İndirilenler"
+  [MUSIC]="Müzik"
+  [PICTURES]="Resimler"
+  [PUBLICSHARE]="Genel"
+  [TEMPLATES]="Şablonlar"
+  [VIDEOS]="Videolar"
+  [NOTIFY_TITLE]="Klasör Adları"
+  [PROMPT_BODY]="Mevcut klasör adları {LANG} dilinden farklı. Dile özgü adlara değiştirilsin mi?"
+  [ACTION_UPDATE]="Değiştir"
+  [ACTION_KEEP]="Değiştirme"
+  [ACTION_LATER]="Sonra karar ver"
+  [MSG_UPDATED]="{COUNT} klasör adı değiştirildi; {SKIPPED} atlandı."
+  [MSG_UP_TO_DATE]="Klasör adları zaten {LANG} ile uyumlu."
+  [MSG_KEPT]="Klasör adları olduğu gibi bırakıldı."
+  [MSG_FAILED]="Klasör adları güncellenemedi."
 )

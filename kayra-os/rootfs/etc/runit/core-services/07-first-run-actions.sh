@@ -31,7 +31,7 @@ ln -s /usr/share/alsa/alsa.conf.d/50-pipewire.conf /etc/alsa/conf.d
 ln -s /usr/share/alsa/alsa.conf.d/99-pipewire-default.conf /etc/alsa/conf.d
 
 #Cups PDF Dir
-sed -i 's|^#*Out .*|Out ${HOME}/Exports/documents/|' /etc/cups/cups-pdf.conf
+sed -i 's|^#*Out .*|Out ${HOME}/Documents/|' /etc/cups/cups-pdf.conf
 
 #Services
 ln -s /etc/sv/socklog-unix /etc/runit/runsvdir/current

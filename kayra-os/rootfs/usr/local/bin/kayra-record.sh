@@ -3,8 +3,8 @@
 # kayra-record.sh - Screen recording helper for Sway.
 #
 # Starts or stops a full-screen recording with wf-recorder. The output file is
-# written to KAYRA_RECORD_DIR (default ~/Videos/recordings), using an MP4 file
-# named record-YYYY-MM-DD_HH-MM-SS.mp4.
+# written to $KAYRA_SCREEN_RECORD_DIR (default: the XDG Videos directory),
+# using an MP4 file named record-YYYY-MM-DD_HH-MM-SS.mp4.
 #
 # There is deliberately no notification when the recording starts: the Waybar
 # record icon is the feedback. A notification is shown when the recording ends
@@ -18,7 +18,7 @@
 #
 # Commands used: wf-recorder, setsid, flock, date, mkdir, kill, sleep, rm,
 #                awk, command
-# Used libraries: klog.sh, i18n.sh, notify.sh, record-state.sh
+# Used libraries: klog.sh, i18n.sh, notify.sh, record-state.sh, xdg-dirs.sh
 #
 
 set -uo pipefail
@@ -31,12 +31,13 @@ source /usr/local/lib/kayra/record-state.sh
 source /usr/local/lib/kayra/klog.sh
 source /usr/local/lib/kayra/i18n.sh
 source /usr/local/lib/kayra/notify.sh
+source /usr/local/lib/kayra/xdg-dirs.sh
 declare -n MSG=i18n_RECORD
 
 # Symbols Nerd Font Mono "videocam" glyph for the end/error notifications.
 export NOTIFY_ICON=$(printf '%b' '\U000F0EC2')
 
-OUT_DIR=${KAYRA_RECORD_DIR:-${HOME:-}/Videos/recordings}
+OUT_DIR=${KAYRA_SCREEN_RECORD_DIR:-"$(xdg_dir VIDEOS)"}
 case "$OUT_DIR" in
     /*) ;;
     *) OUT_DIR="${HOME:-}/$OUT_DIR" ;;

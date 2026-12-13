@@ -23,7 +23,7 @@
 #   - libnotify   (for notify-send, xbps-install -S libnotify)
 #
 # Used commands: fuzzel, pkill, awk, grep, sed, tr, head, settings-conf.sh,
-#                locale-client.sh, set-language.sh
+#                locale-client.sh, set-language.sh, kayra-user-dirs-locale.sh
 #
 set -uo pipefail
 export LC_ALL=C.UTF-8
@@ -45,6 +45,7 @@ SET_LANGUAGE="/usr/local/bin/kayra-set-language.sh"
 ICON_CURRENT=$(printf '%b' '\U000F043E')   # radio_button_checked
 ICON_OTHER=$(printf '%b' '\U000F043D')     # radio_button_unchecked
 ICON_ADD=$(printf '%b' '\U000F0415')       # add
+ICON_FOLDERS=$(printf '%b' '\U000F024B')   # folder
 
 if [[ ! -r "$REGISTRY" ]]; then
     log ERROR "Language registry is missing: $REGISTRY"
@@ -114,6 +115,11 @@ if is_kayra_admin; then
     CODES+=("__add__")
 fi
 
+# Folder name localization entry, always the last row. It is also reachable
+# from kayra-set-language.sh after a language change.
+LINES+=("$ICON_FOLDERS ${MSG[FOLDER_NAMES]:-Folder Names...}")
+CODES+=("__dirs__")
+
 # Close any existing fuzzel processes
 pkill -x fuzzel 2>/dev/null || true
 
@@ -130,6 +136,17 @@ SEL_INDEX=$(printf '%s\n' "${LINES[@]}" | awk -v sel="$SELECTED" '$0 == sel { pr
 
 SELECTED_CODE="${CODES[$SEL_INDEX]}"
 [[ -z "$SELECTED_CODE" ]] && exit 0
+
+if [[ "$SELECTED_CODE" == "__dirs__" ]]; then
+    if [[ -x /usr/local/bin/kayra-user-dirs-locale.sh ]]; then
+        /usr/local/bin/kayra-user-dirs-locale.sh --menu
+    else
+        log ERROR "User directory locale helper is missing"
+        notify_error "${MSG[NOTIFY_TITLE]}" \
+            "${MSG[MSG_ADD_UNAVAILABLE]:-The helper is missing.}"
+    fi
+    exit 0
+fi
 
 if [[ "$SELECTED_CODE" == "__add__" ]]; then
     if [[ -x /usr/local/bin/kayra-language-add.sh ]]; then

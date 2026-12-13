@@ -915,6 +915,7 @@ declare -A i18n_LANGUAGE_SETTINGS=(
   [ADD_LANGUAGE]="Add Language..."
   [SYSTEM_ONLY]="no Kayra translation"
   [MSG_ADD_UNAVAILABLE]="The language add helper is missing."
+  [FOLDER_NAMES]="Folder Names..."
 )
 
 declare -A i18n_LANGUAGE_ADD=(
@@ -1704,4 +1705,26 @@ declare -A i18n_NIGHT_LIGHT=(
   [MSG_NO_SETTINGS]="User settings file is not available"
   [MSG_GAMMASTEP_MISSING]="gammastep is not installed"
   [MSG_RESET]="Night light settings restored to defaults"
+)
+
+# XDG user directory names and the folder rename prompt. The key names are
+# shared with kayra-user-dirs-locale.sh; keep them identical in every language.
+declare -A i18n_USER_DIRS=(
+  [DESKTOP]="Desktop"
+  [DOCUMENTS]="Documents"
+  [DOWNLOAD]="Downloads"
+  [MUSIC]="Music"
+  [PICTURES]="Pictures"
+  [PUBLICSHARE]="Public"
+  [TEMPLATES]="Templates"
+  [VIDEOS]="Videos"
+  [NOTIFY_TITLE]="Folder Names"
+  [PROMPT_BODY]="The current folder names differ from {LANG}. Rename them to the language-specific names?"
+  [ACTION_UPDATE]="Rename"
+  [ACTION_KEEP]="Keep"
+  [ACTION_LATER]="Decide later"
+  [MSG_UPDATED]="Renamed {COUNT} folder(s); {SKIPPED} skipped."
+  [MSG_UP_TO_DATE]="The folder names already match {LANG}."
+  [MSG_KEPT]="The folder names were left unchanged."
+  [MSG_FAILED]="The folder names could not be updated."
 )

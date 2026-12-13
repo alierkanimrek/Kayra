@@ -2,10 +2,10 @@
 #
 # kayra-change-wallpaper.sh - Pick an image and set it as the sway wallpaper.
 #
-# Runs the gjs image picker; when an image is selected it is copied to a fixed
-# path under ~/.local/share/backgrounds and the sway background config is
-# updated, then the wallpaper is applied to the running session with swaymsg.
-# Sway owns the swaybg process for output backgrounds.
+# Runs the gjs image picker; when an image is selected it is copied to
+# ${XDG_DATA_HOME:-~/.local/share}/backgrounds and the sway background config
+# is updated, then the wallpaper is applied to the running session with
+# swaymsg. Sway owns the swaybg process for output backgrounds.
 #
 # Usage: kayra-change-wallpaper.sh
 #
@@ -23,7 +23,7 @@ FILE_PATH=$(echo "$SELECTED" | head -n1 | tr -d '\r\n')
 # The selected file must exist
 [ -f "$FILE_PATH" ] || exit 1
 
-TARGET_DIR="$HOME/.local/share/backgrounds"
+TARGET_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/backgrounds"
 mkdir -p "$TARGET_DIR"
 
 # Copy with a fixed name, keeping the original extension

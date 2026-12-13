@@ -377,12 +377,152 @@ set_conf_file_value() {
   fi
 }
 
+# run_as_user <user> <home> <command...>
+# Run a command as the given user with HOME and a fixed PATH. Used by the
+# migrations that must keep env.sh in sync for each user.
+run_as_user() {
+  local user=$1 home=$2
+  shift 2
+  runuser -u "$user" -- env HOME="$home" PATH=/usr/local/bin:/usr/bin:/bin "$@"
+}
+
+# migrate_user_env <home> <user>
+# Rename the legacy screenshot and recording variables through the user's
+# kayra-env-settings.sh so env.json, env.sh and the profile block stay in sync.
+# A value equal to the old default is dropped; a custom value keeps its
+# meaning under the new name.
+migrate_user_env() {
+  local home=$1 user=$2
+  local env_file=$home/.config/kayra/env.json
+  local script=$SRC/usr/local/bin/kayra-env-settings.sh
+  local value
+
+  [[ -f $env_file && -f $script ]] || return 0
+  command -v runuser >/dev/null 2>&1 || return 0
+
+  value=$(jq -r '.vars.GRIM_DEFAULT_DIR // empty' "$env_file" 2>/dev/null) || value=""
+  if [[ -n $value ]]; then
+    if [[ $value == '$HOME/Pictures/screenshots' ]]; then
+      run_as_user "$user" "$home" bash "$script" --unset GRIM_DEFAULT_DIR &&
+        printf 'kayra-deploy: dropped legacy GRIM_DEFAULT_DIR for %s\n' "$home"
+    elif jq -e '.vars | has("KAYRA_SCREENSHOT_DIR")' "$env_file" >/dev/null 2>&1; then
+      run_as_user "$user" "$home" bash "$script" --unset GRIM_DEFAULT_DIR &&
+        printf 'kayra-deploy: dropped legacy GRIM_DEFAULT_DIR for %s\n' "$home"
+    else
+      run_as_user "$user" "$home" bash "$script" \
+        --set KAYRA_SCREENSHOT_DIR "$value" &&
+        run_as_user "$user" "$home" bash "$script" --unset GRIM_DEFAULT_DIR &&
+        printf 'kayra-deploy: moved GRIM_DEFAULT_DIR to KAYRA_SCREENSHOT_DIR for %s\n' "$home"
+    fi
+  fi
+
+  value=$(jq -r '.vars.KAYRA_RECORD_DIR // empty' "$env_file" 2>/dev/null) || value=""
+  if [[ -n $value ]]; then
+    if [[ $value == '$HOME/Videos/recordings' ]]; then
+      run_as_user "$user" "$home" bash "$script" --unset KAYRA_RECORD_DIR &&
+        printf 'kayra-deploy: dropped legacy KAYRA_RECORD_DIR for %s\n' "$home"
+    elif jq -e '.vars | has("KAYRA_SCREEN_RECORD_DIR")' "$env_file" >/dev/null 2>&1; then
+      run_as_user "$user" "$home" bash "$script" --unset KAYRA_RECORD_DIR &&
+        printf 'kayra-deploy: dropped legacy KAYRA_RECORD_DIR for %s\n' "$home"
+    else
+      run_as_user "$user" "$home" bash "$script" \
+        --set KAYRA_SCREEN_RECORD_DIR "$value" &&
+        run_as_user "$user" "$home" bash "$script" --unset KAYRA_RECORD_DIR &&
+        printf 'kayra-deploy: moved KAYRA_RECORD_DIR to KAYRA_SCREEN_RECORD_DIR for %s\n' "$home"
+    fi
+  fi
+}
+
+# migrate_user_bookmarks <home> <user>
+# Best effort: replace the old English XDG defaults in the user bookmark and
+# recent-files lists with the current localized paths. Paths containing spaces
+# are skipped because the files store them URI-encoded.
+migrate_user_bookmarks() {
+  local home=$1 user=$2 key old new file tmp dir
+  local -A cur=() oldname=(
+    [DESKTOP]=Desktop
+    [DOCUMENTS]=Documents
+    [DOWNLOAD]=Downloads
+    [MUSIC]=Music
+    [PICTURES]=Pictures
+    [PUBLICSHARE]=Public
+    [TEMPLATES]=Templates
+    [VIDEOS]=Videos
+  )
+
+  command -v runuser >/dev/null 2>&1 || return 0
+  [[ -f $SRC/usr/local/lib/kayra/xdg-dirs.sh ]] || return 0
+
+  while IFS=$'\t' read -r key new; do
+    [[ -n $key && -n $new ]] && cur[$key]=$new
+  done < <(
+    HOME="$home" bash -c '
+      . "$1/usr/local/lib/kayra/xdg-dirs.sh"
+      for k in DESKTOP DOCUMENTS DOWNLOAD MUSIC PICTURES PUBLICSHARE TEMPLATES VIDEOS; do
+        printf "%s\t%s\n" "$k" "$(xdg_dir "$k")"
+      done
+    ' _ "$SRC" 2>/dev/null
+  )
+  ((${#cur[@]})) || return 0
+
+  for file in "$home/.config/gtk-3.0/bookmarks" \
+              "$home/.config/Thunar/bookmarks.xml" \
+              "$home/.local/share/recently-used.xbel"; do
+    [[ -f $file ]] || continue
+    dir=$(dirname -- "$file")
+    tmp=$(mktemp "$dir/.kayra-bookmarks.XXXXXX") || continue
+    if ! cp -a -- "$file" "$tmp"; then
+      rm -f -- "$tmp"
+      continue
+    fi
+
+    for key in "${!oldname[@]}"; do
+      old="$home/${oldname[$key]}"
+      new=${cur[$key]:-}
+      [[ -n $new && $old != "$new" ]] || continue
+      case $old$new in
+        *" "*|*$'\t'*) continue ;;
+      esac
+      if ! awk -v old="file://$old" -v new="file://$new" '
+        {
+          n = length(old)
+          while ((i = index($0, old)) > 0) {
+            after = substr($0, i + n, 1)
+            if (after == "" || after == "/" || after == "\"" ||
+                after == ">" || after == " ") {
+              $0 = substr($0, 1, i - 1) new substr($0, i + n)
+            } else {
+              break
+            }
+          }
+          print
+        }' "$tmp" >"$tmp.out"; then
+        rm -f -- "$tmp" "$tmp.out"
+        continue 2
+      fi
+      mv -f -- "$tmp.out" "$tmp" || { rm -f -- "$tmp" "$tmp.out"; continue 2; }
+    done
+
+    if cmp -s -- "$file" "$tmp"; then
+      rm -f -- "$tmp"
+      continue
+    fi
+    chown --reference="$file" "$tmp" || { rm -f -- "$tmp"; continue; }
+    chmod --reference="$file" "$tmp" || true
+    if mv -f -- "$tmp" "$file"; then
+      printf 'kayra-deploy: updated bookmark paths in %s\n' "$file"
+    else
+      rm -f -- "$tmp"
+    fi
+  done
+}
+
 # migrate seeds the session locale, removes the legacy LANG/LC_ALL lines from
 # the user profile, prunes keys that moved out of the settings files and moves
 # Alacritty colors to the generated kayra-colors.toml import. sed -i replaces
 # files, so the original owner and mode are restored afterwards.
 task_migrate() {
-  local home profile conf owner mode old_lang lang locale sys_lang changed
+  local home profile conf owner mode old_lang lang locale sys_lang changed home_user
   local sway_conf inc line alacritty_conf alacritty_colors alacritty_tmp alacritty_new
   local has_general has_import has_kayra
   local registry=$SRC/usr/local/share/kayra/lang/languages.tsv
@@ -403,6 +543,15 @@ task_migrate() {
 
   for home in /home/* /root; do
     [[ -d $home ]] || continue
+
+    # Phase 2: move the legacy screenshot/record variables to their new names
+    # and refresh bookmark paths after the XDG folder localization.
+    home_user=$(stat -c '%U' "$home" 2>/dev/null || true)
+    if [[ -n $home_user ]]; then
+      migrate_user_env "$home" "$home_user" || true
+      migrate_user_bookmarks "$home" "$home_user" || true
+    fi
+
     profile=$home/.profile
     conf=$home/.config/kayra/settings.conf
     old_lang=""
@@ -643,10 +792,11 @@ task_config() {
     rel=${f#"$src/"}
     case $rel in
       kayra/settings.conf|kayra/env.json|kayra/env.sh|kayra/app-pins.list|kayra/autostart.list|kayra/.firstlogin|waybar/config) continue ;;
-      sway/input-touchpad.conf|sway/input-pointer.conf|sway/input-touch.conf|sway/input-devices.conf|sway/output.conf|sway/layout.conf|waybar/motion.css|swaync/motion.css|cliphist/config|alacritty/alacritty.toml|alacritty/kayra-colors.toml|kayra/actions.json)
+      sway/input-touchpad.conf|sway/input-pointer.conf|sway/input-touch.conf|sway/input-devices.conf|sway/output.conf|sway/layout.conf|waybar/motion.css|swaync/motion.css|cliphist/config|alacritty/alacritty.toml|alacritty/kayra-colors.toml|kayra/actions.json|user-dirs.dirs)
         # Keep the user's input, display and window layout settings, the
-        # generated motion stylesheets, the clipboard limits and the Alacritty
-        # configuration; only seed a missing file.
+        # generated motion stylesheets, the clipboard limits, the Alacritty
+        # configuration and the localized XDG folder names; only seed a
+        # missing file.
         [[ -e $DEPLOY_HOME/.config/$rel ]] && continue
         ;;
       gtk-4.0/gtk.css)
