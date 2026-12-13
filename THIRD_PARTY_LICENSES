@@ -1,0 +1,47 @@
+Kayra OS - Third-party license notices
+======================================
+
+This file lists third-party components that are distributed with Kayra OS but
+are not covered by the project's MIT license. It is a notice file, not a
+replacement for the license metadata of each installed package.
+
+Every installed xbps package carries its license in the package metadata
+(`xbps-query -p pkgver,license <pkg>`) and, when the package ships one, under
+/usr/share/licenses/<pkgname>/.
+
+
+1. Symbols Nerd Font Mono
+-------------------------
+Package:   kayra-nerd-font 3.5.1
+Component: Symbols Nerd Font Mono (Nerd Fonts)
+License:   MIT
+Upstream:  https://github.com/ryanoasis/nerd-fonts
+Installed: /usr/share/licenses/kayra-nerd-font/LICENSE
+Source:    assets/fonts/NerdFontsSymbolsOnly.tar.xz (upstream release archive)
+
+The font is used by Waybar, Fuzzel, notifications and SwayNC for icon glyphs.
+
+
+2. Void Linux nonfree repository packages
+-----------------------------------------
+Kayra OS enables the Void Linux nonfree and multilib-nonfree repositories
+(void-repo-nonfree, void-repo-multilib-nonfree) and installs packages from
+them, for example:
+
+  - linux-firmware-intel, linux-firmware-nvidia, linux-firmware-amd,
+    linux-firmware-network: proprietary firmware blobs, each with its own
+    vendor license. Installed under /usr/lib/firmware.
+  - virtualbox-ose-guest, virtualbox-ose-guest-dkms: VirtualBox guest
+    additions.
+
+These packages are redistributed unmodified from the Void Linux repositories.
+Their licenses are recorded in the xbps package metadata and, where provided,
+under /usr/share/licenses/. The nonfree repository is enabled only because
+these components cannot be shipped under a free license.
+
+
+3. Void Linux base system and applications
+------------------------------------------
+All other packages listed in kayra-os/packages.txt are built and distributed
+by Void Linux. Their licenses remain with their respective upstream projects
+and are available in the xbps package metadata and under /usr/share/licenses/.

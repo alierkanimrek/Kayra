@@ -99,6 +99,18 @@ ln -s /etc/sv/bluetoothd /etc/runit/runsvdir/current
 [ -e /etc/runit/runsvdir/current/kayra-time-services ] ||
   ln -s /etc/sv/kayra-time-services /etc/runit/runsvdir/current/kayra-time-services
 
+# Kayra health sampler (writes periodic health snapshots for the Health menu)
+[ -e /etc/runit/runsvdir/current/kayra-health-sampler ] ||
+  ln -s /etc/sv/kayra-health-sampler /etc/runit/runsvdir/current/kayra-health-sampler
+
+# Kayra health job service (the Health menu talks to it through /run/kayra-health)
+[ -e /etc/runit/runsvdir/current/kayra-health-services ] ||
+  ln -s /etc/sv/kayra-health-services /etc/runit/runsvdir/current/kayra-health-services
+
+# Kayra keyboard service (the keyboard menu talks to it through /run/kayra-keyboard-services)
+[ -e /etc/runit/runsvdir/current/kayra-keyboard-services ] ||
+  ln -s /etc/sv/kayra-keyboard-services /etc/runit/runsvdir/current/kayra-keyboard-services
+
 # Kayra weekly SSD TRIM scheduler (snooze based, no user interface)
 [ -e /etc/runit/runsvdir/current/kayra-trim ] ||
   ln -s /etc/sv/kayra-trim /etc/runit/runsvdir/current/kayra-trim

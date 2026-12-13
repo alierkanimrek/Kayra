@@ -1,8 +1,11 @@
 NAME="Kayra"
 ID="kayra"
+ID_LIKE="void"
 PRETTY_NAME="Kayra OS"
-HOME_URL="https://kayraos.org/"
-DOCUMENTATION_URL="https://docs.kayraos.org/"
+VERSION_ID="0.1"
+BUILD_ID="rolling"
+HOME_URL="https://github.com/alierkanimrek/Kayra"
+DOCUMENTATION_URL="https://github.com/alierkanimrek/Kayra/tree/master/docs"
 LOGO="kayra"
 ANSI_COLOR="0;38;2;47;127;163"
 
