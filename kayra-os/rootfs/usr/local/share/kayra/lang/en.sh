@@ -1170,7 +1170,8 @@ declare -A I18N_REMOVABLE_FORMAT=(
 
 
 declare -A i18n_WAYBAR_CONFIG=(
-  [APP_MENU_TOOLTIP]="App Menu\nRight click: Install/Remove Applications"
+  [APP_MENU_TOOLTIP]="App Menu"
+  [APP_MENU_RIGHT_TOOLTIP]="Right click: Install/Remove Applications"
   [APP_PINS_TOOLTIP]="Pinned applications\nLeft click: Add application\nRight click: Add command"
   [CLIPBOARD_TOOLTIP]="Left click: Clipboard history\nRight click: Manage clipboard history"
   [IDLE_INHIBITOR_TOOLTIP_ACTIVATED]="Presentation mode: on\nLeft click: Allow auto-lock and screen sleep"
@@ -1610,6 +1611,7 @@ declare -A i18n_KEYBINDINGS=(
   [VIRTUAL_KEYBOARD]="On-Screen Keyboard"
   [CLIPBOARD_MANAGE]="Clipboard Management"
   [SOUND_MENU]="Sound Settings"
+  [SOFTWARE_MANAGER]="Software Manager"
   [AUDIO_MIXER]="Audio Mixer"
   [VOLUME_MUTE]="Mute"
   [VOLUME_DOWN]="Volume Down"

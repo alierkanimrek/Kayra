@@ -1170,7 +1170,8 @@ declare -A I18N_REMOVABLE_FORMAT=(
 
 
 declare -A i18n_WAYBAR_CONFIG=(
-  [APP_MENU_TOOLTIP]="Uygulama Menüsü\nSağ tık: Yazılımları kur/kaldır"
+  [APP_MENU_TOOLTIP]="Uygulama Menüsü"
+  [APP_MENU_RIGHT_TOOLTIP]="Sağ tık: Yazılımları kur/kaldır"
   [APP_PINS_TOOLTIP]="Sabitlenen uygulamalar\nSol tık: Uygulama ekle\nSağ tık: Komut ekle"
   [CLIPBOARD_TOOLTIP]="Sol tık: Pano Geçmişi\nSağ tık: Pano Yönetimi"
   [IDLE_INHIBITOR_TOOLTIP_ACTIVATED]="Sunum modu: açık\nSol tık: Otomatik kilide ve ekran uykusuna izin ver"
@@ -1610,6 +1611,7 @@ declare -A i18n_KEYBINDINGS=(
   [VIRTUAL_KEYBOARD]="Ekran Klavyesi"
   [CLIPBOARD_MANAGE]="Pano Yönetimi"
   [SOUND_MENU]="Ses Ayarları"
+  [SOFTWARE_MANAGER]="Yazılım Yöneticisi"
   [AUDIO_MIXER]="Ses Mikseri"
   [VOLUME_MUTE]="Sesi Sustur"
   [VOLUME_DOWN]="Ses Kıs"

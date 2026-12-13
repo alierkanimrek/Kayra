@@ -237,7 +237,7 @@
     "custom/app-menu": {
         "format": "󰀻", // md-apps U+F003B
         "tooltip": true,
-        "tooltip-format": "{{APP_MENU_TOOLTIP}}\n{{KEYBIND:APP_MENU}}",
+        "tooltip-format": "{{APP_MENU_TOOLTIP}}\n{{KEYBIND:APP_MENU}}\n{{APP_MENU_RIGHT_TOOLTIP}}\n{{KEYBIND:PACKAGE_MENU}}",
         "on-click": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-app-launcher.sh",
         "on-click-right": "/usr/local/bin/kayra-xbps-manager.sh"
     },

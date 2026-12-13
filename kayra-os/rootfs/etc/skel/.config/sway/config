@@ -323,6 +323,7 @@ bindsym $mod+Ctrl+v exec /usr/local/bin/kayra-action-menu.sh trigger
 
 # Kayra keyboard shortcut manager defaults
 bindsym $mod+Shift+s exec /usr/local/bin/kayra-system-menu.sh
+bindsym $mod+Shift+t exec /usr/local/bin/kayra-xbps-manager.sh
 bindsym $mod+Shift+a exec /usr/local/bin/kayra-sound-settings.sh
 bindsym $mod+Shift+x exec pwvucontrol -t 1
 bindsym $mod+Shift+u exec /usr/local/bin/kayra-user-menu.sh

@@ -12,6 +12,16 @@
       "command": "exec /usr/local/bin/kayra-app-launcher.sh"
     },
     {
+      "id": "PACKAGE_MENU",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:SOFTWARE_MANAGER",
+      "default": "Mod4+Shift+t",
+      "locked": false,
+      "admin": true,
+      "waybar": true,
+      "command": "exec /usr/local/bin/kayra-xbps-manager.sh"
+    },
+    {
       "id": "SYSTEM_MENU",
       "type": "tool",
       "name_ref": "i18n_SYSTEM_MENU:NOTIFY_TITLE",
