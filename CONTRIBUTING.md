@@ -1,143 +1,147 @@
-# Katkı Rehberi
+# Contributing Guide
 
-Kayra OS'e katkı için teşekkürler. Bu belge insan katkıcılar için kısa bir
-başlangıçtır; ayrıntılı kod kuralları `.opencode/agents/kayra_dev.md`
-dosyasındadır. Mimari için `docs/mimari.md`, dağıtım/güncelleme planı için
-`docs/dagitim-analizi.md` dosyasına bakın.
+Thank you for contributing to Kayra OS. This document is a short
+starting point for human contributors; the detailed coding rules are in
+`.opencode/agents/kayra_dev.md`. For the architecture, see
+`docs/architecture.md`; for the distribution/update plan, see
+`docs/distribution-analysis.md`.
 
-## Bileşen türleri
+## Component types
 
-Her dosyayı önce sınıflandırın:
+Classify every file first:
 
-- **Kullanıcı betiği:** Masaüstü oturumunda (Sway, Waybar, Fuzzel) çalışır,
-  `/usr/bin/kayra-*` altında yaşar ve oturum açan kullanıcı olarak
-  çalışır.
-- **Servis betiği:** runit tarafından denetlenir, `/etc/sv/<servis>/` ve
-  `/usr/libexec/<servis>/` altında yaşar, root olarak çalışır ve masaüstü
-  oturumu yoktur.
+- **User script:** runs in the desktop session (Sway, Waybar, Fuzzel),
+  lives under `/usr/bin/kayra-*`, and runs as the logged-in user.
+- **Service script:** supervised by runit, lives under
+  `/etc/sv/<service>/` and `/usr/libexec/<service>/`, runs as root, and
+  has no desktop session.
 
-Kurallar sınıfa göre değişir; iki türü aynı değişiklikte ele alıyorsanız her
-bölümü ilgili dosyaya uygulayın.
+Rules differ by class; when a change touches both types, apply each
+section to the relevant file.
 
-## Geliştirme döngüsü
+## Development cycle
 
-1. Kaynağı `kayra-os/rootfs/` altında düzenleyin.
-2. Gerekli görevle canlı sisteme kopyalayın:
+1. Edit the source under `kayra-os/rootfs/`.
+2. Copy it to the live system with the required task:
 
    ```sh
    sudo utils/kayra-deploy scripts
    sudo utils/kayra-deploy services
    ```
 
-   Görev listesi ve `all` kapsamı `utils/kayra-deploy` başlığındadır.
+   The task list and the scope of `all` are documented in the header of
+   `utils/kayra-deploy`.
 
-3. Değişikliği test edin. Çalışan sisteme zarar vermeyin; yıkıcı testleri VM
-   veya ISO üzerinde yapın.
+3. Test the change. Do not damage the running system; run destructive
+   tests in a VM or on an ISO.
 
-## Kalite kontrolleri
+## Quality checks
 
-Değişiklik göndermeden önce:
+Before submitting a change:
 
 ```sh
-# Sözdizimi
+# Syntax
 find kayra-os/rootfs -type f -exec grep -lE '^#!.*(bash|/sh)' {} + |
   xargs -r -n1 bash -n
 
-# ShellCheck (yeni hatalar eklemeyin)
-shellcheck -S error <değişen dosyalar>
+# ShellCheck (do not introduce new errors)
+shellcheck -S error <changed files>
 
-# Kütüphane testleri
+# Library tests
 bats tests
 
-# Çeviri katalogları
+# Translation catalogs
 utils/kayra-check-translations.sh
 
-# Eski /usr/local yolları
+# Old /usr/local paths
 utils/kayra-check-paths.sh
 
-# conf_files politikası
+# conf_files policy
 utils/kayra-check-conf-files.sh
 ```
 
-Büyük kaynak arşivleri Git LFS ile izlenir (`assets/` altındaki `.tar.*` ve
-`.zip` dosyaları). Klonlamadan önce `git lfs install` çalıştırın; LFS
-kullanmayan bir klonda bu dosyaları değiştirmeyin.
+Large source archives are tracked with Git LFS (`.tar.*` and `.zip`
+files under `assets/`). Run `git lfs install` before cloning; do not
+modify those files in a clone that does not use LFS.
 
-CI bu kontrolleri çalıştırır. ShellCheck şu an rapor amaçlıdır; mevcut
-hatalar temizlendikçe bloklayıcı hale getirilecektir.
+CI runs these checks. ShellCheck currently reports only; it will become
+blocking as the existing errors are cleaned up.
 
-## Kod kuralları (özet)
+## Coding rules (summary)
 
-- Bash kullanın; basit tasarım, anlaşılır algoritma ve az bağımlılık.
-- `export LC_ALL=C.UTF-8`; yorumlar, değişken adları ve log mesajları İngilizce.
-- Değişkenleri tırnaklayın, girdiyi doğrulayın, anlaşılır hatayla durun.
-- `eval` yok; güvenilmeyen veriyi shell'e enterpole etmeyin.
-- Metin işlemede `awk`/`sed`, JSON'da `jq` tercih edin.
-- Yeni bağımlılıkları `kayra-os/packages.txt` dosyasına ekleyin ve betik
-  başlığında belirtin.
+- Use bash; prefer simple design, understandable algorithms and few
+  dependencies.
+- `export LC_ALL=C.UTF-8`; comments, variable names and log messages
+  must be in English.
+- Quote variables, validate input, and fail with a clear message.
+- No `eval`; do not interpolate untrusted data into the shell.
+- Prefer `awk`/`sed` for text processing and `jq` for JSON.
+- Add new dependencies to `kayra-os/packages.txt` and document them in
+  the script header.
 
-Kullanıcı betikleri için:
+For user scripts:
 
-- Kütüphaneleri `/usr/lib/kayra/` altından mutlak yolla source edin;
-  kullanmadan önce başlığını okuyun.
-- Log için `klog.sh`, bildirim için `notify.sh`, çeviri için `i18n.sh`
-  kullanın. `notify-send`'i doğrudan çağırmayın.
-- Sürekli döngüleri `single_instance` ile koruyun.
-- Fuzzel menülerinde `--log-no-syslog` kullanın ve açmadan önce
-  `pkill -x fuzzel` çalıştırın; genişlik/kapatma için `kayra-lib.sh`
-  yardımcılarını kullanın.
-- Kullanıcıya görünen metni sabitlemeyin; `lang/` dosyalarına anahtar ekleyin.
+- Source libraries with absolute paths from `/usr/lib/kayra/`; read
+  their headers before use.
+- Use `klog.sh` for logging, `notify.sh` for notifications and `i18n.sh`
+  for translations. Do not call `notify-send` directly.
+- Guard continuous loops with `single_instance`.
+- Use `--log-no-syslog` in Fuzzel menus and run `pkill -x fuzzel` before
+  opening them; use the `kayra-lib.sh` helpers for width and dismissal.
+- Do not hardcode user-facing text; add keys to the `lang/` files.
 
-Servis betikleri için:
+For service scripts:
 
-- Dosyaları `root:root` ve kullanıcı tarafından yazılamaz tutun.
-- Yeni servislerde `run`/`handler` iskeletini `sv-lib.sh` üzerinden kurun
-  (`sv_service_init`, `sv_service_job_socket`, `sv_handler_begin`, ...).
-- `run`: `#!/bin/bash`, `exec 2>&1`, sabit `PATH`, kısıtlayıcı `umask` ve
-  gerçek süreci `exec`.
-- Log için `logger -t <etiket> -p user.<seviye>`; tek satır, ANSI yok.
-- IPC, kilit ve NDJSON zarfı için `socat-link.sh` API'sini kullanın.
-- PID dosyası veya bayat kilit kullanmayın; `flock` tek kilittir.
-- Socket'leri `/tmp` altına koymayın.
+- Keep files `root:root` and not writable by users.
+- In new services, set up the `run`/`handler` skeleton through
+  `sv-lib.sh` (`sv_service_init`, `sv_service_job_socket`,
+  `sv_handler_begin`, ...).
+- `run`: `#!/bin/bash`, `exec 2>&1`, fixed `PATH`, restrictive `umask`,
+  and `exec` the real process.
+- Log with `logger -t <tag> -p user.<level>`; single line, no ANSI.
+- Use the `socat-link.sh` API for IPC, locking and the NDJSON envelope.
+- Do not use PID files or stale locks; `flock` is the only lock.
+- Do not put sockets under `/tmp`.
 
-## Veri dosyalarını senkron tutun
+## Keep data files in sync
 
-- ISO paket listesi: `kayra-os/packages.txt`.
-- Yazılım yöneticisi koruma listesi:
+- ISO package list: `kayra-os/packages.txt`.
+- Software manager protection list:
   `kayra-os/rootfs/usr/share/kayra/data/protected-packages.txt`.
-  Betiklerin kullandığı komutları sağlayan paketler burada yer alır.
-- Çeviri anahtarları: `kayra-os/rootfs/usr/share/kayra/lang/*.sh`
-  (anahtar adları tüm dillerde aynı olmalı).
-- Servis etkinleştirme listesi: `etc/default/kayra.conf` içindeki
-  `enabled_services`.
+  Packages that provide commands used by scripts belong here.
+- Translation keys: `kayra-os/rootfs/usr/share/kayra/lang/*.sh`
+  (key names must be identical in all languages).
+- Service activation list: `enabled_services` in
+  `etc/default/kayra.conf`.
 
-## Dokümantasyon
+## Documentation
 
-- Betik ve kütüphane başlıkları API'nin tek kaynağıdır; davranış değişince
-  başlığı aynı değişiklikte güncelleyin.
-- Sürüm `VERSION` dosyasındadır; release etiketleri `vX.Y.Z` biçimindedir ve
-  `VERSION` ile eşleşmelidir. Değişiklikleri `CHANGELOG.md` dosyasına yazın.
-- Mimari değişikliklerde `docs/mimari.md`, dağıtım/güncelleme kararlarında
-  `docs/dagitim-analizi.md` güncellenmelidir.
+- Script and library headers are the single source of truth for their
+  APIs; when behavior changes, update the header in the same change.
+- The version is in the `VERSION` file; release tags use the form
+  `vX.Y.Z` and must match `VERSION`. Record changes in `CHANGELOG.md`.
+- Architecture changes must update `docs/architecture.md`; distribution
+  and update decisions must update `docs/distribution-analysis.md`.
 
-## Sürüm ve yayın
+## Version and release
 
-- Sürüm numarası `VERSION` dosyasındadır; `CHANGELOG.md` "Keep a Changelog"
-  biçimini kullanır.
-- Yayın etiketi `vX.Y.Z` biçiminde olmalı ve `VERSION` ile birebir eşleşmelidir;
-  CI bunu kontrol eder.
-- Yayın akışı:
+- The version number is in the `VERSION` file; `CHANGELOG.md` uses the
+  "Keep a Changelog" format.
+- The release tag must use the form `vX.Y.Z` and match `VERSION`
+  exactly; CI checks this.
+- Release flow:
 
   ```sh
-  # VERSION ve CHANGELOG.md güncellendikten sonra
+  # After updating VERSION and CHANGELOG.md
   git tag -a "v$(cat VERSION)" -m "Kayra OS $(cat VERSION)"
   git push origin "v$(cat VERSION)"
   ```
 
-  Tag push'u ISO derlemesini, SHA256 dosyasını ve detached GPG imzasını
-  (`KAYRA_GPG_PRIVATE_KEY` / `KAYRA_GPG_PASSPHRASE` secret'ları) üretip GitHub
-  Release'e yükler.
+  A tag push builds the ISO, generates the SHA256 file and the detached
+  GPG signature (using the `KAYRA_GPG_PRIVATE_KEY` /
+  `KAYRA_GPG_PASSPHRASE` secrets), and uploads them to the GitHub
+  Release.
 
-## Hata bildirimi
+## Issue reporting
 
 https://github.com/alierkanimrek/Kayra/issues

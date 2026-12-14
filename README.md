@@ -1,71 +1,73 @@
 # Kayra OS
 
-Void Linux (glibc, x86_64) tabanlı, Sway + Waybar + Fuzzel masaüstü ve runit
-init kullanan bir Linux dağıtımı.
+A Linux distribution based on Void Linux (glibc, x86_64) using a Sway +
+Waybar + Fuzzel desktop and the runit init system.
 
-## Depo yapısı
+## Repository layout
 
-| Yol | İçerik |
+| Path | Contents |
 |---|---|
-| `kayra-os/rootfs/` | ISO'ya eklenen overlay (betikler, servisler, yapılandırma) |
-| `kayra-os/packages.txt` | ISO paket listesi |
-| `packaging/xbps/` | Kayra xbps-src şablonları (tema, font, artwork) |
-| `utils/` | Geliştirici araçları (`kayra-deploy`, `kayra-xbps-build.sh`) |
-| `docs/` | Mimari ve dağıtım analizi belgeleri |
-| `.github/workflows/build-iso.yml` | void-mklive ile ISO derleme iş akışı |
+| `kayra-os/rootfs/` | Overlay added to the ISO (scripts, services, configuration) |
+| `kayra-os/packages.txt` | ISO package list |
+| `packaging/xbps/` | Kayra xbps-src templates (theme, font, artwork) |
+| `utils/` | Developer tools (`kayra-deploy`, `kayra-xbps-build.sh`) |
+| `docs/` | Architecture and distribution analysis documents |
+| `.github/workflows/build-iso.yml` | ISO build workflow using void-mklive |
 
-## Geliştirme
+## Development
 
-Kullanıcı betikleri ve kütüphaneler `kayra-os/rootfs/usr/` altında
-geliştirilir. Bir değişikliği çalışan sisteme almak için:
+User scripts and libraries are developed under `kayra-os/rootfs/usr/`.
+To deploy a change to the running system:
 
 ```sh
 sudo utils/kayra-deploy scripts
 ```
 
-Görev listesi ve `all` kapsamı `utils/kayra-deploy` başlığında yazılıdır.
-Kod kuralları `.opencode/agents/kayra_dev.md` dosyasındadır.
+The task list and the scope of `all` are documented in the header of
+`utils/kayra-deploy`.
+The coding rules are in `.opencode/agents/kayra_dev.md`.
 
-Eski `/usr/local` düzeninden gelen bir geliştirme sisteminde geçiş için:
+To migrate a development system that still uses the old `/usr/local`
+layout:
 
 ```sh
 sudo utils/kayra-deploy all
 ```
 
-`all` yeni `/usr` ağacını kurar ve ardından
-`/usr/bin/kayra-migrate-usr-local` ile eski Kayra dosyalarını temizler.
+`all` installs the new `/usr` tree and then removes the old Kayra files
+with `/usr/bin/kayra-migrate-usr-local`.
 
-## ISO derleme
+## ISO build
 
-ISO, GitHub Actions üzerinde `workflow_dispatch` ile derlenir ve artefakt
-olarak yüklenir:
+The ISO is built on GitHub Actions with `workflow_dispatch` and uploaded
+as an artifact:
 
 ```text
 .github/workflows/build-iso.yml
 ```
 
-Yerel derleme talimatları için `packaging/xbps/README.md` ve iş akışındaki
-adımlara bakın.
+For local build instructions, see `packaging/xbps/README.md` and the
+steps in the workflow.
 
-## Güncelleme
+## Updates
 
-Kurulu sistemlerde Kayra dosyaları için henüz paket tabanlı bir güncelleme
-yolu yoktur; dosyalar ISO'ya ham overlay olarak girer. İmzalı xbps deposuna
-geçiş planı ve mevcut eksikler `docs/dagitim-analizi.md` dosyasında
-listelenmiştir.
+There is no package-based update path for Kayra files on installed
+systems yet; the files are added to the ISO as a raw overlay. The plan
+for moving to a signed xbps repository and the current gaps are listed
+in `docs/distribution-analysis.md`.
 
-Güncelleme veya sorun giderme sonrası sistem durumunu kontrol etmek için:
+To check the system state after an update or troubleshooting:
 
 ```sh
 kayra-doctor
 ```
 
-## Hata bildirimi
+## Issue reporting
 
 https://github.com/alierkanimrek/Kayra/issues
 
-## Lisans
+## License
 
-Kayra OS kaynak kodu MIT lisansı ile dağıtılır (`LICENSE`). Üçüncü taraf
-bileşenler ve nonfree depo paketleri için `THIRD_PARTY_LICENSES` dosyasına
-bakın.
+Kayra OS source code is distributed under the MIT license (`LICENSE`).
+For third-party components and nonfree repository packages, see
+`THIRD_PARTY_LICENSES`.
