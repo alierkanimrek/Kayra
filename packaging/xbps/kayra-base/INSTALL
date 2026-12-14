@@ -214,41 +214,7 @@ setup_os_release() {
 	install_if_different "$or_src" "$or_target" 0644 || return 1
 }
 
-enable_services() {
-	es_conf=etc/default/kayra.conf
-
-	[ -r "$es_conf" ] || return 0
-	es_services=$(sed -n 's/^enabled_services="\(.*\)"$/\1/p' "$es_conf" | head -n 1)
-	[ -n "$es_services" ] || return 0
-	[ -d var/service ] || return 0
-
-	for es_svc in $es_services; do
-		case "$es_svc" in
-		*[!A-Za-z0-9._-]*) continue ;;
-		esac
-		[ -d "etc/sv/$es_svc" ] || continue
-		if [ -e "var/service/$es_svc" ] || [ -L "var/service/$es_svc" ]; then
-			continue
-		fi
-		ln -s "/etc/sv/$es_svc" "var/service/$es_svc" || return 1
-	done
-}
-
-setup_pipewire_cups() {
-	mkdir -p etc/pipewire/pipewire.conf.d etc/alsa/conf.d || return 1
-
-	link_if_missing() {
-		[ -e "$2" ] || [ -L "$2" ] || ln -s "$1" "$2"
-	}
-	link_if_missing /usr/share/examples/wireplumber/10-wireplumber.conf \
-		etc/pipewire/pipewire.conf.d/10-wireplumber.conf || return 1
-	link_if_missing /usr/share/examples/pipewire/20-pipewire-pulse.conf \
-		etc/pipewire/pipewire.conf.d/20-pipewire-pulse.conf || return 1
-	link_if_missing /usr/share/alsa/alsa.conf.d/50-pipewire.conf \
-		etc/alsa/conf.d/50-pipewire.conf || return 1
-	link_if_missing /usr/share/alsa/alsa.conf.d/99-pipewire-default.conf \
-		etc/alsa/conf.d/99-pipewire-default.conf || return 1
-
+configure_cups_pdf() {
 	pc_conf=etc/cups/cups-pdf.conf
 	[ -r "$pc_conf" ] || return 0
 
@@ -273,10 +239,20 @@ migrate_old_tree() {
 
 case "${ACTION:-post}" in
 post)
+	# The shared library is unpacked with this package, so it is only
+	# available during the post action (not during xbps ACTION=pre).
+	# shellcheck source=/dev/null
+	. usr/lib/kayra/first-boot-lib.sh || {
+		printf 'kayra-base: cannot source first-boot-lib.sh\n' >&2
+		exit 1
+	}
+
 	if ! getent group kayra-admin >/dev/null 2>&1; then
 		groupadd -r kayra-admin || true
 	fi
 
+	kayra_fix_regreet_perms || exit 1
+	kayra_setup_pipewire || exit 1
 	setup_os_release || exit 1
 	install_if_different usr/share/kayra/install/etc/issue etc/issue 0644 || exit 1
 	install_if_different usr/share/kayra/install/etc/skel/.bash_profile \
@@ -291,8 +267,9 @@ post)
 		etc/pam.d/greetd 0644 || exit 1
 	set_grub_theme || exit 1
 
-	enable_services || exit 1
-	setup_pipewire_cups || exit 1
+	kayra_enable_services || exit 1
+	configure_cups_pdf || exit 1
+	kayra_seed_pdf_printer || exit 1
 	migrate_old_tree || exit 1
 	;;
 esac

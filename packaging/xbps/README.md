@@ -38,6 +38,10 @@ script applies the Kayra templates from `/usr/share/kayra/install/etc` and
 keeps the originals under `/var/lib/kayra/install-backup`. `REMOVE` only
 removes the Kayra service links.
 
+`kayra-base` shares first-boot operations with
+`usr/lib/kayra/first-boot-lib.sh`; the package `INSTALL` and
+`07-first-run-actions.sh` both source it.
+
 `kayra-base` marks user-editable package files with `conf_files=`; xbps keeps
 them on update and writes new defaults as `*.new-<version>`. Files owned by
 other packages (os-release, issue, grub, greetd, PAM, plymouth, xdg-user-dirs)

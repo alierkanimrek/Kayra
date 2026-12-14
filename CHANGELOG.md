@@ -17,6 +17,14 @@ ISO build time.
 - `kayra-base` xbps package with `INSTALL`/`REMOVE` handling for the Kayra
   runtime, services and desktop defaults.
 
+### Added
+
+- `kayra-migrate-user-config.sh`, a versioned per-user settings migration
+  (`schema=N`) run by `kayra-session`, with bats coverage.
+- `first-boot-lib.sh`, shared by the first-boot core service and the
+  `kayra-base` package `INSTALL` for service activation, pipewire, cups-pdf,
+  regreet permissions and PDF printer seeding.
+
 ### Changed
 
 - `kayra-base` now protects user-edited configuration files: `conf_files` for

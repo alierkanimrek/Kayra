@@ -26,7 +26,8 @@ UEFI/BIOS -> GRUB -> Linux + dracut -> runit
 - Masaüstü: Sway + Waybar + Fuzzel + SwayNotificationCenter.
 - Oturum: `greetd`/ReGreet `_greeter` kullanıcısıyla Sway'i başlatır;
   kullanıcı oturumu `usr/share/wayland-sessions/kayra.desktop` üzerinden
-  `kayra-session` ile açılır.
+  `kayra-session` ile açılır. `kayra-session`, kullanıcı ayarlarını
+  `kayra-migrate-user-config.sh` (`schema=N`) ile sürümlü olarak taşır.
 
 ## Kaynak ağacı
 

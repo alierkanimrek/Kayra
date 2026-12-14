@@ -8,8 +8,9 @@
 #
 # Order:
 #   1. XDG session variables and log directory
-#   2. kayra-first-login.sh (one-time settings seed and Waybar config)
-#   3. keyboard layout seed from /etc/greetd/sway-config
+#   2. kayra-migrate-user-config.sh (versioned settings migration)
+#   3. kayra-first-login.sh (one-time settings seed and Waybar config)
+#   4. keyboard layout seed from /etc/greetd/sway-config
 #   4. Waybar config build when config.jsonc is missing or older than the template
 #   5. ~/.profile (non-locale variables)
 #   6. Flatpak export paths (XDG_DATA_DIRS)
@@ -77,6 +78,13 @@ export XDG_SESSION_CLASS=user
 export DESKTOP_SESSION XDG_DATA_DIRS XDG_CONFIG_DIRS
 
 log "starting (compositor=${KAYRA_COMPOSITOR:-sway})"
+
+# Versioned per-user settings migration. It advances schema=N in
+# settings.conf; new users already start at the current schema.
+if [ -x /usr/bin/kayra-migrate-user-config.sh ]; then
+    /usr/bin/kayra-migrate-user-config.sh ||
+        log "warning: user configuration migration failed"
+fi
 
 # One-time graphical login setup: it seeds settings.conf and builds the Waybar
 # configuration. It does not generate locales. Run it before ~/.profile so an
