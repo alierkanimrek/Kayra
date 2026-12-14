@@ -25,11 +25,11 @@
 exec 2>&1
 
 # shellcheck source=/dev/null
-. /usr/local/lib/kayra/sv-lib.sh
+. /usr/lib/kayra/sv-lib.sh
 
 RUN_DIR=/run/kayra-system-logs
 SOCK=$RUN_DIR/log.sock
-HANDLER=/usr/local/libexec/kayra-system-logs/handler.sh
+HANDLER=/usr/libexec/kayra-system-logs/handler.sh
 
 sv_service_init kayra-system-logs "$RUN_DIR" || exit 1
 sv_service_require_exec "$HANDLER" Handler || exit 1

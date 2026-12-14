@@ -10,10 +10,10 @@ dosyasındadır. Mimari için `docs/mimari.md`, dağıtım/güncelleme planı i�
 Her dosyayı önce sınıflandırın:
 
 - **Kullanıcı betiği:** Masaüstü oturumunda (Sway, Waybar, Fuzzel) çalışır,
-  `/usr/local/bin/kayra-*` altında yaşar ve oturum açan kullanıcı olarak
+  `/usr/bin/kayra-*` altında yaşar ve oturum açan kullanıcı olarak
   çalışır.
 - **Servis betiği:** runit tarafından denetlenir, `/etc/sv/<servis>/` ve
-  `/usr/local/libexec/<servis>/` altında yaşar, root olarak çalışır ve masaüstü
+  `/usr/libexec/<servis>/` altında yaşar, root olarak çalışır ve masaüstü
   oturumu yoktur.
 
 Kurallar sınıfa göre değişir; iki türü aynı değişiklikte ele alıyorsanız her
@@ -51,6 +51,9 @@ bats tests
 
 # Çeviri katalogları
 utils/kayra-check-translations.sh
+
+# Eski /usr/local yolları
+utils/kayra-check-paths.sh
 ```
 
 Büyük kaynak arşivleri Git LFS ile izlenir (`assets/` altındaki `.tar.*` ve
@@ -72,7 +75,7 @@ hatalar temizlendikçe bloklayıcı hale getirilecektir.
 
 Kullanıcı betikleri için:
 
-- Kütüphaneleri `/usr/local/lib/kayra/` altından mutlak yolla source edin;
+- Kütüphaneleri `/usr/lib/kayra/` altından mutlak yolla source edin;
   kullanmadan önce başlığını okuyun.
 - Log için `klog.sh`, bildirim için `notify.sh`, çeviri için `i18n.sh`
   kullanın. `notify-send`'i doğrudan çağırmayın.
@@ -98,9 +101,9 @@ Servis betikleri için:
 
 - ISO paket listesi: `kayra-os/packages.txt`.
 - Yazılım yöneticisi koruma listesi:
-  `kayra-os/rootfs/usr/local/share/kayra/data/protected-packages.txt`.
+  `kayra-os/rootfs/usr/share/kayra/data/protected-packages.txt`.
   Betiklerin kullandığı komutları sağlayan paketler burada yer alır.
-- Çeviri anahtarları: `kayra-os/rootfs/usr/local/share/kayra/lang/*.sh`
+- Çeviri anahtarları: `kayra-os/rootfs/usr/share/kayra/lang/*.sh`
   (anahtar adları tüm dillerde aynı olmalı).
 - Servis etkinleştirme listesi: `etc/default/kayra.conf` içindeki
   `enabled_services`.

@@ -231,11 +231,11 @@ for rel in "${user_paths[@]}"; do
   copy_user_file "$SRC/etc/skel/$rel" "$rel"
 done
 
-if [[ -x /usr/local/bin/kayra-waybar-config-builder.sh ]]; then
+if [[ -x /usr/bin/kayra-waybar-config-builder.sh ]]; then
   if (( DRY_RUN )); then
-    printf '  [dry-run] /usr/local/bin/kayra-waybar-config-builder.sh\n'
+    printf '  [dry-run] /usr/bin/kayra-waybar-config-builder.sh\n'
   else
-    /usr/local/bin/kayra-waybar-config-builder.sh ||
+    /usr/bin/kayra-waybar-config-builder.sh ||
       log "warning: Waybar config builder failed; using the old config.jsonc"
   fi
 else

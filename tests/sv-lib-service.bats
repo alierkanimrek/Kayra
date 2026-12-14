@@ -6,7 +6,7 @@ setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
 
     # shellcheck source=/dev/null
-    source "$REPO_ROOT/kayra-os/rootfs/usr/local/lib/kayra/sv-lib.sh"
+    source "$REPO_ROOT/kayra-os/rootfs/usr/lib/kayra/sv-lib.sh"
 
     SERVICE_NAME=test-service
     EVENTS_FILE="$BATS_TEST_TMPDIR/events.ndjson"

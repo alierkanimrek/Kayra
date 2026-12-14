@@ -1,0 +1,218 @@
+#!/bin/bash
+#
+# kayra-doctor - check the health of an installed Kayra OS system.
+#
+# The tool verifies the operating system identity, the services enabled by the
+# first-boot helper, the package builder account and directories, important
+# system files and the ownership/mode of the Kayra service scripts. It is
+# read-only and can be run as the logged-in user. Service states are guessed
+# from the process table (sv-lib.sh), so a stopped socket service is reported
+# as a warning rather than a hard failure.
+#
+# Usage:
+#   kayra-doctor
+#
+# Exit status: 0 when no check failed, 1 when at least one check failed.
+#
+# Used libraries: i18n.sh, settings-conf.sh, sv-lib.sh.
+# Used commands: grep, cut, getent, stat, printf, logger (via sv-lib.sh).
+#
+
+export LC_ALL=C.UTF-8
+set -uo pipefail
+
+ROOT=${KAYRA_DOCTOR_ROOT:-}
+
+# shellcheck source=/dev/null
+. /usr/lib/kayra/i18n.sh
+declare -n MSG=i18n_DOCTOR
+
+# shellcheck source=/dev/null
+. /usr/lib/kayra/settings-conf.sh
+# shellcheck source=/dev/null
+. /usr/lib/kayra/sv-lib.sh
+
+SYSTEM_DEFAULTS_FILE=$ROOT/etc/default/kayra.conf
+SYSTEM_OVERRIDE_FILE=$ROOT/etc/kayra/kayra.conf
+export SYSTEM_DEFAULTS_FILE SYSTEM_OVERRIDE_FILE
+
+SV_DIR=${KAYRA_DOCTOR_SV_DIR:-$ROOT/etc/sv}
+if [ -n "${KAYRA_DOCTOR_SERVICE_DIR:-}" ]; then
+    SERVICE_DIR=$KAYRA_DOCTOR_SERVICE_DIR
+elif [ -e "$ROOT/var/service" ]; then
+    SERVICE_DIR=$ROOT/var/service
+else
+    SERVICE_DIR=$ROOT/etc/runit/runsvdir/current
+fi
+export SV_DIR SERVICE_DIR
+
+OK_COUNT=0
+WARN_COUNT=0
+FAIL_COUNT=0
+
+status_label() {
+    case "$1" in
+        ok) printf '%s' "$(i18n_template "${MSG[STATUS_OK]}")" ;;
+        warn) printf '%s' "$(i18n_template "${MSG[STATUS_WARN]}")" ;;
+        *) printf '%s' "$(i18n_template "${MSG[STATUS_FAIL]}")" ;;
+    esac
+}
+
+report() {  # report <ok|warn|fail> <message>
+    local level=$1 message=$2
+
+    case "$level" in
+        ok) OK_COUNT=$((OK_COUNT + 1)) ;;
+        warn) WARN_COUNT=$((WARN_COUNT + 1)) ;;
+        fail) FAIL_COUNT=$((FAIL_COUNT + 1)) ;;
+    esac
+    printf '[%s] %s\n' "$(status_label "$level")" "$message"
+}
+
+os_value() {  # os_value <key>
+    grep -m1 "^$1=" "$ROOT/etc/os-release" 2>/dev/null |
+        cut -d= -f2- | tr -d '"'
+}
+
+check_os() {
+    local os=$ROOT/etc/os-release id id_like version build pretty
+
+    if [ ! -r "$os" ]; then
+        report fail "$(i18n_template "${MSG[OS_MISSING]}" PATH="$os")"
+        return
+    fi
+
+    pretty=$(os_value PRETTY_NAME)
+    report ok "$(i18n_template "${MSG[OS_FIELD]}" FIELD=PRETTY_NAME VALUE="${pretty:-?}")"
+
+    id=$(os_value ID)
+    if [ "$id" = "kayra" ]; then
+        report ok "$(i18n_template "${MSG[OS_FIELD]}" FIELD=ID VALUE="$id")"
+    else
+        report fail "$(i18n_template "${MSG[OS_BAD_ID]}" VALUE="${id:-?}")"
+    fi
+
+    id_like=$(os_value ID_LIKE)
+    if [[ " $id_like " == *" void "* ]]; then
+        report ok "$(i18n_template "${MSG[OS_FIELD]}" FIELD=ID_LIKE VALUE="$id_like")"
+    else
+        report fail "${MSG[OS_BAD_LIKE]}"
+    fi
+
+    version=$(os_value VERSION_ID)
+    build=$(os_value BUILD_ID)
+    if [ -n "$version" ] && [ -n "$build" ]; then
+        report ok "$(i18n_template "${MSG[OS_FIELD]}" FIELD=VERSION_ID VALUE="$version")"
+        report ok "$(i18n_template "${MSG[OS_FIELD]}" FIELD=BUILD_ID VALUE="$build")"
+    else
+        report fail "${MSG[OS_BAD_VERSION]}"
+    fi
+}
+
+check_services() {
+    local services svc state
+
+    services=$(system_conf_get enabled_services 2>/dev/null) || services=""
+    if [ -z "$services" ]; then
+        report fail "$(i18n_template "${MSG[SERVICES_EMPTY]}" PATH="$SYSTEM_DEFAULTS_FILE")"
+        return
+    fi
+
+    for svc in $services; do
+        if [ ! -d "$SV_DIR/$svc" ]; then
+            report warn "$(i18n_template "${MSG[SERVICE_MISSING]}" SERVICE="$svc")"
+            continue
+        fi
+
+        state=$(sv_guess_state "$svc")
+        if [ "$state" = "running" ]; then
+            report ok "$(i18n_template "${MSG[SERVICE_STATE]}" SERVICE="$svc" STATE="$state")"
+        else
+            report warn "$(i18n_template "${MSG[SERVICE_STATE]}" SERVICE="$svc" STATE="$state")"
+        fi
+    done
+}
+
+check_builder() {
+    local user=kayra-builder path
+
+    if [ -n "$ROOT" ]; then
+        if grep -q "^$user:" "$ROOT/etc/passwd" 2>/dev/null; then
+            report ok "$(i18n_template "${MSG[BUILDER_USER]}" USER="$user")"
+        else
+            report warn "$(i18n_template "${MSG[BUILDER_MISSING]}" USER="$user")"
+        fi
+    elif getent passwd "$user" >/dev/null 2>&1; then
+        report ok "$(i18n_template "${MSG[BUILDER_USER]}" USER="$user")"
+    else
+        report warn "$(i18n_template "${MSG[BUILDER_MISSING]}" USER="$user")"
+    fi
+
+    for path in /var/lib/kayra-builder /var/spool/void-packages \
+        /var/lib/kayra/xbps/masterdir-x86_64; do
+        if [ -d "$ROOT$path" ]; then
+            report ok "$(i18n_template "${MSG[BUILDER_TREE]}" PATH="$path")"
+        else
+            report warn "$(i18n_template "${MSG[BUILDER_TREE_MISSING]}" PATH="$path")"
+        fi
+    done
+
+    if [ -x "$ROOT/var/spool/void-packages/xbps-src" ]; then
+        report ok "$(i18n_template "${MSG[BUILDER_TREE]}" PATH="/var/spool/void-packages/xbps-src")"
+    else
+        report warn "$(i18n_template "${MSG[BUILDER_TREE_MISSING]}" PATH="/var/spool/void-packages/xbps-src")"
+    fi
+}
+
+check_files() {
+    local path
+
+    for path in /etc/default/kayra.conf \
+        /usr/share/kayra/lang/en.sh \
+        /usr/share/kayra/data/protected-packages.txt; do
+        if [ -r "$ROOT$path" ]; then
+            report ok "$(i18n_template "${MSG[FILE_OK]}" PATH="$path")"
+        else
+            report fail "$(i18n_template "${MSG[FILE_MISSING]}" PATH="$path")"
+        fi
+    done
+}
+
+check_permissions() {
+    local file mode owner unsafe=0
+
+    # The test harness runs without root ownership; skip this check there.
+    [ -z "$ROOT" ] || return 0
+
+    for file in /etc/sv/kayra-*/run; do
+        [ -e "$file" ] || continue
+        mode=$(stat -c '%a' "$file" 2>/dev/null) || {
+            report fail "$(i18n_template "${MSG[FILE_PERM]}" PATH="$file" MODE="?")"
+            unsafe=1
+            continue
+        }
+        owner=$(stat -c '%U:%G' "$file" 2>/dev/null)
+        if [ "$owner" != "root:root" ] || (( (8#$mode & 022) != 0 )); then
+            report fail "$(i18n_template "${MSG[FILE_PERM]}" PATH="$file" MODE="$mode $owner")"
+            unsafe=1
+        fi
+    done
+
+    [ "$unsafe" -eq 0 ] && report ok "${MSG[PERM_OK]}"
+}
+
+printf '%s\n' "${MSG[APP_NAME]}"
+check_os
+check_services
+check_builder
+check_files
+check_permissions
+
+printf '\n%s\n' "$(i18n_template "${MSG[SUMMARY]}" \
+    OK="$OK_COUNT" WARN="$WARN_COUNT" FAIL="$FAIL_COUNT")"
+
+if [ "$FAIL_COUNT" -ne 0 ]; then
+    printf '%s\n' "${MSG[HINT]}"
+    exit 1
+fi
+exit 0

@@ -45,18 +45,18 @@ UEFI/BIOS -> GRUB -> Linux + dracut -> runit
 
 ### 1. Kullanıcı betikleri
 
-`kayra-os/rootfs/usr/local/bin/kayra-*` altındadır ve oturum açan kullanıcı
+`kayra-os/rootfs/usr/bin/kayra-*` altındadır ve oturum açan kullanıcı
 olarak çalışır. Menüler, Waybar modülleri, bildirimler ve ayarlar buradadır.
 Kurallar:
 
-- Kütüphaneleri `/usr/local/lib/kayra/` altından source eder.
+- Kütüphaneleri `/usr/lib/kayra/` altından source eder.
 - Log `klog.sh`, bildirim `notify.sh`, çeviri `i18n.sh` ile yapılır.
 - Waybar/Fuzzel/SwayNC ikonları Symbols Nerd Font Mono (MDI) kod noktalarıdır.
 - Sürekli döngüler `single-instance.sh` ile korunur.
 
 ### 2. Kütüphaneler
 
-`kayra-os/rootfs/usr/local/lib/kayra/` altındaki 39 kütüphane ortak API
+`kayra-os/rootfs/usr/lib/kayra/` altındaki 39 kütüphane ortak API
 sağlar. Başlıca olanlar:
 
 | Kütüphane | Sorumluluk |
@@ -78,7 +78,7 @@ API ve dönüş kodlarının tek kaynağı kütüphane başlıklarıdır.
 İki parçadan oluşur:
 
 - `kayra-os/rootfs/etc/sv/<servis>/run` (+ `log/run`): runit denetim betiği.
-- `kayra-os/rootfs/usr/local/libexec/<servis>/`: gerçek işi yapan handler ve
+- `kayra-os/rootfs/usr/libexec/<servis>/`: gerçek işi yapan handler ve
   yardımcılar.
 
 Mevcut Kayra servisleri: system, system-logs, group, power, power-monitor,
@@ -134,9 +134,9 @@ açılışta yeniden denenir.
 
 - Sağlık kontrolü: `kayra-doctor` (salt okunur; kimlik, servisler, builder,
   sistem dosyaları ve izinler).
-- Yeni kullanıcı komutu: `usr/local/bin/kayra-<ad>` + `kayra-deploy scripts`.
-- Yeni kütüphane: `usr/local/lib/kayra/<ad>.sh` (başlık + bats testi).
-- Yeni servis: `etc/sv/<ad>/run`, `usr/local/libexec/<ad>/handler.sh`,
+- Yeni kullanıcı komutu: `usr/bin/kayra-<ad>` + `kayra-deploy scripts`.
+- Yeni kütüphane: `usr/lib/kayra/<ad>.sh` (başlık + bats testi).
+- Yeni servis: `etc/sv/<ad>/run`, `usr/libexec/<ad>/handler.sh`,
   `socat-link.sh` kullanımı ve `etc/default/kayra.conf` içindeki
   `enabled_services` girdisi.
 - Yeni paket: `packaging/xbps/<ad>/template`, `packages.txt` ve gerekiyorsa

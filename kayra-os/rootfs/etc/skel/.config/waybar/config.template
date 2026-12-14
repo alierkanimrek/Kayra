@@ -115,7 +115,7 @@
         "format": "󰐥", // md-power U+F0425
         "tooltip": true,
         "tooltip-format": "{{POWER_MENU_TOOLTIP}}\n{{KEYBIND:POWER_MENU}}",
-        "on-click": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-power-menu.sh"
+        "on-click": "KAYRA_MOVE_POINTER=1 /usr/bin/kayra-power-menu.sh"
     },
 
     "custom/notification": {
@@ -139,17 +139,17 @@
     },
 
     "custom/record": {
-        "exec": "/usr/local/bin/kayra-record-monitor.sh",
+        "exec": "/usr/bin/kayra-record-monitor.sh",
         "return-type": "json",
         "hide-empty-text": true,
         "tooltip": true,
         "escape": true,
         "restart-interval": 2,
-        "on-click": "/usr/local/bin/kayra-record.sh toggle"
+        "on-click": "/usr/bin/kayra-record.sh toggle"
     },
 
     "custom/connection-warning": {
-        "exec": "/usr/local/bin/kayra-connection-check.sh",
+        "exec": "/usr/bin/kayra-connection-check.sh",
         "return-type": "json",
         "restart-interval": 30,
         "tooltip": true,
@@ -158,26 +158,26 @@
     },
 
     "custom/airplane": {
-        "exec": "/usr/local/bin/kayra-airplane-monitor.sh",
+        "exec": "/usr/bin/kayra-airplane-monitor.sh",
         "return-type": "json",
         "restart-interval": 30,
         "tooltip": true,
         "escape": true,
-        "on-click": "/usr/local/bin/kayra-airplane-toggle.sh"
+        "on-click": "/usr/bin/kayra-airplane-toggle.sh"
     },
 
     "custom/game-mode": {
-        "exec": "/usr/local/bin/kayra-game-mode-monitor.sh",
+        "exec": "/usr/bin/kayra-game-mode-monitor.sh",
         "return-type": "json",
         "restart-interval": 0,
         "tooltip": true,
         "escape": true,
-        "on-click": "/usr/local/bin/kayra-game-mode-toggle.sh",
-        "on-click-right": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-game-mode-menu.sh"
+        "on-click": "/usr/bin/kayra-game-mode-toggle.sh",
+        "on-click-right": "KAYRA_MOVE_POINTER=1 /usr/bin/kayra-game-mode-menu.sh"
     },
 
     "custom/network": {
-        "exec": "/usr/local/bin/kayra-net-monitor.sh --ethernet \"en*,eth*\" --vpn \"tun*,tap*,wg*,ppp*\" --other \"docker*,veth*,br-*,virbr*\"",
+        "exec": "/usr/bin/kayra-net-monitor.sh --ethernet \"en*,eth*\" --vpn \"tun*,tap*,wg*,ppp*\" --other \"docker*,veth*,br-*,virbr*\"",
         "return-type": "json",
         "restart-interval": 30,
         "hide-empty-text": true,
@@ -186,50 +186,50 @@
     },
 
     "custom/wifi": {
-        "exec": "/usr/local/bin/kayra-wifi-monitor.sh",
+        "exec": "/usr/bin/kayra-wifi-monitor.sh",
         "return-type": "json",
         "restart-interval": 30,
         "tooltip": true,
         "escape": true,
-        "on-click": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-wifi-menu.sh",
-        "on-click-right": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-network-menu.sh"
+        "on-click": "KAYRA_MOVE_POINTER=1 /usr/bin/kayra-wifi-menu.sh",
+        "on-click-right": "KAYRA_MOVE_POINTER=1 /usr/bin/kayra-network-menu.sh"
     },
     "custom/bluetooth": {
-        "exec": "/usr/local/bin/kayra-bluetooth-monitor.sh",
+        "exec": "/usr/bin/kayra-bluetooth-monitor.sh",
         "exec-if": "command -v bluetoothctl >/dev/null 2>&1",
         "return-type": "json",
         "restart-interval": 0,
         "tooltip": true,
         "escape": true,
-        "on-click": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-bluetooth-menu.sh"
+        "on-click": "KAYRA_MOVE_POINTER=1 /usr/bin/kayra-bluetooth-menu.sh"
     },
     "custom/removable-monitor": {
-        "exec": "/usr/local/bin/kayra-removable-storage-monitor.sh",
+        "exec": "/usr/bin/kayra-removable-storage-monitor.sh",
         "return-type": "json",
         "hide-empty-text": true,
         "restart-interval": 0,
         "tooltip": true,
         "escape": true,
-        "on-click": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-removable-menu.sh",
-        "on-click-right": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-removable-actions-menu.sh"
+        "on-click": "KAYRA_MOVE_POINTER=1 /usr/bin/kayra-removable-menu.sh",
+        "on-click-right": "KAYRA_MOVE_POINTER=1 /usr/bin/kayra-removable-actions-menu.sh"
     },
 
     "custom/actions": {
-        "exec": "/usr/local/bin/kayra-action-waybar.sh",
+        "exec": "/usr/bin/kayra-action-waybar.sh",
         "return-type": "json",
         "hide-empty-text": true,
         "interval": 15,
         "signal": 9,
         "tooltip": true,
         "escape": true,
-        "on-click": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-action-menu.sh trigger",
-        "on-click-right": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-action-menu.sh control"
+        "on-click": "KAYRA_MOVE_POINTER=1 /usr/bin/kayra-action-menu.sh trigger",
+        "on-click-right": "KAYRA_MOVE_POINTER=1 /usr/bin/kayra-action-menu.sh control"
     },
 
     "custom/clipboard": {
         "format": "󰅇", // md-clipboard U+F0147
-        "on-click": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-clipboard-menu.sh",
-        "on-click-right": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-clipboard-menu.sh manage",
+        "on-click": "KAYRA_MOVE_POINTER=1 /usr/bin/kayra-clipboard-menu.sh",
+        "on-click-right": "KAYRA_MOVE_POINTER=1 /usr/bin/kayra-clipboard-menu.sh manage",
         "tooltip": true,
         "tooltip-format": "{{CLIPBOARD_TOOLTIP}}\n{{KEYBIND:CLIPBOARD_MENU}}"
     },
@@ -238,15 +238,15 @@
         "format": "󰀻", // md-apps U+F003B
         "tooltip": true,
         "tooltip-format": "{{APP_MENU_TOOLTIP}}\n{{KEYBIND:APP_MENU}}\n{{APP_MENU_RIGHT_TOOLTIP}}\n{{KEYBIND:PACKAGE_MENU}}",
-        "on-click": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-app-launcher.sh",
-        "on-click-right": "/usr/local/bin/kayra-xbps-manager.sh"
+        "on-click": "KAYRA_MOVE_POINTER=1 /usr/bin/kayra-app-launcher.sh",
+        "on-click-right": "/usr/bin/kayra-xbps-manager.sh"
     },
 
     "custom/user-info": {
         "format": "󰀉", // md-account_circle U+F0009
         "tooltip": true,
         "tooltip-format": "{{USER_MENU_TOOLTIP}}\n{{KEYBIND:USER_MENU}}",
-        "on-click": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-user-menu.sh",
+        "on-click": "KAYRA_MOVE_POINTER=1 /usr/bin/kayra-user-menu.sh",
         "escape": false
     },
 
@@ -254,7 +254,7 @@
         "format": "󰒓", // md-cog U+F0493
         "tooltip": true,
         "tooltip-format": "{{SYSTEM_MENU_TOOLTIP}}\n{{KEYBIND:SYSTEM_MENU}}",
-        "on-click": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-system-menu.sh",
+        "on-click": "KAYRA_MOVE_POINTER=1 /usr/bin/kayra-system-menu.sh",
         "escape": false
     },
 
@@ -262,8 +262,8 @@
         "format": "󰐃", // md-pin U+F0403
         "tooltip": true,
         "tooltip-format": "{{APP_PINS_TOOLTIP}}",
-        "on-click": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-waybar-app-pins.sh menu",
-        "on-click-right": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-waybar-app-pins.sh command"
+        "on-click": "KAYRA_MOVE_POINTER=1 /usr/bin/kayra-waybar-app-pins.sh menu",
+        "on-click-right": "KAYRA_MOVE_POINTER=1 /usr/bin/kayra-waybar-app-pins.sh command"
     },
     "battery": {
         "interval": 60,
@@ -281,7 +281,7 @@
         "tooltip": true,
         "tooltip-format": "{{BATTERY_TOOLTIP}}\n{{KEYBIND:POWER_MODE_MENU}}",
         "tooltip-format-charging": "{{BATTERY_TOOLTIP_CHARGING}}\n{{KEYBIND:POWER_MODE_MENU}}",
-        "on-click": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-power-mode-menu.sh"
+        "on-click": "KAYRA_MOVE_POINTER=1 /usr/bin/kayra-power-mode-menu.sh"
     },
 
     "idle_inhibitor": {
@@ -304,7 +304,7 @@
         "max-volume": 100,
         "scroll-step": 5,
         "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
-        "on-click-right": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-sound-settings.sh --output",
+        "on-click-right": "KAYRA_MOVE_POINTER=1 /usr/bin/kayra-sound-settings.sh --output",
         "tooltip-format": "%{volume} - {node_name}"
     },
 
@@ -317,7 +317,7 @@
         "max-volume": 100,
         "scroll-step": 5,
         "on-click": "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",
-        "on-click-right": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-sound-settings.sh --input",
+        "on-click-right": "KAYRA_MOVE_POINTER=1 /usr/bin/kayra-sound-settings.sh --input",
         "tooltip-format": "%{volume} - {node_name}"
     },
 
@@ -326,95 +326,95 @@
         "format-alt": "{:%d.%m.%Y}",
         "tooltip-format": "{:%d %B %Y, %A}",
         "on-click": "",
-        "on-click-right": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-datetime-settings.sh",
+        "on-click-right": "KAYRA_MOVE_POINTER=1 /usr/bin/kayra-datetime-settings.sh",
         "actions": {
             "on-click": ""
         }
     },
 
     "custom/health-cpu-load": {
-        "exec": "/usr/local/bin/kayra-health-cpu-load-monitor.sh",
+        "exec": "/usr/bin/kayra-health-cpu-load-monitor.sh",
         "return-type": "json",
         "hide-empty-text": true,
         "tooltip": true,
         "restart-interval": 0,
         "on-click": "gnome-system-monitor --show-processes-tab",
-        "on-click-right": "/usr/local/bin/kayra-health-settings.sh --filter module:cpu-load"
+        "on-click-right": "/usr/bin/kayra-health-settings.sh --filter module:cpu-load"
     },
 
     "custom/health-cpu-temp": {
-        "exec": "/usr/local/bin/kayra-health-cpu-temp-monitor.sh",
+        "exec": "/usr/bin/kayra-health-cpu-temp-monitor.sh",
         "return-type": "json",
         "hide-empty-text": true,
         "tooltip": true,
         "restart-interval": 0,
         "on-click": "gnome-system-monitor --show-processes-tab",
-        "on-click-right": "/usr/local/bin/kayra-health-settings.sh --filter module:cpu-temp"
+        "on-click-right": "/usr/bin/kayra-health-settings.sh --filter module:cpu-temp"
     },
 
     "custom/health-gpu-load": {
-        "exec": "/usr/local/bin/kayra-health-gpu-load-monitor.sh",
+        "exec": "/usr/bin/kayra-health-gpu-load-monitor.sh",
         "return-type": "json",
         "hide-empty-text": true,
         "tooltip": true,
         "restart-interval": 0,
-        "on-click": "/usr/local/bin/kayra-health-settings.sh --filter module:gpu-load",
-        "on-click-right": "/usr/local/bin/kayra-health-settings.sh --filter module:gpu-load"
+        "on-click": "/usr/bin/kayra-health-settings.sh --filter module:gpu-load",
+        "on-click-right": "/usr/bin/kayra-health-settings.sh --filter module:gpu-load"
     },
 
     "custom/health-gpu-temp": {
-        "exec": "/usr/local/bin/kayra-health-gpu-temp-monitor.sh",
+        "exec": "/usr/bin/kayra-health-gpu-temp-monitor.sh",
         "return-type": "json",
         "hide-empty-text": true,
         "tooltip": true,
         "restart-interval": 0,
-        "on-click": "/usr/local/bin/kayra-health-settings.sh --filter module:gpu-temp",
-        "on-click-right": "/usr/local/bin/kayra-health-settings.sh --filter module:gpu-temp"
+        "on-click": "/usr/bin/kayra-health-settings.sh --filter module:gpu-temp",
+        "on-click-right": "/usr/bin/kayra-health-settings.sh --filter module:gpu-temp"
     },
 
     "custom/health-mem": {
-        "exec": "/usr/local/bin/kayra-health-mem-monitor.sh",
+        "exec": "/usr/bin/kayra-health-mem-monitor.sh",
         "return-type": "json",
         "hide-empty-text": true,
         "tooltip": true,
         "restart-interval": 0,
         "on-click": "gnome-system-monitor --show-processes-tab",
-        "on-click-right": "/usr/local/bin/kayra-health-settings.sh --filter module:mem"
+        "on-click-right": "/usr/bin/kayra-health-settings.sh --filter module:mem"
     },
 
     "custom/health-disk": {
-        "exec": "/usr/local/bin/kayra-health-disk-monitor.sh",
+        "exec": "/usr/bin/kayra-health-disk-monitor.sh",
         "return-type": "json",
         "hide-empty-text": true,
         "tooltip": true,
         "restart-interval": 0,
-        "on-click": "/usr/local/bin/kayra-health-disk-open.sh",
-        "on-click-right": "/usr/local/bin/kayra-health-settings.sh --filter module:disk"
+        "on-click": "/usr/bin/kayra-health-disk-open.sh",
+        "on-click-right": "/usr/bin/kayra-health-settings.sh --filter module:disk"
     },
 
     "custom/health-net": {
-        "exec": "/usr/local/bin/kayra-health-net-monitor.sh",
+        "exec": "/usr/bin/kayra-health-net-monitor.sh",
         "return-type": "json",
         "hide-empty-text": true,
         "tooltip": true,
         "restart-interval": 0,
-        "on-click": "/usr/local/bin/kayra-health-settings.sh --filter module:net",
-        "on-click-right": "/usr/local/bin/kayra-health-settings.sh --filter module:net"
+        "on-click": "/usr/bin/kayra-health-settings.sh --filter module:net",
+        "on-click-right": "/usr/bin/kayra-health-settings.sh --filter module:net"
     },
 
     "custom/cups-monitor": {
-        "exec": "/usr/local/bin/kayra-cups-monitor.sh",
+        "exec": "/usr/bin/kayra-cups-monitor.sh",
         "exec-if": "command -v lpstat >/dev/null 2>&1",
         "return-type": "json",
         "hide-empty-text": true,
         "tooltip": true,
         "restart-interval": 0,
-        "on-click": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-cups-menu.sh",
+        "on-click": "KAYRA_MOVE_POINTER=1 /usr/bin/kayra-cups-menu.sh",
         "on-click-right": "/usr/bin/system-config-printer"
     },
     
     "custom/xbps-lock-monitor": {
-        "exec": "/usr/local/bin/kayra-xbps-lock-monitor.sh",
+        "exec": "/usr/bin/kayra-xbps-lock-monitor.sh",
         "return-type": "json",
         "hide-empty-text": true,
         "tooltip": true,
@@ -422,11 +422,11 @@
     },
 
     "custom/xbps-updates-monitor": {
-        "exec": "/usr/local/bin/kayra-xbps-updates-monitor.sh",
+        "exec": "/usr/bin/kayra-xbps-updates-monitor.sh",
         "return-type": "json",
         "hide-empty-text": true,
         "tooltip": true,
-        "on-click": "KAYRA_MOVE_POINTER=1 /usr/local/bin/kayra-xbps-updates-menu.sh",
+        "on-click": "KAYRA_MOVE_POINTER=1 /usr/bin/kayra-xbps-updates-menu.sh",
         "restart-interval": 0
     }
 

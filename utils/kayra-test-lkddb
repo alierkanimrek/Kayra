@@ -15,8 +15,8 @@ set -uo pipefail
 export LC_ALL=C.UTF-8
 
 REPO=$(cd -- "$(dirname -- "$0")/.." && pwd -P)
-LKDDB_LIB=${LKDDB_LIB:-$REPO/kayra-os/rootfs/usr/local/lib/kayra/lkddb.sh}
-DIAG_LIB=${DIAG_LIB:-$REPO/kayra-os/rootfs/usr/local/lib/kayra/device-diagnose.sh}
+LKDDB_LIB=${LKDDB_LIB:-$REPO/kayra-os/rootfs/usr/lib/kayra/lkddb.sh}
+DIAG_LIB=${DIAG_LIB:-$REPO/kayra-os/rootfs/usr/lib/kayra/device-diagnose.sh}
 
 # shellcheck source=/dev/null
 . "$LKDDB_LIB"

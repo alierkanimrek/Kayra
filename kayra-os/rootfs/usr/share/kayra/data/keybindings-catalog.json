@@ -1,0 +1,1045 @@
+{
+  "version": 2,
+  "actions": [
+    {
+      "id": "APP_MENU",
+      "type": "tool",
+      "name_ref": "i18n_APP_LAUNCHER:NOTIFY_TITLE",
+      "default": "Mod4+d",
+      "locked": false,
+      "admin": false,
+      "waybar": true,
+      "command": "exec /usr/bin/kayra-app-launcher.sh"
+    },
+    {
+      "id": "PACKAGE_MENU",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:SOFTWARE_MANAGER",
+      "default": "Mod4+Control+i",
+      "locked": false,
+      "admin": true,
+      "waybar": true,
+      "command": "exec /usr/bin/kayra-xbps-manager.sh"
+    },
+    {
+      "id": "SYSTEM_MENU",
+      "type": "tool",
+      "name_ref": "i18n_SYSTEM_MENU:NOTIFY_TITLE",
+      "default": "Mod4+Control+s",
+      "locked": false,
+      "admin": false,
+      "waybar": true,
+      "command": "exec /usr/bin/kayra-system-menu.sh"
+    },
+    {
+      "id": "SOUND_MENU",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:SOUND_MENU",
+      "default": "Mod4+Control+a",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/bin/kayra-sound-settings.sh"
+    },
+    {
+      "id": "AUDIO_MIXER",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:AUDIO_MIXER",
+      "default": "",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec pwvucontrol -t 1"
+    },
+    {
+      "id": "WIFI_MENU",
+      "type": "tool",
+      "name_ref": "i18n_WIFI_MENU:NOTIFY_TITLE",
+      "default": "Mod4+Control+w",
+      "locked": false,
+      "admin": false,
+      "waybar": true,
+      "command": "exec /usr/bin/kayra-wifi-menu.sh"
+    },
+    {
+      "id": "USER_MENU",
+      "type": "tool",
+      "name_ref": "i18n_USER_MENU:NOTIFY_TITLE",
+      "default": "Mod4+Control+u",
+      "locked": false,
+      "admin": false,
+      "waybar": true,
+      "command": "exec /usr/bin/kayra-user-menu.sh"
+    },
+    {
+      "id": "POWER_MENU",
+      "type": "tool",
+      "name_ref": "i18n_POWER_MENU:NOTIFY_TITLE",
+      "default": "Mod4+Control+p",
+      "locked": false,
+      "admin": false,
+      "waybar": true,
+      "command": "exec /usr/bin/kayra-power-menu.sh"
+    },
+    {
+      "id": "CLIPBOARD_MENU",
+      "type": "tool",
+      "name_ref": "i18n_CLIPBOARD_MENU:NOTIFY_TITLE",
+      "default": "Mod4+Control+v",
+      "locked": false,
+      "admin": false,
+      "waybar": true,
+      "command": "exec /usr/bin/kayra-clipboard-menu.sh"
+    },
+    {
+      "id": "ACTION_MENU",
+      "type": "tool",
+      "name_ref": "i18n_ACTIONS:NOTIFY_TITLE",
+      "default": "Mod4+Control+period",
+      "locked": false,
+      "admin": false,
+      "waybar": true,
+      "command": "exec /usr/bin/kayra-action-menu.sh trigger"
+    },
+    {
+      "id": "CONTROL_CENTER",
+      "type": "tool",
+      "name_ref": "i18n_WAYBAR_CONFIG:NOTIFICATION_TOOLTIP",
+      "default": "Mod4+Control+n",
+      "locked": false,
+      "admin": false,
+      "waybar": true,
+      "command": "exec swaync-client -t -sw"
+    },
+    {
+      "id": "POWER_MODE_MENU",
+      "type": "tool",
+      "name_ref": "i18n_POWER_MODE_MENU:NOTIFY_TITLE",
+      "default": "",
+      "locked": false,
+      "admin": true,
+      "waybar": true,
+      "command": "exec /usr/bin/kayra-power-mode-menu.sh"
+    },
+    {
+      "id": "KEYBINDING_SETTINGS",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:TITLE",
+      "default": "",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/bin/kayra-keybinding-settings.sh ui"
+    },
+    {
+      "id": "TERMINAL",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:TERMINAL",
+      "default": "Mod4+Return",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec alacritty"
+    },
+    {
+      "id": "FILE_MANAGER",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:FILE_MANAGER",
+      "default": "Mod4+Shift+Return",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec xdg-open \"$HOME\""
+    },
+    {
+      "id": "BROWSER",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:BROWSER",
+      "default": "Mod4+Control+Return",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec sh -c 'b=$(xdg-settings get default-web-browser); [ -n \"$b\" ] && exec gtk-launch \"$b\"'"
+    },
+    {
+      "id": "PRESENTATION_MODE",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:PRESENTATION_MODE",
+      "default": "Mod4+Control+q",
+      "locked": false,
+      "admin": false,
+      "waybar": true,
+      "command": "exec \"pkill -SIGRTMIN+8 -x waybar 2>/dev/null || true\""
+    },
+    {
+      "id": "GAME_MODE",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:GAME_MODE",
+      "default": "Mod4+Control+g",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/bin/kayra-game-mode-toggle.sh"
+    },
+    {
+      "id": "SCREENSHOT",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:SCREENSHOT",
+      "default": "Print",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/bin/kayra-screenshot.sh full"
+    },
+    {
+      "id": "SCREENSHOT_REGION",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:SCREENSHOT_REGION",
+      "default": "Shift+Print",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/bin/kayra-screenshot.sh region"
+    },
+    {
+      "id": "SCREENSHOT_WINDOW",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:SCREENSHOT_WINDOW",
+      "default": "Alt+Print",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/bin/kayra-screenshot.sh window"
+    },
+    {
+      "id": "SCREENSHOT_COPY",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:SCREENSHOT_COPY",
+      "default": "Ctrl+Print",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/bin/kayra-screenshot.sh copy"
+    },
+    {
+      "id": "SCREENSHOT_COPY_REGION",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:SCREENSHOT_COPY_REGION",
+      "default": "Ctrl+Shift+Print",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/bin/kayra-screenshot.sh copy-region"
+    },
+    {
+      "id": "SCREENSHOT_EDIT",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:SCREENSHOT_EDIT",
+      "default": "Mod4+Print",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/bin/kayra-screenshot.sh edit"
+    },
+    {
+      "id": "SCREEN_RECORD",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:SCREEN_RECORD",
+      "default": "Mod4+Control+r",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/bin/kayra-record.sh toggle"
+    },
+    {
+      "id": "VIRTUAL_KEYBOARD",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:VIRTUAL_KEYBOARD",
+      "default": "Mod4+Control+k",
+      "locked": false,
+      "admin": false,
+      "waybar": true,
+      "command": "exec \"pkill -SIGRTMIN -x wvkbd-mobintl 2>/dev/null || setsid wvkbd-mobintl\""
+    },
+    {
+      "id": "CLIPBOARD_CLEAR",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:CLIPBOARD_MANAGE",
+      "default": "",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/bin/kayra-clipboard-menu.sh manage"
+    },
+    {
+      "id": "DISPLAY_SETTINGS",
+      "type": "tool",
+      "name_ref": "i18n_DISPLAY_SETTINGS:NOTIFY_TITLE",
+      "default": "Mod4+Control+d",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/bin/kayra-display-settings.sh"
+    },
+    {
+      "id": "REMOVABLE_MENU",
+      "type": "tool",
+      "name_ref": "I18N_REMOVABLE_MENU:TITLE",
+      "default": "Mod4+Control+e",
+      "locked": false,
+      "admin": false,
+      "waybar": true,
+      "command": "exec /usr/bin/kayra-removable-menu.sh"
+    },
+    {
+      "id": "SHARE_MENU",
+      "type": "tool",
+      "name_ref": "i18n_SHARE_MENU:NOTIFY_TITLE",
+      "default": "Mod4+Control+f",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/bin/kayra-share-menu.sh"
+    },
+    {
+      "id": "VOLUME_MUTE",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:VOLUME_MUTE",
+      "default": "XF86AudioMute",
+      "locked": true,
+      "admin": false,
+      "waybar": false,
+      "command": "exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+    },
+    {
+      "id": "VOLUME_DOWN",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:VOLUME_DOWN",
+      "default": "XF86AudioLowerVolume",
+      "locked": true,
+      "admin": false,
+      "waybar": false,
+      "command": "exec wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%-"
+    },
+    {
+      "id": "VOLUME_UP",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:VOLUME_UP",
+      "default": "XF86AudioRaiseVolume",
+      "locked": true,
+      "admin": false,
+      "waybar": false,
+      "command": "exec wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"
+    },
+    {
+      "id": "MIC_MUTE",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:MIC_MUTE",
+      "default": "XF86AudioMicMute",
+      "locked": true,
+      "admin": false,
+      "waybar": false,
+      "command": "exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"
+    },
+    {
+      "id": "MEDIA_PLAY",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:MEDIA_PLAY",
+      "default": "XF86AudioPlay",
+      "locked": true,
+      "admin": false,
+      "waybar": false,
+      "command": "exec playerctl play-pause"
+    },
+    {
+      "id": "MEDIA_PREV",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:MEDIA_PREV",
+      "default": "XF86AudioPrev",
+      "locked": true,
+      "admin": false,
+      "waybar": false,
+      "command": "exec playerctl previous"
+    },
+    {
+      "id": "MEDIA_NEXT",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:MEDIA_NEXT",
+      "default": "XF86AudioNext",
+      "locked": true,
+      "admin": false,
+      "waybar": false,
+      "command": "exec playerctl next"
+    },
+    {
+      "id": "MEDIA_STOP",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:MEDIA_STOP",
+      "default": "XF86AudioStop",
+      "locked": true,
+      "admin": false,
+      "waybar": false,
+      "command": "exec playerctl stop"
+    },
+    {
+      "id": "BRIGHTNESS_DOWN",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:BRIGHTNESS_DOWN",
+      "default": "XF86MonBrightnessDown",
+      "locked": true,
+      "admin": false,
+      "waybar": false,
+      "command": "exec \"brightnessctl set 2%- && gjs -m /usr/bin/kayra-backlight-image.gjs\""
+    },
+    {
+      "id": "BRIGHTNESS_UP",
+      "type": "tool",
+      "name_ref": "i18n_KEYBINDINGS:BRIGHTNESS_UP",
+      "default": "XF86MonBrightnessUp",
+      "locked": true,
+      "admin": false,
+      "waybar": false,
+      "command": "exec \"brightnessctl set 2%+ && gjs -m /usr/bin/kayra-backlight-image.gjs\""
+    },
+    {
+      "id": "FOCUS_LEFT_HOME",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:FOCUS_LEFT_HOME",
+      "default": "Mod4+h",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "focus left"
+    },
+    {
+      "id": "FOCUS_LEFT_ARROW",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:FOCUS_LEFT_ARROW",
+      "default": "Mod4+Left",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "focus left"
+    },
+    {
+      "id": "FOCUS_DOWN_HOME",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:FOCUS_DOWN_HOME",
+      "default": "Mod4+j",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "focus down"
+    },
+    {
+      "id": "FOCUS_DOWN_ARROW",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:FOCUS_DOWN_ARROW",
+      "default": "Mod4+Down",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "focus down"
+    },
+    {
+      "id": "FOCUS_UP_HOME",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:FOCUS_UP_HOME",
+      "default": "Mod4+k",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "focus up"
+    },
+    {
+      "id": "FOCUS_UP_ARROW",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:FOCUS_UP_ARROW",
+      "default": "Mod4+Up",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "focus up"
+    },
+    {
+      "id": "FOCUS_RIGHT_HOME",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:FOCUS_RIGHT_HOME",
+      "default": "Mod4+l",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "focus right"
+    },
+    {
+      "id": "FOCUS_RIGHT_ARROW",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:FOCUS_RIGHT_ARROW",
+      "default": "Mod4+Right",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "focus right"
+    },
+    {
+      "id": "MOVE_LEFT_HOME",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_LEFT_HOME",
+      "default": "Mod4+Shift+h",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move left"
+    },
+    {
+      "id": "MOVE_LEFT_ARROW",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_LEFT_ARROW",
+      "default": "Mod4+Shift+Left",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move left"
+    },
+    {
+      "id": "MOVE_DOWN_HOME",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_DOWN_HOME",
+      "default": "Mod4+Shift+j",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move down"
+    },
+    {
+      "id": "MOVE_DOWN_ARROW",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_DOWN_ARROW",
+      "default": "Mod4+Shift+Down",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move down"
+    },
+    {
+      "id": "MOVE_UP_HOME",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_UP_HOME",
+      "default": "Mod4+Shift+k",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move up"
+    },
+    {
+      "id": "MOVE_UP_ARROW",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_UP_ARROW",
+      "default": "Mod4+Shift+Up",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move up"
+    },
+    {
+      "id": "MOVE_RIGHT_HOME",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_RIGHT_HOME",
+      "default": "Mod4+Shift+l",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move right"
+    },
+    {
+      "id": "MOVE_RIGHT_ARROW",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_RIGHT_ARROW",
+      "default": "Mod4+Shift+Right",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move right"
+    },
+    {
+      "id": "WORKSPACE_1",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:WORKSPACE_1",
+      "default": "Mod4+1",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "workspace number 1"
+    },
+    {
+      "id": "WORKSPACE_2",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:WORKSPACE_2",
+      "default": "Mod4+2",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "workspace number 2"
+    },
+    {
+      "id": "WORKSPACE_3",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:WORKSPACE_3",
+      "default": "Mod4+3",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "workspace number 3"
+    },
+    {
+      "id": "WORKSPACE_4",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:WORKSPACE_4",
+      "default": "Mod4+4",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "workspace number 4"
+    },
+    {
+      "id": "WORKSPACE_5",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:WORKSPACE_5",
+      "default": "Mod4+5",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "workspace number 5"
+    },
+    {
+      "id": "WORKSPACE_6",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:WORKSPACE_6",
+      "default": "Mod4+6",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "workspace number 6"
+    },
+    {
+      "id": "WORKSPACE_7",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:WORKSPACE_7",
+      "default": "Mod4+7",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "workspace number 7"
+    },
+    {
+      "id": "WORKSPACE_8",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:WORKSPACE_8",
+      "default": "Mod4+8",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "workspace number 8"
+    },
+    {
+      "id": "WORKSPACE_9",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:WORKSPACE_9",
+      "default": "Mod4+9",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "workspace number 9"
+    },
+    {
+      "id": "WORKSPACE_10",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:WORKSPACE_10",
+      "default": "Mod4+0",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "workspace number 10"
+    },
+    {
+      "id": "MOVE_TO_WORKSPACE_1",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_TO_WORKSPACE_1",
+      "default": "Mod4+Shift+1",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move container to workspace number 1"
+    },
+    {
+      "id": "MOVE_TO_WORKSPACE_2",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_TO_WORKSPACE_2",
+      "default": "Mod4+Shift+2",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move container to workspace number 2"
+    },
+    {
+      "id": "MOVE_TO_WORKSPACE_3",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_TO_WORKSPACE_3",
+      "default": "Mod4+Shift+3",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move container to workspace number 3"
+    },
+    {
+      "id": "MOVE_TO_WORKSPACE_4",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_TO_WORKSPACE_4",
+      "default": "Mod4+Shift+4",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move container to workspace number 4"
+    },
+    {
+      "id": "MOVE_TO_WORKSPACE_5",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_TO_WORKSPACE_5",
+      "default": "Mod4+Shift+5",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move container to workspace number 5"
+    },
+    {
+      "id": "MOVE_TO_WORKSPACE_6",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_TO_WORKSPACE_6",
+      "default": "Mod4+Shift+6",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move container to workspace number 6"
+    },
+    {
+      "id": "MOVE_TO_WORKSPACE_7",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_TO_WORKSPACE_7",
+      "default": "Mod4+Shift+7",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move container to workspace number 7"
+    },
+    {
+      "id": "MOVE_TO_WORKSPACE_8",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_TO_WORKSPACE_8",
+      "default": "Mod4+Shift+8",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move container to workspace number 8"
+    },
+    {
+      "id": "MOVE_TO_WORKSPACE_9",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_TO_WORKSPACE_9",
+      "default": "Mod4+Shift+9",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move container to workspace number 9"
+    },
+    {
+      "id": "MOVE_TO_WORKSPACE_10",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:MOVE_TO_WORKSPACE_10",
+      "default": "Mod4+Shift+0",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move container to workspace number 10"
+    },
+    {
+      "id": "LAYOUT_STACKING",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:LAYOUT_STACKING",
+      "default": "Mod4+s",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "layout stacking"
+    },
+    {
+      "id": "LAYOUT_TABBED",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:LAYOUT_TABBED",
+      "default": "Mod4+w",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "layout tabbed"
+    },
+    {
+      "id": "LAYOUT_TOGGLE_SPLIT",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:LAYOUT_TOGGLE_SPLIT",
+      "default": "Mod4+e",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "layout toggle split"
+    },
+    {
+      "id": "SPLIT_HORIZONTAL",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:SPLIT_HORIZONTAL",
+      "default": "Mod4+b",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "splith"
+    },
+    {
+      "id": "SPLIT_VERTICAL",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:SPLIT_VERTICAL",
+      "default": "Mod4+v",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "splitv"
+    },
+    {
+      "id": "FULLSCREEN",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:FULLSCREEN",
+      "default": "Mod4+f",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "fullscreen"
+    },
+    {
+      "id": "FLOATING_TOGGLE",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:FLOATING_TOGGLE",
+      "default": "Mod4+Shift+space",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "floating toggle"
+    },
+    {
+      "id": "FOCUS_MODE_TOGGLE",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:FOCUS_MODE_TOGGLE",
+      "default": "Mod4+space",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "focus mode_toggle"
+    },
+    {
+      "id": "FOCUS_PARENT",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:FOCUS_PARENT",
+      "default": "Mod4+a",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "focus parent"
+    },
+    {
+      "id": "KILL_WINDOW",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:KILL_WINDOW",
+      "default": "Mod4+Shift+q",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "kill"
+    },
+    {
+      "id": "RELOAD_CONFIG",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:RELOAD_CONFIG",
+      "default": "Mod4+Shift+c",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "reload"
+    },
+    {
+      "id": "SCRATCHPAD_MOVE",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:SCRATCHPAD_MOVE",
+      "default": "Mod4+Shift+minus",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "move scratchpad"
+    },
+    {
+      "id": "SCRATCHPAD_SHOW",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:SCRATCHPAD_SHOW",
+      "default": "Mod4+minus",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "scratchpad show"
+    },
+    {
+      "id": "RESIZE_MODE",
+      "type": "system",
+      "name_ref": "i18n_KEYBINDINGS:RESIZE_MODE",
+      "default": "Mod4+r",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "mode \"resize\""
+    },
+    {
+      "id": "APP_PIN_1",
+      "type": "tool",
+      "name_ref": "i18n_APP_PINS:SHORTCUT_1",
+      "default": "Mod4+Control+1",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/bin/kayra-waybar-app-pins.sh launch 0"
+    },
+    {
+      "id": "APP_PIN_2",
+      "type": "tool",
+      "name_ref": "i18n_APP_PINS:SHORTCUT_2",
+      "default": "Mod4+Control+2",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/bin/kayra-waybar-app-pins.sh launch 1"
+    },
+    {
+      "id": "APP_PIN_3",
+      "type": "tool",
+      "name_ref": "i18n_APP_PINS:SHORTCUT_3",
+      "default": "Mod4+Control+3",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/bin/kayra-waybar-app-pins.sh launch 2"
+    },
+    {
+      "id": "APP_PIN_4",
+      "type": "tool",
+      "name_ref": "i18n_APP_PINS:SHORTCUT_4",
+      "default": "Mod4+Control+4",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/bin/kayra-waybar-app-pins.sh launch 3"
+    },
+    {
+      "id": "APP_PIN_5",
+      "type": "tool",
+      "name_ref": "i18n_APP_PINS:SHORTCUT_5",
+      "default": "Mod4+Control+5",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/bin/kayra-waybar-app-pins.sh launch 4"
+    },
+    {
+      "id": "APP_PIN_6",
+      "type": "tool",
+      "name_ref": "i18n_APP_PINS:SHORTCUT_6",
+      "default": "Mod4+Control+6",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/bin/kayra-waybar-app-pins.sh launch 5"
+    },
+    {
+      "id": "APP_PIN_7",
+      "type": "tool",
+      "name_ref": "i18n_APP_PINS:SHORTCUT_7",
+      "default": "Mod4+Control+7",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/bin/kayra-waybar-app-pins.sh launch 6"
+    },
+    {
+      "id": "APP_PIN_8",
+      "type": "tool",
+      "name_ref": "i18n_APP_PINS:SHORTCUT_8",
+      "default": "Mod4+Control+8",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/bin/kayra-waybar-app-pins.sh launch 7"
+    },
+    {
+      "id": "APP_PIN_9",
+      "type": "tool",
+      "name_ref": "i18n_APP_PINS:SHORTCUT_9",
+      "default": "Mod4+Control+9",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/bin/kayra-waybar-app-pins.sh launch 8"
+    },
+    {
+      "id": "APP_PIN_10",
+      "type": "tool",
+      "name_ref": "i18n_APP_PINS:SHORTCUT_10",
+      "default": "Mod4+Control+0",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/bin/kayra-waybar-app-pins.sh launch 9"
+    },
+    {
+      "id": "BLUETOOTH_MENU",
+      "type": "tool",
+      "name_ref": "i18n_BLUETOOTH_MENU:NOTIFY_TITLE",
+      "default": "Mod4+Control+b",
+      "locked": false,
+      "admin": false,
+      "waybar": true,
+      "command": "exec /usr/bin/kayra-bluetooth-menu.sh"
+    },
+    {
+      "id": "UPDATES",
+      "type": "tool",
+      "name_ref": "i18n_XBPS_MANAGER:CHECK_UPDATES",
+      "default": "Mod4+Control+x",
+      "locked": false,
+      "admin": true,
+      "waybar": true,
+      "command": "exec /usr/bin/kayra-xbps-updates-menu.sh"
+    },
+    {
+      "id": "NIGHT_LIGHT",
+      "type": "tool",
+      "name_ref": "i18n_NIGHT_LIGHT:NOTIFY_TITLE",
+      "default": "Mod4+Control+l",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/bin/kayra-night-light.sh toggle"
+    },
+    {
+      "id": "LOCK",
+      "type": "tool",
+      "name_ref": "i18n_POWER_MENU:ITEM_LOCK",
+      "default": "Mod4+Escape",
+      "locked": false,
+      "admin": false,
+      "waybar": false,
+      "command": "exec /usr/bin/kayra-lock.sh"
+    }
+  ]
+}

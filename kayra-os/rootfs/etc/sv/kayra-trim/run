@@ -23,11 +23,11 @@
 exec 2>&1
 
 # shellcheck source=/dev/null
-. /usr/local/lib/kayra/sv-lib.sh
+. /usr/lib/kayra/sv-lib.sh
 
 STATE_DIR=/var/lib/kayra-trim
 TIMEFILE=$STATE_DIR/last-run
-TRIM_SCRIPT=/usr/local/libexec/kayra-trim/trim.sh
+TRIM_SCRIPT=/usr/libexec/kayra-trim/trim.sh
 
 sv_service_init kayra-trim "$STATE_DIR" || exit 1
 sv_service_require_exec "$TRIM_SCRIPT" "Trim script" || exit 1

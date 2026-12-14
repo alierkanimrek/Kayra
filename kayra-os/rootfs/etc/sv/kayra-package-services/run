@@ -26,11 +26,11 @@
 exec 2>&1
 
 # shellcheck source=/dev/null
-. /usr/local/lib/kayra/sv-lib.sh
+. /usr/lib/kayra/sv-lib.sh
 
 RUN_DIR=/run/kayra-package-services
-HANDLER=/usr/local/libexec/kayra-package-services/handler.sh
-SETUP=/usr/local/libexec/kayra-package-services/setup-builder.sh
+HANDLER=/usr/libexec/kayra-package-services/handler.sh
+SETUP=/usr/libexec/kayra-package-services/setup-builder.sh
 
 sv_service_init kayra-package-services "$RUN_DIR" || exit 1
 sv_service_require_exec "$SETUP" "Builder setup" || exit 1
@@ -41,7 +41,7 @@ sv_service_state "$RUN_DIR/state.json" || exit 1
 sv_service_require_exec "$HANDLER" Handler || exit 1
 
 # shellcheck source=/dev/null
-. /usr/local/libexec/kayra-package-services/common.sh
+. /usr/libexec/kayra-package-services/common.sh
 
 sv_service_require_jq || exit 1
 service_recover_state || {

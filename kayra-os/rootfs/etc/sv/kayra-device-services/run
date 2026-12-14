@@ -30,10 +30,10 @@
 exec 2>&1
 
 # shellcheck source=/dev/null
-. /usr/local/lib/kayra/sv-lib.sh
+. /usr/lib/kayra/sv-lib.sh
 
 RUN_DIR=/run/kayra-device-services
-HANDLER=/usr/local/libexec/kayra-device-services/handler.sh
+HANDLER=/usr/libexec/kayra-device-services/handler.sh
 INVENTORY_FILE=$RUN_DIR/inventory.json
 
 sv_service_init kayra-device-services "$RUN_DIR" || exit 1
@@ -45,9 +45,9 @@ export INVENTORY_FILE
 sv_service_require_exec "$HANDLER" Handler || exit 1
 
 # shellcheck source=/dev/null
-. /usr/local/libexec/kayra-device-services/common.sh
+. /usr/libexec/kayra-device-services/common.sh
 # shellcheck source=/dev/null
-. /usr/local/libexec/kayra-device-services/inventory.sh
+. /usr/libexec/kayra-device-services/inventory.sh
 
 # Build the initial snapshot before the socket is opened. A failure is not
 # fatal: the handler can rebuild it on demand.

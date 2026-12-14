@@ -29,10 +29,10 @@
 exec 2>&1
 
 # shellcheck source=/dev/null
-. /usr/local/lib/kayra/sv-lib.sh
+. /usr/lib/kayra/sv-lib.sh
 
 RUN_DIR=/run/kayra-power-services
-HANDLER=/usr/local/libexec/kayra-power-services/handler.sh
+HANDLER=/usr/libexec/kayra-power-services/handler.sh
 
 sv_service_init kayra-power-services "$RUN_DIR" || exit 1
 sv_service_lock "$RUN_DIR/power.lock" || exit 1

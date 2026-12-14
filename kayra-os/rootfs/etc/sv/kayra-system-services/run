@@ -30,10 +30,10 @@
 exec 2>&1
 
 # shellcheck source=/dev/null
-. /usr/local/lib/kayra/sv-lib.sh
+. /usr/lib/kayra/sv-lib.sh
 
 RUN_DIR=/run/kayra-system-services
-HANDLER=/usr/local/libexec/kayra-system-services/handler.sh
+HANDLER=/usr/libexec/kayra-system-services/handler.sh
 SV_DIR=/etc/sv
 SERVICE_DIR=/var/service
 

@@ -108,14 +108,14 @@ configure_cups_pdf() {
             return 1
     fi
 
-    if grep -q '^PostProcessing /usr/local/libexec/kayra-cups-pdf/print-to-xdg$' "$_cups_conf"; then
+    if grep -q '^PostProcessing /usr/libexec/kayra-cups-pdf/print-to-xdg$' "$_cups_conf"; then
         return 0
     fi
     if grep -q '^#*PostProcessing' "$_cups_conf"; then
-        sed -i 's|^#*PostProcessing.*|PostProcessing /usr/local/libexec/kayra-cups-pdf/print-to-xdg|' "$_cups_conf" ||
+        sed -i 's|^#*PostProcessing.*|PostProcessing /usr/libexec/kayra-cups-pdf/print-to-xdg|' "$_cups_conf" ||
             return 1
     else
-        printf '\nPostProcessing /usr/local/libexec/kayra-cups-pdf/print-to-xdg\n' \
+        printf '\nPostProcessing /usr/libexec/kayra-cups-pdf/print-to-xdg\n' \
             >>"$_cups_conf" || return 1
     fi
 }
@@ -151,7 +151,7 @@ seed_pdf_printer() {
     install -m 0644 -o root -g lp \
         /usr/share/cups/model/CUPS-PDF_opt.ppd /etc/cups/ppd/PDF.ppd || return 1
     install -m 0600 -o root -g lp \
-        /usr/local/share/kayra/cups/printers.conf /etc/cups/printers.conf
+        /usr/share/kayra/cups/printers.conf /etc/cups/printers.conf
 }
 
 mkdir -p "$(dirname "$MARKER")" || {
@@ -162,13 +162,13 @@ mkdir -p "$(dirname "$MARKER")" || {
 run_step "regreet permissions" chown_regreet
 run_step "pipewire configuration" setup_pipewire
 run_step "cups-pdf configuration" configure_cups_pdf
-run_helper "package builder setup" /usr/local/libexec/kayra-package-services/setup-builder.sh optional
+run_helper "package builder setup" /usr/libexec/kayra-package-services/setup-builder.sh optional
 run_step "service activation" enable_services
 run_step "PDF printer seed" seed_pdf_printer
 
-run_helper "first-run group setup" /usr/local/bin/kayra-first-run-groups.sh required
-run_helper "GPU initramfs policy" /usr/local/bin/kayra-gpu-initramfs.sh required
-run_helper "Realtek rtw88 workaround" /usr/local/bin/kayra-rtw88-fixup.sh required
+run_helper "first-run group setup" /usr/bin/kayra-first-run-groups.sh required
+run_helper "GPU initramfs policy" /usr/bin/kayra-gpu-initramfs.sh required
+run_helper "Realtek rtw88 workaround" /usr/bin/kayra-rtw88-fixup.sh required
 
 if [ "$FAILURES" -ne 0 ]; then
     note "$FAILURES step(s) failed; marker not written, retrying on next boot"

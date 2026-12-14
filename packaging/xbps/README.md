@@ -88,7 +88,7 @@ archive ships the font, `LICENSE` and the upstream fontconfig file; only
    `utils/kayra-xbps-build.sh`.
 3. Add the package name to `kayra-os/packages.txt` when it belongs on the ISO.
 4. When the package provides a command used by a Kayra script or service, add
-   it to `kayra-os/rootfs/usr/local/share/kayra/data/protected-packages.txt`.
+   it to `kayra-os/rootfs/usr/share/kayra/data/protected-packages.txt`.
    The software manager only asks for a second confirmation on removal; the
    package service does not enforce the list.
 

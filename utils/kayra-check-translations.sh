@@ -16,7 +16,7 @@
 export LC_ALL=C.UTF-8
 set -u
 
-LANG_DIR=${LANG_DIR:-/usr/local/share/kayra/lang}
+LANG_DIR=${LANG_DIR:-/usr/share/kayra/lang}
 REFERENCE=${REFERENCE:-en.sh}
 
 [ -d "$LANG_DIR" ] || {

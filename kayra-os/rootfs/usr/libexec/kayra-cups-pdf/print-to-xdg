@@ -1,0 +1,96 @@
+#!/bin/bash
+#
+# print-to-xdg - Move a CUPS-PDF output file to the user's XDG Documents.
+#
+# Called by cups-pdf (PostProcessing) as the printing user. cups-pdf appends
+# the arguments itself:
+#   print-to-xdg <file> <user> [<user-as-given>]
+#
+# The destination is XDG_DOCUMENTS_DIR from ~/.config/user-dirs.dirs, so the
+# file follows the localized folder name. The PDF is moved with mv; when a
+# file with the same name exists a numeric suffix is added. The file stays in
+# the spool directory when anything fails; the CUPS job is never failed.
+#
+# Usage (normally by cups-pdf only):
+#   print-to-xdg /home/user/.local/share/kayra/print/job.pdf user
+#
+# Used commands: basename, cut, getent, id, logger, mkdir, mv, printf, stat
+# Used libraries: xdg-dirs.sh
+#
+set -uo pipefail
+export LC_ALL=C.UTF-8
+PATH=/usr/bin:/bin
+export PATH
+
+log() {  # log <level> <message>; levels: info, warn, err
+    logger -t kayra-cups-pdf -p "user.${1:-err}" "${2:-}" 2>/dev/null || true
+}
+
+file=${1:-}
+user=${2:-}
+
+if [ -z "$file" ] || [ -z "$user" ]; then
+    log err "print-to-xdg: missing file or user argument"
+    exit 0
+fi
+
+home=$(getent passwd "$user" 2>/dev/null | cut -d: -f6)
+uid=$(id -u "$user" 2>/dev/null)
+if [ -z "$home" ] || [ -z "$uid" ] || [ ! -d "$home" ]; then
+    log err "print-to-xdg: unknown user: $user"
+    exit 0
+fi
+
+if [ ! -f "$file" ]; then
+    log err "print-to-xdg: not a regular file: $file"
+    exit 0
+fi
+
+if [ "$(stat -c '%u' -- "$file" 2>/dev/null)" != "$uid" ]; then
+    log err "print-to-xdg: file is not owned by $user: $file"
+    exit 0
+fi
+
+HOME=$home
+export HOME
+
+# shellcheck source=/dev/null
+. /usr/lib/kayra/xdg-dirs.sh
+
+dest=$(xdg_dir DOCUMENTS) || {
+    log err "print-to-xdg: cannot resolve the Documents directory"
+    exit 0
+}
+
+if ! mkdir -p -- "$dest" 2>/dev/null; then
+    log err "print-to-xdg: cannot create $dest"
+    exit 0
+fi
+
+name=$(basename -- "$file")
+target="$dest/$name"
+if [ -e "$target" ] || [ -L "$target" ]; then
+    base=${name%.*}
+    ext=${name##*.}
+    if [ "$base" = "$name" ]; then
+        base=$name
+        ext=""
+    fi
+    n=1
+    while [ -e "$target" ] || [ -L "$target" ]; do
+        if [ -n "$ext" ]; then
+            target="$dest/$base-$n.$ext"
+        else
+            target="$dest/$base-$n"
+        fi
+        n=$((n + 1))
+    done
+fi
+
+if mv -- "$file" "$target"; then
+    log info "print-to-xdg: moved $file to $target"
+else
+    log err "print-to-xdg: cannot move $file to $target"
+fi
+
+exit 0

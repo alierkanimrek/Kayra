@@ -10,13 +10,17 @@ ISO build time.
 
 ## [Unreleased]
 
+### Changed
+
+- Kayra files moved from `/usr/local` to `/usr`. Existing installations
+  use `kayra-migrate-usr-local` to rewrite user/system paths and remove
+  the old tree without compatibility symlinks.
+
 ### Pending
 
 - Package the rootfs overlay as `kayra-base` and `kayra-desktop` and publish a
   signed xbps repository (see `docs/dagitim-analizi.md`).
 - Installer integration for the Kayra package set.
-- `kayra-doctor` post-update health checks.
-- Shared runit service skeleton in `sv-lib.sh`.
 
 ## [0.1.0] - 2026-12-13
 
@@ -26,6 +30,8 @@ ISO build time.
 - CI shell syntax checks, ShellCheck reporting and bats tests for
   `settings-conf.sh`, `i18n.sh` and `sv-lib.sh`.
 - CI translation key check for the language catalog.
+- `kayra-doctor` post-update health checks and shared runit service skeleton
+  in `sv-lib.sh`.
 - Tag-triggered ISO releases with SHA256 checksums and detached GPG
   signatures.
 - Central repository coordinate file `packaging/kayra-repo.conf`.

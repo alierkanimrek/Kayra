@@ -6,13 +6,13 @@
  * helper re-checks the caller and the target user.
  *
  * The helper path must stay in sync with:
- *   /usr/local/libexec/kayra-group-services/passwd-helper
+ *   /usr/libexec/kayra-group-services/passwd-helper
  */
 polkit.addRule(function(action, subject) {
     if (action.id != "org.freedesktop.policykit.exec") {
         return;
     }
-    if (action.lookup("program") != "/usr/local/libexec/kayra-group-services/passwd-helper") {
+    if (action.lookup("program") != "/usr/libexec/kayra-group-services/passwd-helper") {
         return;
     }
     if (subject.isInGroup("kayra-admin")) {

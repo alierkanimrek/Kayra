@@ -15,7 +15,7 @@ There are two kinds of action scripts:
 - **User action**: personal automation. The script lives under the user's home
   directory and is registered in the user action database.
 - **System action**: shipped with Kayra OS. The script lives under
-  `/usr/local/bin` and is registered by the distribution. Do not create or edit
+  `/usr/bin` and is registered by the distribution. Do not create or edit
   these unless the user explicitly asks for a system-level change.
 
 This document covers user actions.
@@ -46,9 +46,9 @@ The script filename must match:
 Use lowercase letters, digits and hyphens only. Make the file executable
 (`chmod 0755`) even though the manager invokes it with `bash`.
 
-Do not write a user action into `/usr/local/bin`, `/usr/local/libexec` or
+Do not write a user action into `/usr/bin`, `/usr/libexec` or
 `/etc/sv`. Do not add a user action to the system
-`/usr/local/share/kayra/data/actions.json`.
+`/usr/share/kayra/data/actions.json`.
 
 ## Required script contract
 
@@ -87,9 +87,9 @@ arguments.
 
 - Use bash, `set -uo pipefail`, and `export LC_ALL=C.UTF-8`.
 - Source libraries by absolute path:
-  `/usr/local/lib/kayra/action-lib.sh`,
-  `/usr/local/lib/kayra/i18n.sh` and
-  `/usr/local/lib/kayra/kayra-lib.sh`.
+  `/usr/lib/kayra/action-lib.sh`,
+  `/usr/lib/kayra/i18n.sh` and
+  `/usr/lib/kayra/kayra-lib.sh`.
 - Reuse the `kayra-lib.sh` helpers (`trim`, `normalize_int`,
   `normalize_bool`, `msg_text`, `menu_width`, `menu_width_stdin`,
   `menu_dismiss`) instead of copying the same code into the action script.
@@ -116,7 +116,7 @@ arguments.
 - Automatic actions may run without a user present. Make them safe and
   idempotent. `ACTION_CONFIRMED=1` is set only after the user confirms an
   automatic action. `CLIP_ACTION_TRIGGER` is `auto` or `manual`.
-- Do not modify `/usr/local/share/kayra/lang/*.sh` for a user action. Reuse an
+- Do not modify `/usr/share/kayra/lang/*.sh` for a user action. Reuse an
   existing `i18n_ACTIONS` key when possible. For a custom label, use a small
   local `case "${I18N_LANG_CODE:-en}"` map with an English fallback, or choose
   a readable `id`.
@@ -186,7 +186,7 @@ manager ignore user actions.
 set -uo pipefail
 export LC_ALL=C.UTF-8
 
-KAYRA_LIB_DIR=${KAYRA_LIB_DIR:-/usr/local/lib/kayra}
+KAYRA_LIB_DIR=${KAYRA_LIB_DIR:-/usr/lib/kayra}
 # shellcheck source=/dev/null
 . "$KAYRA_LIB_DIR/action-lib.sh"
 . "$KAYRA_LIB_DIR/i18n.sh"
@@ -237,6 +237,6 @@ fi
 
 If the user asks for an action that ships with Kayra OS, stop and treat it as a
 repository development task. System actions live in
-`kayra-os/rootfs/usr/local/bin/` and are registered in
-`kayra-os/rootfs/usr/local/share/kayra/data/actions.json`; they are deployed
+`kayra-os/rootfs/usr/bin/` and are registered in
+`kayra-os/rootfs/usr/share/kayra/data/actions.json`; they are deployed
 with `utils/kayra-deploy`. Do not mix them with user actions.

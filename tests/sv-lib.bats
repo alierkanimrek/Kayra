@@ -9,7 +9,7 @@ setup() {
     mkdir -p "$SV_DIR" "$SERVICE_DIR"
 
     # shellcheck source=/dev/null
-    source "$REPO_ROOT/kayra-os/rootfs/usr/local/lib/kayra/sv-lib.sh"
+    source "$REPO_ROOT/kayra-os/rootfs/usr/lib/kayra/sv-lib.sh"
 }
 
 write_run() {  # write_run <service> <line>...

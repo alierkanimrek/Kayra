@@ -8,13 +8,13 @@
  * access.
  *
  * The helper path must stay in sync with:
- *   /usr/local/libexec/kayra-storage/format-helper
+ *   /usr/libexec/kayra-storage/format-helper
  */
 polkit.addRule(function(action, subject) {
     if (action.id != "org.freedesktop.policykit.exec") {
         return;
     }
-    if (action.lookup("program") != "/usr/local/libexec/kayra-storage/format-helper") {
+    if (action.lookup("program") != "/usr/libexec/kayra-storage/format-helper") {
         return;
     }
     if (subject.local && subject.active && subject.isInGroup("kayra-admin")) {

@@ -114,7 +114,7 @@ if ((UPLOAD)); then
 		exit 1
 	}
 	if ! runuser -u "$owner" -- env HOME="$owner_home" \
-		PATH=/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin \
+		PATH=/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin \
 		sh -c 'command -v gh >/dev/null 2>&1'; then
 		echo "gh is not installed for $owner: install github-cli and run 'gh auth login'" >&2
 		exit 1
@@ -234,16 +234,16 @@ if ((UPLOAD)); then
 
 	echo "==> uploading to $RELEASE_TAG"
 	if ! runuser -u "$owner" -- env HOME="$owner_home" \
-		PATH=/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin \
+		PATH=/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin \
 		gh release view "$RELEASE_TAG" --repo "$REPO_SLUG" >/dev/null 2>&1; then
 		runuser -u "$owner" -- env HOME="$owner_home" \
-			PATH=/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin \
+			PATH=/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin \
 			gh release create "$RELEASE_TAG" --repo "$REPO_SLUG" \
 			--title "Kayra packages" \
 			--notes "Kayra OS binary packages"
 	fi
 	runuser -u "$owner" -- env HOME="$owner_home" \
-		PATH=/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin \
+		PATH=/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin \
 		gh release upload "$RELEASE_TAG" "${files[@]}" \
 		--repo "$REPO_SLUG" --clobber
 fi

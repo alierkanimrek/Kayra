@@ -1,0 +1,234 @@
+#!/bin/bash
+#
+# kayra-migrate-usr-local - move an existing Kayra installation to /usr.
+#
+# Kayra files used to live under /usr/local. The packaged layout is /usr:
+#   /usr/bin, /usr/lib/kayra, /usr/libexec, /usr/share/kayra
+#
+# This one-shot migration is for existing installations. Fresh installations
+# already use the new paths. It rewrites the absolute paths in user and system
+# configuration files, verifies the new tree, and only then removes the old
+# Kayra files. No compatibility symlinks are created.
+#
+# User files are backed up next to the original as <file>.bak-usr-local. The
+# backup keeps the original owner and mode. A failure during rewriting aborts
+# the removal, so the old tree is never deleted before the new one is usable.
+#
+# Usage:
+#   kayra-migrate-usr-local [--dry-run] [--restart]
+#
+#   --dry-run   print the planned changes and removals
+#   --restart   restart the enabled Kayra services after the migration
+#
+# Exit status: 0 success, 1 on an error. Running it again is harmless.
+#
+# Used libraries: none.
+# Used commands: find, grep, sed, cp, stat, chown, chmod, rm, rmdir, logger,
+#                timeout, sv
+#
+
+export LC_ALL=C.UTF-8
+set -uo pipefail
+
+PATH=/usr/bin:/usr/sbin:/bin:/sbin
+export PATH
+
+OLD_PATTERN='/usr/local/(bin|lib/kayra|libexec|share/kayra)'
+DRY_RUN=0
+RESTART=0
+FAILURES=0
+
+log() {
+    printf 'kayra-migrate-usr-local: %s\n' "$*"
+    logger -t kayra-migrate-usr-local -p user.info -- "$*" 2>/dev/null || true
+}
+
+die() {
+    printf 'kayra-migrate-usr-local: error: %s\n' "$*" >&2
+    logger -t kayra-migrate-usr-local -p user.err -- "$*" 2>/dev/null || true
+    exit 1
+}
+
+usage() {
+    printf 'usage: %s [--dry-run] [--restart]\n' "${0##*/}" >&2
+}
+
+for arg in "$@"; do
+    case "$arg" in
+        --dry-run) DRY_RUN=1 ;;
+        --restart) RESTART=1 ;;
+        -h|--help) usage; exit 0 ;;
+        *) usage; exit 1 ;;
+    esac
+done
+
+[ "$(id -u)" -eq 0 ] || die "must be run as root"
+
+verify_new_tree() {
+    local path
+
+    for path in \
+        /usr/bin/kayra-session \
+        /usr/bin/kayra-doctor \
+        /usr/lib/kayra/sv-lib.sh \
+        /usr/libexec/kayra-time-services/handler.sh \
+        /usr/share/kayra/lang/en.sh; do
+        [ -e "$path" ] || die "new tree is incomplete, missing: $path"
+    done
+
+    if grep -rqE "$OLD_PATTERN" /etc/sv/kayra-*/run \
+        /etc/runit/core-services/07-first-run-actions.sh \
+        /usr/libexec/kayra-*/handler.sh 2>/dev/null; then
+        die "service files still reference /usr/local; deploy services first"
+    fi
+}
+
+rewrite_file() {
+    local file=$1 owner mode
+
+    [ -f "$file" ] && [ ! -L "$file" ] || return 0
+    grep -IqE "$OLD_PATTERN" "$file" 2>/dev/null || return 0
+
+    owner=$(stat -c '%u:%g' "$file" 2>/dev/null) || {
+        log "warning: cannot stat $file"
+        return 1
+    }
+    mode=$(stat -c '%a' "$file" 2>/dev/null) || {
+        log "warning: cannot stat $file"
+        return 1
+    }
+
+    if [ "$DRY_RUN" -eq 1 ]; then
+        log "would rewrite $file"
+        return 0
+    fi
+
+    if [ ! -e "$file.bak-usr-local" ]; then
+        cp -p -- "$file" "$file.bak-usr-local" || {
+            log "warning: cannot back up $file; file left unchanged"
+            return 1
+        }
+    fi
+
+    sed -i \
+        -e 's#/usr/local/lib/kayra#/usr/lib/kayra#g' \
+        -e 's#/usr/local/libexec#/usr/libexec#g' \
+        -e 's#/usr/local/share/kayra#/usr/share/kayra#g' \
+        -e 's#/usr/local/bin#/usr/bin#g' \
+        -- "$file" || {
+        log "warning: cannot rewrite $file"
+        return 1
+    }
+
+    chown "$owner" "$file" 2>/dev/null ||
+        log "warning: cannot restore owner on $file"
+    chmod "$mode" "$file" 2>/dev/null ||
+        log "warning: cannot restore mode on $file"
+    log "rewrote $file"
+}
+
+rewrite_system_configs() {
+    local file
+
+    file=/etc/cups/cups-pdf.conf
+    if [ -e "$file" ]; then
+        rewrite_file "$file" || FAILURES=$((FAILURES + 1))
+    fi
+
+    for dir in /etc/greetd /usr/share/applications /usr/share/wayland-sessions; do
+        [ -d "$dir" ] || continue
+        while IFS= read -r -d '' file; do
+            rewrite_file "$file" || FAILURES=$((FAILURES + 1))
+        done < <(find "$dir" -type f ! -name '*.bak-usr-local' -print0 2>/dev/null)
+    done
+}
+
+rewrite_user_configs() {
+    local home file
+
+    for home in /home/* /root; do
+        [ -d "$home" ] || continue
+
+        for file in "$home/.profile" "$home/.bash_profile" \
+            "$home/.bashrc" "$home/.zshrc"; do
+            [ -e "$file" ] || continue
+            rewrite_file "$file" || FAILURES=$((FAILURES + 1))
+        done
+
+        while IFS= read -r -d '' file; do
+            rewrite_file "$file" || FAILURES=$((FAILURES + 1))
+        done < <(find \
+            "$home/.config" \
+            "$home/.local/bin" \
+            "$home/.local/share/applications" \
+            -type f ! -name '*.bak-usr-local' -print0 2>/dev/null)
+    done
+}
+
+remove_old_tree() {
+    local file dir
+
+    if [ "$DRY_RUN" -eq 1 ]; then
+        log "would remove Kayra files under /usr/local"
+        return 0
+    fi
+
+    for file in /usr/local/bin/kayra-*; do
+        [ -e "$file" ] || continue
+        rm -f -- "$file" && log "removed $file"
+    done
+
+    [ -d /usr/local/lib/kayra ] && {
+        rm -rf -- /usr/local/lib/kayra && log "removed /usr/local/lib/kayra"
+    }
+
+    for dir in /usr/local/libexec/kayra-*; do
+        [ -e "$dir" ] || continue
+        rm -rf -- "$dir" && log "removed $dir"
+    done
+
+    [ -d /usr/local/share/kayra ] && {
+        rm -rf -- /usr/local/share/kayra && log "removed /usr/local/share/kayra"
+    }
+
+    # Remove the old directories only when nothing else uses them.
+    rmdir --ignore-fail-on-non-empty \
+        /usr/local/lib /usr/local/libexec /usr/local/share /usr/local/bin \
+        2>/dev/null || true
+}
+
+restart_services() {
+    local dir service
+
+    [ "$RESTART" -eq 1 ] || return 0
+    [ "$DRY_RUN" -eq 0 ] || return 0
+
+    for dir in /etc/sv/kayra-*; do
+        [ -d "$dir" ] || continue
+        service=${dir##*/}
+        [ -e "/var/service/$service" ] || continue
+        if timeout 15 sv restart "$service" >/dev/null 2>&1; then
+            log "restarted $service"
+        else
+            log "warning: could not restart $service"
+        fi
+    done
+}
+
+verify_new_tree
+rewrite_system_configs
+rewrite_user_configs
+
+if [ "$FAILURES" -ne 0 ]; then
+    die "$FAILURES configuration file(s) could not be rewritten; old files kept"
+fi
+
+remove_old_tree
+restart_services
+
+if [ "$DRY_RUN" -eq 1 ]; then
+    log "dry run complete; no files changed"
+else
+    log "migration complete; log out or reboot to refresh running sessions"
+fi
+exit 0

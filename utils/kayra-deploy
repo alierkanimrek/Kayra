@@ -7,27 +7,29 @@
 # Source of truth:
 #   <repo>/kayra-os/rootfs
 #
-# The tool is split into a few small tasks. Every task always copies, there is
-# no change detection, no backup and no dry-run; running it twice is harmless.
+# The tool is split into a few small tasks. The copy tasks always copy; there
+# is no change detection and no dry-run, and running them twice is harmless.
+# The migrate-usr-local task delegates to a helper that backs up user files and
+# supports its own --dry-run.
 #
 # Targets:
-#   scripts    usr/local/lib/kayra/      -> /usr/local/lib/kayra/    (0644)
-#              usr/local/bin/kayra-*    -> /usr/local/bin/          (0755)
+#   scripts    usr/lib/kayra/      -> /usr/lib/kayra/    (0644)
+#              usr/bin/kayra-*    -> /usr/bin/          (0755)
 #              also refreshes lang/ and the environment catalog (the UI
 #              keys and suggested variable names are coupled to the scripts)
-#   lang       usr/local/share/kayra/lang/ -> /usr/local/share/kayra/lang/ (0644)
-#   data       usr/local/share/kayra/data/ -> /usr/local/share/kayra/data/ (0644)
+#   lang       usr/share/kayra/lang/ -> /usr/share/kayra/lang/ (0644)
+#   data       usr/share/kayra/data/ -> /usr/share/kayra/data/ (0644)
 #              (includes protected-packages.txt, the software manager
 #              removal warning list)
 #   services   etc/sv/<name>/            -> /etc/sv/<name>/         (0755)
-#              usr/local/libexec/<name>/ -> /usr/local/libexec/<name>/
+#              usr/libexec/<name>/ -> /usr/libexec/<name>/
 #              Relative paths are preserved (log/run etc.). The service is
 #              enabled when it is not linked yet; the main service and an
 #              existing log service are restarted. When log/run is added to an
 #              already running service, the runsv supervisor is recreated so it
 #              picks up the new log pipe.
-#   helpers    usr/local/libexec/kayra-storage/ -> /usr/local/libexec/kayra-storage/
-#              usr/local/libexec/kayra-cups-pdf/ -> /usr/local/libexec/kayra-cups-pdf/
+#   helpers    usr/libexec/kayra-storage/ -> /usr/libexec/kayra-storage/
+#              usr/libexec/kayra-cups-pdf/ -> /usr/libexec/kayra-cups-pdf/
 #              (0755) installs helpers that are not runit services, for example
 #              the removable-storage format-helper and the cups-pdf
 #              postprocessing helper.
@@ -53,12 +55,17 @@
 #              ~/.profile and prune obsolete keys, keeping owner and mode
 #   cleanup    remove the retired Kayra helpers, the kayra-check-groups line,
 #              the old greetd session wrapper/desktop and the old wallpaper
+#   migrate-usr-local
+#              run /usr/bin/kayra-migrate-usr-local after the new /usr tree is
+#              installed: rewrite user/system paths, verify, then remove the
+#              old Kayra files under /usr/local (no symlinks)
 #   config     etc/skel/.config/         -> $HOME/.config/          (0644, user owned)
 #              also installs etc/skel/.gtkrc-2.0 when the user does not
 #              have one yet
 #   all        scripts + lang + data + core + session
 #              + applications + greetd + system + polkit + admin + migrate
-#              + cleanup + helpers + services (config is NOT included)
+#              + cleanup + helpers + services + migrate-usr-local
+#              (config is NOT included)
 #
 # Before anything is installed every shell file is checked with "bash -n"; on a
 # syntax error nothing is installed.
@@ -74,6 +81,7 @@
 #   sudo utils/kayra-deploy polkit
 #   sudo utils/kayra-deploy admin
 #   sudo utils/kayra-deploy cleanup
+#   sudo utils/kayra-deploy migrate-usr-local
 #   sudo utils/kayra-deploy config
 #   sudo utils/kayra-deploy all
 #   sudo utils/kayra-deploy            # same as "all"
@@ -121,25 +129,35 @@ task_scripts() {
   # UI with missing keys or suggestions.
   task_lang
   task_env_catalog
-  sync_dir usr/local/lib/kayra /usr/local/lib/kayra 0644
-  sync_dir usr/local/bin       /usr/local/bin       0755
+  sync_dir usr/lib/kayra /usr/lib/kayra 0644
+  sync_dir usr/bin       /usr/bin       0755
+
+  if compgen -G '/usr/local/bin/kayra-*' >/dev/null ||
+     [ -d /usr/local/lib/kayra ] ||
+     compgen -G '/usr/local/libexec/kayra-*' >/dev/null ||
+     [ -d /usr/local/share/kayra ]; then
+    printf '%s
+' \
+      'kayra-deploy: warning: the old /usr/local tree still exists' \
+      'kayra-deploy: run: sudo utils/kayra-deploy migrate-usr-local' >&2
+  fi
 }
 
 task_lang() {
-  sync_dir usr/local/share/kayra/lang /usr/local/share/kayra/lang 0644
+  sync_dir usr/share/kayra/lang /usr/share/kayra/lang 0644
 }
 
 # The environment catalog is UI data coupled to kayra-env-settings.sh. Install
 # it as part of "scripts" so the assignment menu is complete on first deploy.
 task_env_catalog() {
-  local rel=usr/local/share/kayra/data/env-catalog.json
+  local rel=usr/share/kayra/data/env-catalog.json
   [[ -f $SRC/$rel ]] || return 0
   install -D -m 0644 -o root -g root "$SRC/$rel" \
-    "/usr/local/share/kayra/data/env-catalog.json" || die "cannot install: $rel"
+    "/usr/share/kayra/data/env-catalog.json" || die "cannot install: $rel"
 }
 
 task_data() {
-  sync_dir usr/local/share/kayra/data /usr/local/share/kayra/data 0644
+  sync_dir usr/share/kayra/data /usr/share/kayra/data 0644
 }
 
 task_services() {
@@ -148,7 +166,7 @@ task_services() {
     [[ -d $d ]] || continue
     n=${d%/}; n=${n##*/}
     sync_dir "etc/sv/$n" "/etc/sv/$n" 0755
-    sync_dir "usr/local/libexec/$n" "/usr/local/libexec/$n" 0755
+    sync_dir "usr/libexec/$n" "/usr/libexec/$n" 0755
     # Enable the service when it is not linked yet, so the development
     # deployment also works on a fresh system. A new link needs a moment
     # before runsvdir creates supervise/ok; without the wait "sv restart"
@@ -205,8 +223,8 @@ task_services() {
 
 # Privileged helpers that are invoked through pkexec rather than runit.
 task_helpers() {
-  sync_dir usr/local/libexec/kayra-storage /usr/local/libexec/kayra-storage 0755
-  sync_dir usr/local/libexec/kayra-cups-pdf /usr/local/libexec/kayra-cups-pdf 0755
+  sync_dir usr/libexec/kayra-storage /usr/libexec/kayra-storage 0755
+  sync_dir usr/libexec/kayra-cups-pdf /usr/libexec/kayra-cups-pdf 0755
 }
 
 task_core() {
@@ -279,7 +297,7 @@ migrate_system_overrides() {
   ((${#pairs[@]})) || return 0
 
   # shellcheck source=/dev/null
-  . "$SRC/usr/local/lib/kayra/settings-conf.sh" ||
+  . "$SRC/usr/lib/kayra/settings-conf.sh" ||
     die "cannot load settings-conf.sh for the system override migration"
   system_conf_set_many "${pairs[@]}" ||
     die "cannot migrate system overrides; /etc/default/kayra.conf was not replaced"
@@ -388,7 +406,7 @@ set_conf_file_value() {
 run_as_user() {
   local user=$1 home=$2
   shift 2
-  runuser -u "$user" -- env HOME="$home" PATH=/usr/local/bin:/usr/bin:/bin "$@"
+  runuser -u "$user" -- env HOME="$home" PATH=/usr/bin:/bin "$@"
 }
 
 # migrate_user_env <home> <user>
@@ -399,7 +417,7 @@ run_as_user() {
 migrate_user_env() {
   local home=$1 user=$2
   local env_file=$home/.config/kayra/env.json
-  local script=$SRC/usr/local/bin/kayra-env-settings.sh
+  local script=$SRC/usr/bin/kayra-env-settings.sh
   local value
 
   [[ -f $env_file && -f $script ]] || return 0
@@ -456,13 +474,13 @@ migrate_user_bookmarks() {
   )
 
   command -v runuser >/dev/null 2>&1 || return 0
-  [[ -f $SRC/usr/local/lib/kayra/xdg-dirs.sh ]] || return 0
+  [[ -f $SRC/usr/lib/kayra/xdg-dirs.sh ]] || return 0
 
   while IFS=$'\t' read -r key new; do
     [[ -n $key && -n $new ]] && cur[$key]=$new
   done < <(
     HOME="$home" bash -c '
-      . "$1/usr/local/lib/kayra/xdg-dirs.sh"
+      . "$1/usr/lib/kayra/xdg-dirs.sh"
       for k in DESKTOP DOCUMENTS DOWNLOAD MUSIC PICTURES PUBLICSHARE TEMPLATES VIDEOS; do
         printf "%s\t%s\n" "$k" "$(xdg_dir "$k")"
       done
@@ -549,10 +567,10 @@ migrate_cups_pdf_conf() {
 
   if (( post )) && ! grep -q '^PostProcessing[[:space:]]' "$conf"; then
     if grep -q '^#*PostProcessing' "$conf"; then
-      sed -i 's|^#*PostProcessing.*|PostProcessing /usr/local/libexec/kayra-cups-pdf/print-to-xdg|' "$conf" &&
+      sed -i 's|^#*PostProcessing.*|PostProcessing /usr/libexec/kayra-cups-pdf/print-to-xdg|' "$conf" &&
         changed=1
     else
-      printf '\nPostProcessing /usr/local/libexec/kayra-cups-pdf/print-to-xdg\n' >>"$conf" &&
+      printf '\nPostProcessing /usr/libexec/kayra-cups-pdf/print-to-xdg\n' >>"$conf" &&
         changed=1
     fi
   fi
@@ -571,7 +589,7 @@ task_migrate() {
   local home profile conf owner mode old_lang lang locale sys_lang changed home_user
   local sway_conf inc line alacritty_conf alacritty_colors alacritty_tmp alacritty_new
   local has_general has_import has_kayra
-  local registry=$SRC/usr/local/share/kayra/lang/languages.tsv
+  local registry=$SRC/usr/share/kayra/lang/languages.tsv
   local -A REG_LOCALE=()
 
   if [[ -r $registry ]]; then
@@ -770,29 +788,29 @@ task_cleanup() {
   # The right-click menu was renamed; update generated Waybar configs before
   # the old script is removed. Keep the old menu when the new one is not
   # installed yet, so running this task alone cannot break right-click.
-  if [[ -x /usr/local/bin/kayra-removable-actions-menu.sh ]]; then
+  if [[ -x /usr/bin/kayra-removable-actions-menu.sh ]]; then
     for f in /home/*/.config/waybar/config /root/.config/waybar/config; do
       [[ -f $f ]] || continue
       grep -qF 'kayra-removable-eject-menu.sh' "$f" || continue
       owner=$(stat -c '%u:%g' "$f")
       mode=$(stat -c '%a' "$f")
-      sed -i 's#/usr/local/bin/kayra-removable-eject-menu\.sh#/usr/local/bin/kayra-removable-actions-menu.sh#g' "$f"
+      sed -i 's#/usr/bin/kayra-removable-eject-menu\.sh#/usr/bin/kayra-removable-actions-menu.sh#g' "$f"
       chown "$owner" "$f"
       chmod "$mode" "$f"
       printf 'kayra-deploy: updated removable menu path in %s\n' "$f"
     done
-    if [[ -e /usr/local/bin/kayra-removable-eject-menu.sh ]]; then
-      rm -f /usr/local/bin/kayra-removable-eject-menu.sh &&
-        printf 'kayra-deploy: removed %s\n' /usr/local/bin/kayra-removable-eject-menu.sh
+    if [[ -e /usr/bin/kayra-removable-eject-menu.sh ]]; then
+      rm -f /usr/bin/kayra-removable-eject-menu.sh &&
+        printf 'kayra-deploy: removed %s\n' /usr/bin/kayra-removable-eject-menu.sh
     fi
   fi
 
   for f in \
-    /usr/local/bin/kayra-check-groups.sh \
-    /usr/local/bin/kayra-fix-groups.sh \
-    /usr/local/bin/kayra-sv-status-helper.sh \
-    /usr/local/bin/kayra-sv-toggle-helper.sh \
-    /usr/local/bin/kayra-open-browser.sh; do
+    /usr/bin/kayra-check-groups.sh \
+    /usr/bin/kayra-fix-groups.sh \
+    /usr/bin/kayra-sv-status-helper.sh \
+    /usr/bin/kayra-sv-toggle-helper.sh \
+    /usr/bin/kayra-open-browser.sh; do
     [[ -e $f ]] || continue
     rm -f "$f" && printf 'kayra-deploy: removed %s\n' "$f"
   done
@@ -800,7 +818,7 @@ task_cleanup() {
   # The greetd specific session wrapper and desktop are replaced by the
   # login-manager independent kayra.desktop. Remove them only when the new
   # session file is present, so the system is never left without a session.
-  if [[ -f /usr/share/wayland-sessions/kayra.desktop && -x /usr/local/bin/kayra-session ]]; then
+  if [[ -f /usr/share/wayland-sessions/kayra.desktop && -x /usr/bin/kayra-session ]]; then
     for f in \
       /etc/greetd/wayland-sessions/sway.wrapper \
       /etc/greetd/wayland-sessions/sway.desktop; do
@@ -884,6 +902,12 @@ task_config() {
   fi
 }
 
+task_migrate_usr_local() {
+  [[ -x /usr/bin/kayra-migrate-usr-local ]] ||
+    die "missing /usr/bin/kayra-migrate-usr-local; run: sudo utils/kayra-deploy scripts"
+  /usr/bin/kayra-migrate-usr-local
+}
+
 task_all() {
   task_scripts
   task_lang
@@ -899,6 +923,7 @@ task_all() {
   task_cleanup
   task_helpers
   task_services
+  task_migrate_usr_local
 }
 
 # Refuse to install anything when a shell file has a syntax error.
@@ -910,9 +935,9 @@ syntax_check() {
       printf 'kayra-deploy: syntax error: %s\n' "$f" >&2
       rc=1
     fi
-  done < <(find "$SRC/usr/local/lib/kayra" "$SRC/usr/local/bin" \
-                 "$SRC/usr/local/share/kayra/lang" \
-                 "$SRC/etc/sv" "$SRC/usr/local/libexec" \
+  done < <(find "$SRC/usr/lib/kayra" "$SRC/usr/bin" \
+                 "$SRC/usr/share/kayra/lang" \
+                 "$SRC/etc/sv" "$SRC/usr/libexec" \
                  "$SRC/etc/runit/core-services" \
                  -type f -print0 2>/dev/null)
   return "$rc"
@@ -923,7 +948,7 @@ syntax_check || die "syntax error(s) found; nothing installed"
 (($#)) || set -- all
 for task in "$@"; do
   case $task in
-    scripts|lang|data|services|helpers|core|session|applications|greetd|system|polkit|admin|migrate|cleanup|config|all) "task_$task" ;;
+    scripts|lang|data|services|helpers|core|session|applications|greetd|system|polkit|admin|migrate|cleanup|migrate-usr-local|config|all) "task_${task//-/_}" ;;
     *) die "unknown task: $task" ;;
   esac
 done

@@ -20,7 +20,7 @@ set $right l
 # Your preferred terminal emulator
 set $term alacritty
 # Your preferred application launcher
-set $menu "/usr/local/bin/kayra-app-launcher.sh"
+set $menu "/usr/bin/kayra-app-launcher.sh"
 set $filemanager thunar
 
 ### Output configuration
@@ -41,11 +41,11 @@ include ~/.config/sway/theme-colors.conf
 # from ~/.config/kayra/settings.conf and publishes the logind idle hint for
 # the automatic suspend service. The system-wide suspend policy is managed by
 # the kayra-power-monitor service and the "Lock & Suspend" menu.
-exec /usr/local/bin/kayra-power-daemon.sh
+exec /usr/bin/kayra-power-daemon.sh
 
 # Night light (gammastep). The supervisor follows settings.conf and starts
 # gammastep only while night_light_enabled is true.
-exec /usr/local/bin/kayra-night-light.sh run
+exec /usr/bin/kayra-night-light.sh run
 
 # Keep the session awake while a fullscreen window is visible. The first rule
 # covers native Wayland windows, the second XWayland windows. The same idle
@@ -101,7 +101,7 @@ include ~/.config/sway/input-devices.conf
     bindsym $mod+Shift+c reload
 
     # Power and session menu
-    bindsym $mod+Ctrl+p exec /usr/local/bin/kayra-power-menu.sh
+    bindsym $mod+Ctrl+p exec /usr/bin/kayra-power-menu.sh
 #
 # Moving around:
 #
@@ -235,22 +235,22 @@ bindsym $mod+r mode "resize"
     bindsym --locked XF86AudioStop exec playerctl stop
 
     # Special keys to adjust brightness via brightnessctl
-    bindsym --locked XF86MonBrightnessDown exec "brightnessctl set 2%- && gjs -m /usr/local/bin/kayra-backlight-image.gjs"
-    bindsym --locked XF86MonBrightnessUp exec "brightnessctl set 2%+ && gjs -m /usr/local/bin/kayra-backlight-image.gjs"
+    bindsym --locked XF86MonBrightnessDown exec "brightnessctl set 2%- && gjs -m /usr/bin/kayra-backlight-image.gjs"
+    bindsym --locked XF86MonBrightnessUp exec "brightnessctl set 2%+ && gjs -m /usr/bin/kayra-backlight-image.gjs"
 
     # Screenshot keys. Full screen, region, focused window, clipboard and
     # swappy editing are handled by one helper. Do not use --locked here:
     # screenshots must not be available from the lock screen.
-    bindsym Print            exec /usr/local/bin/kayra-screenshot.sh full
-    bindsym Shift+Print      exec /usr/local/bin/kayra-screenshot.sh region
-    bindsym Alt+Print        exec /usr/local/bin/kayra-screenshot.sh window
-    bindsym Ctrl+Print       exec /usr/local/bin/kayra-screenshot.sh copy
-    bindsym Ctrl+Shift+Print exec /usr/local/bin/kayra-screenshot.sh copy-region
-    bindsym $mod+Print       exec /usr/local/bin/kayra-screenshot.sh edit
+    bindsym Print            exec /usr/bin/kayra-screenshot.sh full
+    bindsym Shift+Print      exec /usr/bin/kayra-screenshot.sh region
+    bindsym Alt+Print        exec /usr/bin/kayra-screenshot.sh window
+    bindsym Ctrl+Print       exec /usr/bin/kayra-screenshot.sh copy
+    bindsym Ctrl+Shift+Print exec /usr/bin/kayra-screenshot.sh copy-region
+    bindsym $mod+Print       exec /usr/bin/kayra-screenshot.sh edit
 
     # Screen recording toggle. Do not use --locked: recording is not available
     # from the lock screen.
-    bindsym $mod+Ctrl+r exec /usr/local/bin/kayra-record.sh toggle
+    bindsym $mod+Ctrl+r exec /usr/bin/kayra-record.sh toggle
 
     # On-screen keyboard (wvkbd) show/hide. Starts the keyboard when it is not
     # running, otherwise toggles its visibility with SIGRTMIN. Do not use
@@ -280,58 +280,58 @@ exec swaync
 bindsym $mod+Ctrl+n exec swaync-client -t -sw
 
 # Action manager (receives clipboard and application action queries)
-exec /usr/local/bin/kayra-action-manager.sh
+exec /usr/bin/kayra-action-manager.sh
 
 # Clipboard history watchers
-exec /usr/local/bin/kayra-clipboard-watch.sh
+exec /usr/bin/kayra-clipboard-watch.sh
 
 #Apply the interface animation setting before Waybar starts, so the generated
 #config already carries the right drawer duration.
-exec /usr/local/bin/kayra-animations-apply.sh
+exec /usr/bin/kayra-animations-apply.sh
 
 #Waybar
 exec_always "pkill -x waybar 2>/dev/null || true; waybar > $HOME/.local/var/log/waybar.log 2>&1"
 
 #Theme change monitor
-exec /usr/local/bin/kayra-theme-monitor.sh
+exec /usr/bin/kayra-theme-monitor.sh
 
 # User startup commands
-exec /usr/local/bin/kayra-autostart.sh run
+exec /usr/bin/kayra-autostart.sh run
 
 #Apps
 bindsym $mod+Ctrl+Return exec sh -c 'b=$(xdg-settings get default-web-browser); [ -n "$b" ] && exec gtk-launch "$b"'
 bindsym $mod+Shift+Return exec $filemanager
 
 # Pinned application shortcuts (slot 0-8 on keys 1-9, slot 9 on key 0)
-bindsym $mod+Ctrl+1 exec /usr/local/bin/kayra-waybar-app-pins.sh launch 0
-bindsym $mod+Ctrl+2 exec /usr/local/bin/kayra-waybar-app-pins.sh launch 1
-bindsym $mod+Ctrl+3 exec /usr/local/bin/kayra-waybar-app-pins.sh launch 2
-bindsym $mod+Ctrl+4 exec /usr/local/bin/kayra-waybar-app-pins.sh launch 3
-bindsym $mod+Ctrl+5 exec /usr/local/bin/kayra-waybar-app-pins.sh launch 4
-bindsym $mod+Ctrl+6 exec /usr/local/bin/kayra-waybar-app-pins.sh launch 5
-bindsym $mod+Ctrl+7 exec /usr/local/bin/kayra-waybar-app-pins.sh launch 6
-bindsym $mod+Ctrl+8 exec /usr/local/bin/kayra-waybar-app-pins.sh launch 7
-bindsym $mod+Ctrl+9 exec /usr/local/bin/kayra-waybar-app-pins.sh launch 8
-bindsym $mod+Ctrl+0 exec /usr/local/bin/kayra-waybar-app-pins.sh launch 9
+bindsym $mod+Ctrl+1 exec /usr/bin/kayra-waybar-app-pins.sh launch 0
+bindsym $mod+Ctrl+2 exec /usr/bin/kayra-waybar-app-pins.sh launch 1
+bindsym $mod+Ctrl+3 exec /usr/bin/kayra-waybar-app-pins.sh launch 2
+bindsym $mod+Ctrl+4 exec /usr/bin/kayra-waybar-app-pins.sh launch 3
+bindsym $mod+Ctrl+5 exec /usr/bin/kayra-waybar-app-pins.sh launch 4
+bindsym $mod+Ctrl+6 exec /usr/bin/kayra-waybar-app-pins.sh launch 5
+bindsym $mod+Ctrl+7 exec /usr/bin/kayra-waybar-app-pins.sh launch 6
+bindsym $mod+Ctrl+8 exec /usr/bin/kayra-waybar-app-pins.sh launch 7
+bindsym $mod+Ctrl+9 exec /usr/bin/kayra-waybar-app-pins.sh launch 8
+bindsym $mod+Ctrl+0 exec /usr/bin/kayra-waybar-app-pins.sh launch 9
 
 #Pano
-bindsym $mod+Ctrl+v exec /usr/local/bin/kayra-clipboard-menu.sh
+bindsym $mod+Ctrl+v exec /usr/bin/kayra-clipboard-menu.sh
 
 # Eylemler
-bindsym $mod+Ctrl+period exec /usr/local/bin/kayra-action-menu.sh trigger
+bindsym $mod+Ctrl+period exec /usr/bin/kayra-action-menu.sh trigger
 
 
 # Kayra keyboard shortcut manager defaults
-bindsym $mod+Ctrl+s exec /usr/local/bin/kayra-system-menu.sh
-bindsym $mod+Ctrl+i exec /usr/local/bin/kayra-xbps-manager.sh
-bindsym $mod+Ctrl+a exec /usr/local/bin/kayra-sound-settings.sh
-bindsym $mod+Ctrl+u exec /usr/local/bin/kayra-user-menu.sh
-bindsym $mod+Ctrl+d exec /usr/local/bin/kayra-display-settings.sh
-bindsym $mod+Ctrl+e exec /usr/local/bin/kayra-removable-menu.sh
-bindsym $mod+Ctrl+f exec /usr/local/bin/kayra-share-menu.sh
-bindsym $mod+Ctrl+b exec /usr/local/bin/kayra-bluetooth-menu.sh
-bindsym $mod+Ctrl+l exec /usr/local/bin/kayra-night-light.sh toggle
-bindsym $mod+Escape exec /usr/local/bin/kayra-lock.sh
+bindsym $mod+Ctrl+s exec /usr/bin/kayra-system-menu.sh
+bindsym $mod+Ctrl+i exec /usr/bin/kayra-xbps-manager.sh
+bindsym $mod+Ctrl+a exec /usr/bin/kayra-sound-settings.sh
+bindsym $mod+Ctrl+u exec /usr/bin/kayra-user-menu.sh
+bindsym $mod+Ctrl+d exec /usr/bin/kayra-display-settings.sh
+bindsym $mod+Ctrl+e exec /usr/bin/kayra-removable-menu.sh
+bindsym $mod+Ctrl+f exec /usr/bin/kayra-share-menu.sh
+bindsym $mod+Ctrl+b exec /usr/bin/kayra-bluetooth-menu.sh
+bindsym $mod+Ctrl+l exec /usr/bin/kayra-night-light.sh toggle
+bindsym $mod+Escape exec /usr/bin/kayra-lock.sh
 
 # Managed keyboard shortcut overrides (generated by kayra-keybinding-settings.sh)
 include ~/.config/sway/keybindings.conf

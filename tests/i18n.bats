@@ -5,19 +5,19 @@
 setup() {
     REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
     export HOME="$BATS_TEST_TMPDIR/home"
-    export LANG_DIR="$REPO_ROOT/kayra-os/rootfs/usr/local/share/kayra/lang"
+    export LANG_DIR="$REPO_ROOT/kayra-os/rootfs/usr/share/kayra/lang"
     export LANG=en_US.UTF-8
     mkdir -p "$HOME/.config/kayra"
 
     # shellcheck source=/dev/null
-    source "$REPO_ROOT/kayra-os/rootfs/usr/local/lib/kayra/settings-conf.sh"
+    source "$REPO_ROOT/kayra-os/rootfs/usr/lib/kayra/settings-conf.sh"
     CONFIG_FILE="$HOME/.config/kayra/settings.conf"
     : >"$CONFIG_FILE"
 
     # i18n.sh sources settings-conf.sh from its installed path. Source it here
     # first so the test still has conf_get when that path does not exist.
     # shellcheck source=/dev/null
-    source "$REPO_ROOT/kayra-os/rootfs/usr/local/lib/kayra/i18n.sh"
+    source "$REPO_ROOT/kayra-os/rootfs/usr/lib/kayra/i18n.sh"
 }
 
 @test "i18n_template substitutes every placeholder" {
@@ -39,7 +39,7 @@ setup() {
 @test "lang from settings.conf selects the language file" {
     printf 'lang="tr"\n' >"$CONFIG_FILE"
     # shellcheck source=/dev/null
-    source "$REPO_ROOT/kayra-os/rootfs/usr/local/lib/kayra/i18n.sh"
+    source "$REPO_ROOT/kayra-os/rootfs/usr/lib/kayra/i18n.sh"
 
     [ "$I18N_LANG_CODE" = "tr" ]
     [ "$LANG_FILE" = "$LANG_DIR/tr.sh" ]
@@ -48,7 +48,7 @@ setup() {
 @test "empty lang falls back to the locale key" {
     printf 'lang=""\nlocale="tr_TR.UTF-8"\n' >"$CONFIG_FILE"
     # shellcheck source=/dev/null
-    source "$REPO_ROOT/kayra-os/rootfs/usr/local/lib/kayra/i18n.sh"
+    source "$REPO_ROOT/kayra-os/rootfs/usr/lib/kayra/i18n.sh"
 
     [ "$I18N_LANG_CODE" = "tr" ]
     [ "$LANG_FILE" = "$LANG_DIR/tr.sh" ]
@@ -58,7 +58,7 @@ setup() {
     printf 'lang=""\n' >"$CONFIG_FILE"
     export LANG=tr_TR.UTF-8
     # shellcheck source=/dev/null
-    source "$REPO_ROOT/kayra-os/rootfs/usr/local/lib/kayra/i18n.sh"
+    source "$REPO_ROOT/kayra-os/rootfs/usr/lib/kayra/i18n.sh"
 
     [ "$I18N_LANG_CODE" = "tr" ]
 }
@@ -66,7 +66,7 @@ setup() {
 @test "an unknown language code falls back to the English file" {
     printf 'lang="xx"\n' >"$CONFIG_FILE"
     # shellcheck source=/dev/null
-    source "$REPO_ROOT/kayra-os/rootfs/usr/local/lib/kayra/i18n.sh"
+    source "$REPO_ROOT/kayra-os/rootfs/usr/lib/kayra/i18n.sh"
 
     [ "$I18N_LANG_CODE" = "xx" ]
     [ "$LANG_FILE" = "$LANG_DIR/en.sh" ]

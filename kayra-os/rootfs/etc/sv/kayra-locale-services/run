@@ -5,7 +5,7 @@
 # The service owns the job socket that the language menu uses to generate a
 # locale on demand and to append a validated entry to the Kayra language
 # registry. It runs as root because xbps-reconfigure, the locale archive and
-# /usr/local/share/kayra/lang/languages.tsv need root.
+# /usr/share/kayra/lang/languages.tsv need root.
 #
 # Runtime layout:
 #   /run/kayra-locale-services/locale.sock   0660 root:kayra-admin  job socket
@@ -23,10 +23,10 @@
 exec 2>&1
 
 # shellcheck source=/dev/null
-. /usr/local/lib/kayra/sv-lib.sh
+. /usr/lib/kayra/sv-lib.sh
 
 RUN_DIR=/run/kayra-locale-services
-HANDLER=/usr/local/libexec/kayra-locale-services/handler.sh
+HANDLER=/usr/libexec/kayra-locale-services/handler.sh
 
 sv_service_init kayra-locale-services "$RUN_DIR" || exit 1
 sv_service_lock "$RUN_DIR/locale.lock" || exit 1

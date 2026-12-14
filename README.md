@@ -16,7 +16,7 @@ init kullanan bir Linux dağıtımı.
 
 ## Geliştirme
 
-Kullanıcı betikleri ve kütüphaneler `kayra-os/rootfs/usr/local/` altında
+Kullanıcı betikleri ve kütüphaneler `kayra-os/rootfs/usr/` altında
 geliştirilir. Bir değişikliği çalışan sisteme almak için:
 
 ```sh
@@ -25,6 +25,15 @@ sudo utils/kayra-deploy scripts
 
 Görev listesi ve `all` kapsamı `utils/kayra-deploy` başlığında yazılıdır.
 Kod kuralları `.opencode/agents/kayra_dev.md` dosyasındadır.
+
+Eski `/usr/local` düzeninden gelen bir geliştirme sisteminde geçiş için:
+
+```sh
+sudo utils/kayra-deploy all
+```
+
+`all` yeni `/usr` ağacını kurar ve ardından
+`/usr/bin/kayra-migrate-usr-local` ile eski Kayra dosyalarını temizler.
 
 ## ISO derleme
 

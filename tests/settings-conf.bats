@@ -8,7 +8,7 @@ setup() {
     mkdir -p "$HOME/.config/kayra"
 
     # shellcheck source=/dev/null
-    source "$REPO_ROOT/kayra-os/rootfs/usr/local/lib/kayra/settings-conf.sh"
+    source "$REPO_ROOT/kayra-os/rootfs/usr/lib/kayra/settings-conf.sh"
 
     CONFIG_FILE="$HOME/.config/kayra/settings.conf"
     SYSTEM_DEFAULTS_FILE="$BATS_TEST_TMPDIR/defaults.conf"

@@ -36,7 +36,7 @@ jobs:
       - name: Check shell components
         run: |
           mapfile -t files < <(grep -rlE '^#!.*(bash|/sh|env (bash|sh))' \
-            kayra-os/rootfs/usr/local \
+            kayra-os/rootfs/usr \
             kayra-os/rootfs/etc/runit \
             kayra-os/rootfs/etc/sv | sort -u)
           echo "Checking ${#files[@]} shell files"
@@ -48,7 +48,7 @@ jobs:
         continue-on-error: true
         run: |
           mapfile -t files < <(grep -rlE '^#!.*(bash|/sh|env (bash|sh))' \
-            kayra-os/rootfs/usr/local \
+            kayra-os/rootfs/usr \
             kayra-os/rootfs/etc/runit \
             kayra-os/rootfs/etc/sv | sort -u)
           shellcheck -S error -f gcc "${files[@]}"
@@ -58,8 +58,11 @@ jobs:
 
       - name: Check translation catalogs
         run: |
-          LANG_DIR="$PWD/kayra-os/rootfs/usr/local/share/kayra/lang" \
+          LANG_DIR="$PWD/kayra-os/rootfs/usr/share/kayra/lang" \
             utils/kayra-check-translations.sh
+
+      - name: Check installation paths
+        run: utils/kayra-check-paths.sh
 
       - name: Stamp version metadata
         run: |
