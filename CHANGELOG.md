@@ -12,15 +12,15 @@ ISO build time.
 
 ### Added
 
-- `kayra-desktop` meta package generated from `kayra-os/packages.txt`, with
-  a build-time dependency check.
 - `kayra-base` xbps package with `INSTALL`/`REMOVE` handling for the Kayra
   runtime, services and desktop defaults.
-
-### Added
-
+- `kayra-desktop` meta package generated from `kayra-os/packages.txt`, with
+  a build-time dependency check.
 - `kayra-repo` package with the signed repository URL and xbps public key, and
   a GitHub Pages publishing workflow for `repo.kayraos.org`.
+- ISO workflow now builds from the signed package set (`kayra-desktop`) and
+  patches `void-installer` to install `kayra-desktop` and keep the Kayra
+  repository configuration.
 - `kayra-migrate-user-config.sh`, a versioned per-user settings migration
   (`schema=N`) run by `kayra-session`, with bats coverage.
 - `first-boot-lib.sh`, shared by the first-boot core service and the
@@ -41,9 +41,9 @@ ISO build time.
 
 ### Pending
 
-- Package the rootfs overlay as `kayra-base` and `kayra-desktop` and publish a
-  signed xbps repository (see `docs/dagitim-analizi.md`).
-- Installer integration for the Kayra package set.
+- CI build of the packages from source (the current workflow signs packages
+  uploaded to the `kayra-packages` release).
+- ISO installation test in a VM or on a test disk.
 
 ## [0.1.0] - 2026-12-13
 

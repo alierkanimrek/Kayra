@@ -44,7 +44,7 @@ if [[ -r $REPO_CONFIG ]]; then
 fi
 
 REPO_SLUG=${KAYRA_REPO_SLUG:-${REPO_SLUG:-alierkanimrek/Kayra}}
-REPO_BRANCH=${KAYRA_REPO_BRANCH:-master}
+REPO_BRANCH=${KAYRA_REPO_BRANCH:-main}
 REPO_URL=${KAYRA_REPO_URL:-https://github.com/$REPO_SLUG}
 REPO_RAW=${KAYRA_REPO_RAW:-https://raw.githubusercontent.com/$REPO_SLUG/$REPO_BRANCH}
 PACKAGE_REPO_URL=${KAYRA_PACKAGE_REPO_URL:-https://repo.kayraos.org/current}

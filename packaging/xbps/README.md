@@ -5,10 +5,10 @@ Void Linux xbps-src templates for Kayra OS packages. The build tree lives in
 `kayra-builder` user with the shared masterdir and hostdir of the package
 service.
 
-There is no package repository. Built `.xbps` files are uploaded to the
-`kayra-packages` GitHub Release and the ISO workflow downloads them into a
-temporary local repository. Repodata signing and repository keys are
-therefore not needed.
+Built `.xbps` files are uploaded to the `kayra-packages` GitHub Release, then
+signed and published by `.github/workflows/publish-repo.yml` to
+`https://repo.kayraos.org/current` on GitHub Pages. The ISO workflow downloads
+the same release packages into a temporary local repository.
 
 ## Layout
 
@@ -30,8 +30,9 @@ the current git `HEAD`:
 git archive --format=tar.gz --prefix="Kayra-${version}/" HEAD kayra-os/rootfs
 ```
 
-Update `checksum` in `packaging/xbps/kayra-base/template` whenever that
-subtree changes. Files owned by other packages (`/etc/os-release`,
+The matching source archive `kayra-base-0.1.0.tar.gz` is published as an asset
+of the `v0.1.0` GitHub Release. Update `checksum` in
+`packaging/xbps/kayra-base/template` whenever that subtree changes. Files owned by other packages (`/etc/os-release`,
 `/etc/issue`, `/etc/default/grub`, `/etc/skel/.bash_profile`, greetd, PAM,
 plymouth, xdg-user-dirs) are not installed directly; the package `INSTALL`
 script applies the Kayra templates from `/usr/share/kayra/install/etc` and
@@ -71,10 +72,10 @@ package itself are removed. `utils/kayra-check-desktop-depends.sh` compares the
 built package metadata with that expected list and runs automatically after a
 build.
 
-The meta package does not pull `kayra-repo`; the installer/repository package
-is a separate stage. On a system that is missing a large part of the desktop
-set, installing `kayra-desktop` will install those dependencies as well. Use
-`xbps-install -n` first to see the download size.
+The meta package pulls `kayra-base`, `kayra-repo` and every package listed in
+`kayra-os/packages.txt`. On a system that is missing a large part of the
+desktop set, installing `kayra-desktop` will install those dependencies as
+well. Use `xbps-install -n` first to see the download size.
 
 ## Signed package repository
 
@@ -167,7 +168,7 @@ template; the script fails when they differ.
 ## Notes
 
 - Source archives are fetched from the branch configured in
-  `packaging/kayra-repo.conf` (default `master`). Local builds do not need
+  `packaging/kayra-repo.conf` (default `main`). Local builds do not need
   network access: the build script places the archive in the source cache
   first.
 - When an archive changes, bump the template version and checksum. Rebuilding
@@ -175,3 +176,12 @@ template; the script fails when they differ.
 - Remote xbps repositories must be signed, local directories must not. The ISO
   workflow uses a local directory repository.
 
+
+## ISO
+
+`.github/workflows/build-iso.yml` installs `kayra-desktop` from the local
+repository built from the `kayra-packages` release. `kayra-desktop` pulls
+`kayra-base` and `kayra-repo`, so the ISO and installed systems use the same
+packages and repository configuration. `packaging/iso/kayra-installer.patch`
+adds `kayra-desktop` to the network installation source and keeps the Kayra
+repository configuration and public key in the target system.

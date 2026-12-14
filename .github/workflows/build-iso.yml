@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: kayra-iso-build
+  cancel-in-progress: false
+
 env:
   # Pin the build tooling. Update both values in the same change.
   MKLIVE_COMMIT: 92e580a90a5e806649f95b772650f03a598c9f35
@@ -30,7 +34,7 @@ jobs:
           sudo apt-get install -y \
             git make gcc \
             xorriso squashfs-tools syslinux syslinux-utils \
-            dosfstools parted mtools lz4 wget shellcheck bats \
+            dosfstools parted mtools lz4 wget shellcheck bats patch \
             qemu-system-x86 gnupg
 
       - name: Check shell components
@@ -67,19 +71,17 @@ jobs:
       - name: Check config file policy
         run: utils/kayra-check-conf-files.sh
 
-      - name: Stamp version metadata
+      - name: Verify version metadata
         run: |
-          # shellcheck source=../packaging/kayra-repo.conf
-          . packaging/kayra-repo.conf
           version=$(tr -d '[:space:]' < VERSION)
           [ -n "$version" ] || { echo "::error::VERSION is empty"; exit 1; }
-          short_sha=${GITHUB_SHA::12}
           os_release=kayra-os/rootfs/etc/os-release
-          sed -i "s|^VERSION_ID=.*|VERSION_ID=\"$version\"|" "$os_release"
-          sed -i "s|^BUILD_ID=.*|BUILD_ID=\"$short_sha\"|" "$os_release"
-          sed -i "s|^HOME_URL=.*|HOME_URL=\"$KAYRA_REPO_URL\"|" "$os_release"
-          sed -i "s|^DOCUMENTATION_URL=.*|DOCUMENTATION_URL=\"$KAYRA_REPO_URL/tree/$KAYRA_REPO_BRANCH/docs\"|" "$os_release"
-          grep -E '^(VERSION_ID|BUILD_ID|HOME_URL|DOCUMENTATION_URL)=' "$os_release"
+          version_id=$(sed -n 's/^VERSION_ID="\(.*\)"$/\1/p' "$os_release")
+          [ "$version_id" = "$version" ] || {
+            echo "::error::os-release VERSION_ID=$version_id does not match VERSION=$version"
+            exit 1
+          }
+          grep -E '^(NAME|ID|ID_LIKE|VERSION_ID|BUILD_ID|HOME_URL)=' "$os_release"
 
       - name: Bootstrap static xbps tools
         run: |
@@ -108,16 +110,10 @@ jobs:
           git checkout --detach "$MKLIVE_COMMIT"
           make
 
-      - name: Apply Kayra OS customizations
-        run: |
-          mkdir -p void-mklive/dracut.new.root
-          cp -r kayra-os/rootfs/. void-mklive/dracut.new.root/
-          sudo chown -R root:root void-mklive/dracut.new.root
-          chmod +x void-mklive/dracut.new.root/etc/runit/core-services/*.sh
-
-      - name: Prepare void-installer
+      - name: Prepare Kayra void-installer
         run: |
           cd void-mklive
+          patch -p1 < ../packaging/iso/kayra-installer.patch
           mkdir -p installer-include/usr/bin
           VER=$(git describe --tags 2>/dev/null || echo custom)
           sed "s/@@MKLIVE_VERSION@@/${VER}/" installer.sh > installer-include/usr/bin/void-installer
@@ -126,11 +122,12 @@ jobs:
       - name: Build Kayra OS ISO
         run: |
           cd void-mklive
-          PKGS=$(grep -v '^\s*#' ../kayra-os/packages.txt | grep -v '^\s*$' | tr '\n' ' ')
+          # kayra-desktop depends on every package in packages.txt plus
+          # kayra-base and kayra-repo; mklive always adds base-system.
+          PKGS="kayra-desktop"
           echo "Packages: $PKGS"
           sudo -E env "PATH=$PATH" ./mklive.sh -a x86_64 \
             -r "$GITHUB_WORKSPACE/localrepo" \
-            -I dracut.new.root \
             -I installer-include \
             -C "live.autologin quiet splash" \
             -p "$PKGS" \
@@ -234,7 +231,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* \
-            --repo "${{ github.repository }}" \
-            --title "Kayra OS $GITHUB_REF_NAME" \
-            --generate-notes
+          if gh release view "$GITHUB_REF_NAME" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* \
+              --repo "${{ github.repository }}" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* \
+              --repo "${{ github.repository }}" \
+              --title "Kayra OS $GITHUB_REF_NAME" \
+              --generate-notes
+          fi

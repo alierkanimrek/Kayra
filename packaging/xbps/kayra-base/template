@@ -14,7 +14,7 @@ conf_files="/etc/kayra/kayra.conf /etc/greetd/regreet.css \
  /etc/greetd/regreet.toml /etc/greetd/sway-config \
  /etc/xdg/xdg-desktop-portal/portals.conf"
 distfiles="https://github.com/alierkanimrek/Kayra/releases/download/v0.1.0/kayra-base-0.1.0.tar.gz"
-checksum=ae718b93708a3c8a7e27b8a8aa0ba0afabb77876ebe80e1f17ba423e86127849
+checksum=e91201a81c48c6837689faf6cf0e4e96d3e5dfae8109e6f781d04c7003ee3230
 wrksrc="Kayra-${version}"
 nostrip=yes
 
