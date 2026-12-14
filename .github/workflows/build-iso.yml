@@ -128,6 +128,9 @@ jobs:
           echo "Packages: $PKGS"
           sudo -E env "PATH=$PATH" ./mklive.sh -a x86_64 \
             -r "$GITHUB_WORKSPACE/localrepo" \
+            -r "https://repo-default.voidlinux.org/current/multilib" \
+            -r "https://repo-default.voidlinux.org/current/nonfree" \
+            -r "https://repo-default.voidlinux.org/current/multilib/nonfree" \
             -I installer-include \
             -C "live.autologin quiet splash" \
             -p "$PKGS" \
