@@ -146,8 +146,6 @@ nwg-look
 adwaita-icon-theme
 adwaita-fonts
 fontconfig
-# Office document fonts
-libreoffice-fonts
 kayra-gtk-theme
 kayra-gtk-theme-light
 kayra-artwork

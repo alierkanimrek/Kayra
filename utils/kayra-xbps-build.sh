@@ -28,7 +28,7 @@
 # The upload runs gh as the user that invoked sudo.
 #
 # Used commands: install, runuser, sed, awk, sha256sum, find, getent, mktemp,
-#                chown, chmod, git, rm, stat, gh
+#                chown, chmod, git, rm, stat, grep, sort, tr, gh
 #
 set -euo pipefail
 export LC_ALL=C.UTF-8
@@ -62,6 +62,7 @@ PKGS=(
 	kayra-gtk-theme-light
 	kayra-artwork
 	kayra-nerd-font
+	kayra-desktop
 )
 
 declare -A SOURCES=(
@@ -127,6 +128,17 @@ if ((UPLOAD)); then
 	fi
 fi
 
+# Print the dependency list of the kayra-desktop meta package. packages.txt
+# is the single source of truth; kayra-base is always required.
+desktop_depends() {
+	{
+		printf '%s\n' kayra-base
+		grep -vE '^[[:space:]]*(#|$)' "$REPO_ROOT/kayra-os/packages.txt"
+	} | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' |
+		grep -vE '^$|^kayra-desktop$' |
+		LC_ALL=C sort -u | tr '\n' ' ' | sed 's/ $//'
+}
+
 for pkg in "${PKGS[@]}"; do
 	template=$TEMPLATE_DIR/$pkg/template
 	[[ -f $template ]] || {
@@ -139,6 +151,20 @@ for pkg in "${PKGS[@]}"; do
 		echo "no version in $template" >&2
 		exit 1
 	}
+
+	if [[ $pkg == kayra-desktop ]]; then
+		echo "==> preparing $pkg $version"
+		install -d -o "$BUILDER_USER" -g "$BUILDER_USER" -m 0755 \
+			"$PACKAGES_DIR/srcpkgs/$pkg"
+		deps=$(desktop_depends)
+		sed -e "s|^homepage=.*|homepage=\"$REPO_URL\"|" \
+			-e "s|^depends=.*|depends=\"$deps\"|" \
+			"$template" >"$PACKAGES_DIR/srcpkgs/$pkg/template"
+		chown "$BUILDER_USER:$BUILDER_USER" \
+			"$PACKAGES_DIR/srcpkgs/$pkg/template"
+		chmod 0644 "$PACKAGES_DIR/srcpkgs/$pkg/template"
+		continue
+	fi
 
 	distfile=$(sed -n 's/^distfiles="\(.*\)"$/\1/p' "$template" |
 		awk '{print $NF}')
@@ -239,8 +265,10 @@ echo "==> building ${PKGS[*]}"
 for pkg in "${PKGS[@]}"; do
 	echo "--> $pkg"
 	xbps_args=(-H "$XBPS_HOSTDIR" -m "$XBPS_MASTERDIR" -r kayra -j"$(nproc)")
-	if [[ $pkg == kayra-base ]]; then
-		# The base package installs scripts and data; its runtime
+	if [[ $pkg == kayra-base || $pkg == kayra-desktop ]]; then
+		# The base package installs scripts and data; the desktop package is
+		# a meta package. Their runtime dependencies do not need to be built
+		# inside the masterdir for packaging.
 		# dependencies are already part of the target system and do not need
 		# to be built inside the masterdir for packaging.
 		xbps_args+=(-I)
@@ -259,6 +287,8 @@ for pkg in "${PKGS[@]}"; do
 	find "$LOCAL_REPO" -maxdepth 1 -type f \
 		-name "$pkg-[0-9]*.xbps" -printf '  %p\n' | sort
 done
+
+"$REPO_ROOT/utils/kayra-check-desktop-depends.sh" || exit 1
 
 if ((UPLOAD)); then
 	files=()

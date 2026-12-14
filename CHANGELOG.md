@@ -12,11 +12,15 @@ ISO build time.
 
 ### Added
 
+- `kayra-desktop` meta package generated from `kayra-os/packages.txt`, with
+  a build-time dependency check.
 - `kayra-base` xbps package with `INSTALL`/`REMOVE` handling for the Kayra
   runtime, services and desktop defaults.
 
 ### Changed
 
+- Removed `libreoffice-fonts` from `kayra-os/packages.txt`; it pulled the
+  large `noto-fonts-*` set and other office fonts into the desktop image.
 - Kayra files moved from `/usr/local` to `/usr`. Existing installations
   use `kayra-migrate-usr-local` to rewrite user/system paths and remove
   the old tree without compatibility symlinks.

@@ -1,0 +1,11 @@
+# Template file for 'kayra-desktop'
+pkgname=kayra-desktop
+version=0.1.0
+revision=1
+archs="x86_64"
+metapackage=yes
+short_desc="Kayra OS desktop environment and applications"
+maintainer="Ali E.İMREK <alierkanimrek@gmail.com>"
+license="MIT"
+homepage="https://github.com/alierkanimrek/Kayra"
+depends="kayra-base"
