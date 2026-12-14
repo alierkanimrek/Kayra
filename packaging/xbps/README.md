@@ -84,10 +84,12 @@ well. Use `xbps-install -n` first to see the download size.
 `/var/db/xbps/keys`. The public key corresponds to the repository signing key;
 never commit the private key.
 
-`.github/workflows/publish-repo.yml` downloads the `kayra-*.xbps` assets from
-the `kayra-packages` release, signs the packages and repodata with the
+`.github/workflows/publish-repo.yml` is started manually with
+`workflow_dispatch` on `main`. It downloads the `kayra-*.xbps` assets from the
+`kayra-packages` release, signs the packages and repodata with the
 `KAYRA_XBPS_PRIVATE_KEY` secret, and deploys `current/` to GitHub Pages with
-`CNAME=repo.kayraos.org` and `.nojekyll`.
+`CNAME=repo.kayraos.org` and `.nojekyll`. A tag push does not deploy Pages
+because the `github-pages` environment only allows deployments from `main`.
 
 ## Build
 
