@@ -10,6 +10,11 @@ ISO build time.
 
 ## [Unreleased]
 
+### Added
+
+- `kayra-base` xbps package with `INSTALL`/`REMOVE` handling for the Kayra
+  runtime, services and desktop defaults.
+
 ### Changed
 
 - Kayra files moved from `/usr/local` to `/usr`. Existing installations

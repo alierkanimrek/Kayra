@@ -1,0 +1,21 @@
+#!/bin/sh
+# REMOVE - disable Kayra services before the package files are removed.
+#
+# The user configuration and /etc/kayra/kayra.conf are left untouched.
+# Files owned by other packages (os-release, issue, greetd, grub, ...) are
+# not deleted here; INSTALL kept their originals under
+# var/lib/kayra/install-backup for manual recovery.
+
+case "${ACTION:-pre}" in
+pre)
+	for link in var/service/kayra-*; do
+		[ -L "$link" ] || continue
+		target=$(readlink "$link")
+		case "$target" in
+		/etc/sv/kayra-*)
+			rm -f "$link" || exit 1
+			;;
+		esac
+	done
+	;;
+esac

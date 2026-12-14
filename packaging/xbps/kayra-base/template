@@ -1,0 +1,59 @@
+# Template file for 'kayra-base'
+pkgname=kayra-base
+version=0.1.0
+revision=1
+archs="x86_64"
+short_desc="Kayra OS base system, services and desktop defaults"
+maintainer="Ali E.İMREK <alierkanimrek@gmail.com>"
+license="MIT"
+homepage="https://github.com/alierkanimrek/Kayra"
+depends="base-files bash coreutils diffutils grep sed gawk jq socat xbps git \
+ base-devel linux-headers pciutils usbutils kmod procps-ng shadow \
+ util-linux runit snooze curl xz"
+conf_files="/etc/kayra/kayra.conf /etc/greetd/regreet.css \
+ /etc/greetd/regreet.toml /etc/greetd/sway-config \
+ /etc/xdg/xdg-desktop-portal/portals.conf"
+distfiles="https://github.com/alierkanimrek/Kayra/releases/download/v0.1.0/kayra-base-0.1.0.tar.gz"
+checksum=96688c181258518067ad2246336263dfb72bf079247cd9793fdf3990aa7d1c85
+wrksrc="Kayra-${version}"
+nostrip=yes
+
+do_install() {
+	vmkdir usr
+	vcopy "${wrksrc}/kayra-os/rootfs/usr/." usr
+
+	# Unowned /etc files are installed directly by the package.
+	vinstall "${wrksrc}/kayra-os/rootfs/etc/default/kayra.conf" 0644 etc/default
+	vinstall "${wrksrc}/kayra-os/rootfs/etc/kayra/kayra.conf" 0644 etc/kayra
+	vinstall "${wrksrc}/kayra-os/rootfs/etc/greetd/regreet.css" 0644 etc/greetd
+	vinstall "${wrksrc}/kayra-os/rootfs/etc/greetd/regreet.toml" 0644 etc/greetd
+	vinstall "${wrksrc}/kayra-os/rootfs/etc/greetd/sway-config" 0644 etc/greetd
+	vinstall "${wrksrc}/kayra-os/rootfs/etc/xdg/xdg-desktop-portal/portals.conf" \
+		0644 etc/xdg/xdg-desktop-portal
+	vinstall "${wrksrc}/kayra-os/rootfs/etc/runit/core-services/07-first-run-actions.sh" \
+		0755 etc/runit/core-services
+	vmkdir etc
+	vcopy "${wrksrc}/kayra-os/rootfs/etc/sv" etc
+	vcopy "${wrksrc}/kayra-os/rootfs/etc/skel" etc
+	rm -f "${PKGDESTDIR}/etc/skel/.bash_profile"
+
+	vmkdir boot/grub/themes
+	vcopy "${wrksrc}/kayra-os/rootfs/boot/grub/themes/kayra" boot/grub/themes
+
+	# Templates for files owned by other packages (base-files, grub, greetd,
+	# plymouth, xdg-user-dirs). INSTALL applies them with backups.
+	install -Dm0644 "${wrksrc}/kayra-os/rootfs/etc/issue" \
+		"${PKGDESTDIR}/usr/share/kayra/install/etc/issue"
+	install -Dm0644 "${wrksrc}/kayra-os/rootfs/etc/skel/.bash_profile" \
+		"${PKGDESTDIR}/usr/share/kayra/install/etc/skel/.bash_profile"
+	install -Dm0644 "${wrksrc}/kayra-os/rootfs/etc/plymouth/plymouthd.conf" \
+		"${PKGDESTDIR}/usr/share/kayra/install/etc/plymouth/plymouthd.conf"
+	install -Dm0644 "${wrksrc}/kayra-os/rootfs/etc/xdg/user-dirs.conf" \
+		"${PKGDESTDIR}/usr/share/kayra/install/etc/xdg/user-dirs.conf"
+	install -Dm0644 "${wrksrc}/kayra-os/rootfs/etc/greetd/config.toml" \
+		"${PKGDESTDIR}/usr/share/kayra/install/etc/greetd/config.toml"
+	install -Dm0644 "${wrksrc}/kayra-os/rootfs/etc/pam.d/greetd" \
+		"${PKGDESTDIR}/usr/share/kayra/install/etc/pam.d/greetd"
+	install -Dm0644 "${wrksrc}/kayra-os/rootfs/etc/os-release" \
+		"${PKGDESTDIR}/usr/share/kayra/install/etc/os-release"
+}

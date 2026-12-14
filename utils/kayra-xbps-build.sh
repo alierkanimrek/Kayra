@@ -11,6 +11,10 @@
 #
 # A version bump only changes version/checksum in the template.
 #
+# kayra-base is special: its source archive is generated from the
+# kayra-os/rootfs subtree of the current git HEAD. Its template checksum must
+# be updated when that subtree changes.
+#
 # Repository coordinates (owner/repo, branch, raw URL) live in
 # packaging/kayra-repo.conf. When templates are copied into the xbps-src tree,
 # their homepage and distfiles lines are rendered from that file, so a
@@ -24,12 +28,13 @@
 # The upload runs gh as the user that invoked sudo.
 #
 # Used commands: install, runuser, sed, awk, sha256sum, find, getent, mktemp,
-#                chown, chmod, gh
+#                chown, chmod, git, rm, stat, gh
 #
 set -euo pipefail
 export LC_ALL=C.UTF-8
 
 REPO_ROOT=$(cd -- "$(dirname -- "$0")/.." && pwd -P)
+REPO_OWNER=$(stat -c '%U' "$REPO_ROOT")
 TEMPLATE_DIR=$REPO_ROOT/packaging/xbps
 REPO_CONFIG=${KAYRA_REPO_CONFIG:-$REPO_ROOT/packaging/kayra-repo.conf}
 
@@ -52,6 +57,7 @@ LOCAL_REPO=$XBPS_HOSTDIR/binpkgs/kayra
 RELEASE_TAG=${RELEASE_TAG:-kayra-packages}
 
 PKGS=(
+	kayra-base
 	kayra-gtk-theme
 	kayra-gtk-theme-light
 	kayra-artwork
@@ -134,22 +140,51 @@ for pkg in "${PKGS[@]}"; do
 		exit 1
 	}
 
-	source_rel=${SOURCES[$pkg]:-}
-	[[ -n $source_rel ]] || {
-		echo "no source mapping for $pkg" >&2
-		exit 1
-	}
-	source_file=$REPO_ROOT/$source_rel
-	[[ -f $source_file ]] || {
-		echo "missing source archive: $source_file" >&2
-		exit 1
-	}
-
 	distfile=$(sed -n 's/^distfiles="\(.*\)"$/\1/p' "$template" |
 		awk '{print $NF}')
 	distfile=${distfile##*/}
 	[[ -n $distfile ]] || {
 		echo "no distfiles in $template" >&2
+		exit 1
+	}
+
+	base_tmp=
+	base_checksum=
+	if [[ $pkg == kayra-base ]]; then
+		source_rel=
+		base_tmp=$(mktemp -d "${TMPDIR:-/tmp}/kayra-base-src.XXXXXX")
+		source_file=$base_tmp/$distfile
+		base_ref=HEAD
+		if [[ -n $(git -c safe.directory="$REPO_ROOT" -C "$REPO_ROOT" \
+			status --porcelain -- kayra-os/rootfs) ]]; then
+			# Include uncommitted rootfs changes without creating objects as
+			# root in the developer's repository.
+			base_ref=$(runuser -u "$REPO_OWNER" -- git \
+				-c safe.directory="$REPO_ROOT" -C "$REPO_ROOT" \
+				stash create 2>/dev/null || true)
+			[[ -n $base_ref ]] || base_ref=HEAD
+		fi
+		base_tree=$(git -c safe.directory="$REPO_ROOT" -C "$REPO_ROOT" \
+			rev-parse "$base_ref^{tree}" 2>/dev/null || echo HEAD)
+		git -c safe.directory="$REPO_ROOT" -C "$REPO_ROOT" archive \
+			--format=tar.gz --mtime='2026-12-13 00:00:00 UTC' \
+			--prefix="Kayra-$version/" "$base_tree" kayra-os/rootfs \
+			-o "$source_file" || {
+			rm -rf "$base_tmp"
+			echo "cannot generate kayra-base source archive" >&2
+			exit 1
+		}
+		base_checksum=$(sha256sum "$source_file" | awk '{print $1}')
+	else
+		source_rel=${SOURCES[$pkg]:-}
+		[[ -n $source_rel ]] || {
+			echo "no source mapping for $pkg" >&2
+			exit 1
+		}
+		source_file=$REPO_ROOT/$source_rel
+	fi
+	[[ -f $source_file ]] || {
+		echo "missing source archive: $source_file" >&2
 		exit 1
 	}
 	[[ ${source_file##*/} == "$distfile" ]] || {
@@ -158,7 +193,7 @@ for pkg in "${PKGS[@]}"; do
 	}
 
 	checksum=$(sed -n 's/^checksum=//p' "$template" | head -n1)
-	if [[ -n $checksum && $checksum != *" "* ]]; then
+	if [[ $pkg != kayra-base && -n $checksum && $checksum != *" "* ]]; then
 		actual=$(sha256sum "$source_file" | awk '{print $1}')
 		[[ $actual == "$checksum" ]] || {
 			echo "$pkg: checksum mismatch" >&2
@@ -174,25 +209,44 @@ for pkg in "${PKGS[@]}"; do
 	# Render the repository URLs from the central configuration. The source
 	# archive is seeded under its template distfile name, so only the base
 	# URL changes here.
-	sed -e "s|^homepage=.*|homepage=\"$REPO_URL\"|" \
-		-e "s|^distfiles=.*|distfiles=\"$REPO_RAW/$source_rel\"|" \
-		"$template" >"$PACKAGES_DIR/srcpkgs/$pkg/template"
+	sed_args=(-e "s|^homepage=.*|homepage=\"$REPO_URL\"|")
+	if [[ $pkg == kayra-base ]]; then
+		distfiles_url="$REPO_URL/releases/download/v$version/$distfile"
+		sed_args+=(-e "s|^checksum=.*|checksum=$base_checksum|")
+	else
+		distfiles_url="$REPO_RAW/$source_rel"
+	fi
+	sed_args+=(-e "s|^distfiles=.*|distfiles=\"$distfiles_url\"|")
+	sed "${sed_args[@]}" "$template" >"$PACKAGES_DIR/srcpkgs/$pkg/template"
 	chown "$BUILDER_USER:$BUILDER_USER" \
 		"$PACKAGES_DIR/srcpkgs/$pkg/template"
 	chmod 0644 "$PACKAGES_DIR/srcpkgs/$pkg/template"
+
+	for script in INSTALL REMOVE; do
+		[[ -f $TEMPLATE_DIR/$pkg/$script ]] || continue
+		install -o "$BUILDER_USER" -g "$BUILDER_USER" -m 0755 \
+			"$TEMPLATE_DIR/$pkg/$script" "$PACKAGES_DIR/srcpkgs/$pkg/$script"
+	done
 
 	install -d -o "$BUILDER_USER" -g "$BUILDER_USER" -m 0750 \
 		"$XBPS_HOSTDIR/sources/$pkg-$version"
 	install -o "$BUILDER_USER" -g "$BUILDER_USER" -m 0644 \
 		"$source_file" "$XBPS_HOSTDIR/sources/$pkg-$version/$distfile"
+	[[ -z $base_tmp ]] || rm -rf "$base_tmp"
 done
 
 echo "==> building ${PKGS[*]}"
 for pkg in "${PKGS[@]}"; do
 	echo "--> $pkg"
+	xbps_args=(-H "$XBPS_HOSTDIR" -m "$XBPS_MASTERDIR" -r kayra -j"$(nproc)")
+	if [[ $pkg == kayra-base ]]; then
+		# The base package installs scripts and data; its runtime
+		# dependencies are already part of the target system and do not need
+		# to be built inside the masterdir for packaging.
+		xbps_args+=(-I)
+	fi
 	runuser -u "$BUILDER_USER" -- env HOME="$BUILDER_HOME" \
-		"$PACKAGES_DIR/xbps-src" -H "$XBPS_HOSTDIR" -m "$XBPS_MASTERDIR" \
-		-r kayra -j"$(nproc)" pkg "$pkg"
+		"$PACKAGES_DIR/xbps-src" "${xbps_args[@]}" pkg "$pkg"
 done
 
 echo

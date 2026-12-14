@@ -1,0 +1,188 @@
+#!/bin/sh
+# INSTALL - configure Kayra OS files that are owned by other packages.
+#
+# xbps runs this script from the target root directory. Paths are therefore
+# relative to that root. The files under usr/share/kayra/install/etc are
+# copied to their final locations only when they differ; the original files
+# are kept under var/lib/kayra/install-backup.
+
+PATH=/usr/bin:/usr/sbin:/bin:/sbin
+export PATH
+
+backup_dir=var/lib/kayra/install-backup
+
+backup_file() {
+	bf_src=$1
+	[ -e "$bf_src" ] || return 0
+	bf_safe=$(printf '%s' "$bf_src" | sed 's#^/*##; s#/#_#g')
+	bf_dst="$backup_dir/$bf_safe"
+	[ -e "$bf_dst" ] && return 0
+	mkdir -p "$backup_dir" || return 1
+	cp -p "$bf_src" "$bf_dst" || return 1
+}
+
+install_if_different() {
+	iid_src=$1
+	iid_dst=$2
+	iid_mode=$3
+
+	[ -r "$iid_src" ] || return 0
+	if [ -f "$iid_dst" ] && cmp -s "$iid_src" "$iid_dst"; then
+		return 0
+	fi
+	backup_file "$iid_dst" || return 1
+	install -Dm"$iid_mode" "$iid_src" "$iid_dst" || return 1
+	printf 'kayra-base: updated %s\n' "$iid_dst"
+}
+
+set_grub_theme() {
+	gt_grub=etc/default/grub
+	gt_theme='/boot/grub/themes/kayra/theme.txt'
+
+	[ -f "$gt_grub" ] || return 0
+	grep -q "^GRUB_THEME=\"$gt_theme\"$" "$gt_grub" && return 0
+	backup_file "$gt_grub" || return 1
+	gt_owner=$(stat -c '%u:%g' "$gt_grub" 2>/dev/null)
+	gt_mode=$(stat -c '%a' "$gt_grub" 2>/dev/null)
+	if grep -q '^GRUB_THEME=' "$gt_grub"; then
+		sed -i "s#^GRUB_THEME=.*#GRUB_THEME=\"$gt_theme\"#" "$gt_grub" || return 1
+	else
+		printf '\nGRUB_THEME="%s"\n' "$gt_theme" >>"$gt_grub" || return 1
+	fi
+	if [ -n "$gt_owner" ]; then
+		chown "$gt_owner" "$gt_grub" 2>/dev/null || true
+	fi
+	if [ -n "$gt_mode" ]; then
+		chmod "$gt_mode" "$gt_grub" 2>/dev/null || true
+	fi
+	printf 'kayra-base: set GRUB_THEME in %s\n' "$gt_grub"
+}
+
+setup_os_release() {
+	or_src=usr/share/kayra/install/etc/os-release
+
+	if [ -L etc/os-release ]; then
+		or_link=$(readlink etc/os-release)
+		case "$or_link" in
+		/*) or_target=${or_link#/} ;;
+		*)
+			or_target="etc/$or_link"
+			while :; do
+				case "$or_target" in
+				*/../*)
+					or_target=$(printf '%s' "$or_target" | sed 's#[^/][^/]*/\.\./##')
+					;;
+				*) break ;;
+				esac
+			done
+			or_target=${or_target#./}
+			;;
+		esac
+	else
+		or_target=etc/os-release
+	fi
+	install_if_different "$or_src" "$or_target" 0644 || return 1
+}
+
+enable_services() {
+	es_conf=etc/default/kayra.conf
+
+	[ -r "$es_conf" ] || return 0
+	es_services=$(sed -n 's/^enabled_services="\(.*\)"$/\1/p' "$es_conf" | head -n 1)
+	[ -n "$es_services" ] || return 0
+	[ -d var/service ] || return 0
+
+	for es_svc in $es_services; do
+		case "$es_svc" in
+		*[!A-Za-z0-9._-]*) continue ;;
+		esac
+		[ -d "etc/sv/$es_svc" ] || continue
+		if [ -e "var/service/$es_svc" ] || [ -L "var/service/$es_svc" ]; then
+			continue
+		fi
+		ln -s "/etc/sv/$es_svc" "var/service/$es_svc" || return 1
+	done
+}
+
+setup_pipewire_cups() {
+	mkdir -p etc/pipewire/pipewire.conf.d etc/alsa/conf.d || return 1
+
+	link_if_missing() {
+		[ -e "$2" ] || [ -L "$2" ] || ln -s "$1" "$2"
+	}
+	link_if_missing /usr/share/examples/wireplumber/10-wireplumber.conf \
+		etc/pipewire/pipewire.conf.d/10-wireplumber.conf || return 1
+	link_if_missing /usr/share/examples/pipewire/20-pipewire-pulse.conf \
+		etc/pipewire/pipewire.conf.d/20-pipewire-pulse.conf || return 1
+	link_if_missing /usr/share/alsa/alsa.conf.d/50-pipewire.conf \
+		etc/alsa/conf.d/50-pipewire.conf || return 1
+	link_if_missing /usr/share/alsa/alsa.conf.d/99-pipewire-default.conf \
+		etc/alsa/conf.d/99-pipewire-default.conf || return 1
+
+	pc_conf=etc/cups/cups-pdf.conf
+	[ -r "$pc_conf" ] || return 0
+	backup_file "$pc_conf" || return 1
+	pc_owner=$(stat -c '%u:%g' "$pc_conf" 2>/dev/null)
+	pc_mode=$(stat -c '%a' "$pc_conf" 2>/dev/null)
+
+	if ! grep -q '^Out .*\.local/share/kayra/print/' "$pc_conf"; then
+		# shellcheck disable=SC2016 # ${HOME} is expanded by cups-pdf.
+		sed -i 's|^#*Out .*|Out ${HOME}/.local/share/kayra/print/|' "$pc_conf" ||
+			return 1
+	fi
+
+	if ! grep -q '^PostProcessing /usr/libexec/kayra-cups-pdf/print-to-xdg$' "$pc_conf"; then
+		if grep -q '^#*PostProcessing' "$pc_conf"; then
+			sed -i 's|^#*PostProcessing.*|PostProcessing /usr/libexec/kayra-cups-pdf/print-to-xdg|' "$pc_conf" ||
+				return 1
+		else
+			printf '\nPostProcessing /usr/libexec/kayra-cups-pdf/print-to-xdg\n' \
+				>>"$pc_conf" || return 1
+		fi
+	fi
+
+	if [ -n "$pc_owner" ]; then
+		chown "$pc_owner" "$pc_conf" 2>/dev/null || true
+	fi
+	if [ -n "$pc_mode" ]; then
+		chmod "$pc_mode" "$pc_conf" 2>/dev/null || true
+	fi
+}
+
+migrate_old_tree() {
+	[ -x usr/bin/kayra-migrate-usr-local ] || return 0
+
+	if ls usr/local/bin/kayra-* >/dev/null 2>&1 ||
+		[ -d usr/local/lib/kayra ] ||
+		[ -d usr/local/libexec/kayra-device-services ] ||
+		[ -d usr/local/share/kayra ]; then
+		printf 'kayra-base: migrating old /usr/local files\n'
+		./usr/bin/kayra-migrate-usr-local || return 1
+	fi
+}
+
+case "${ACTION:-post}" in
+post)
+	if ! getent group kayra-admin >/dev/null 2>&1; then
+		groupadd -r kayra-admin || true
+	fi
+
+	setup_os_release || exit 1
+	install_if_different usr/share/kayra/install/etc/issue etc/issue 0644 || exit 1
+	install_if_different usr/share/kayra/install/etc/skel/.bash_profile \
+		etc/skel/.bash_profile 0644 || exit 1
+	install_if_different usr/share/kayra/install/etc/plymouth/plymouthd.conf \
+		etc/plymouth/plymouthd.conf 0644 || exit 1
+	install_if_different usr/share/kayra/install/etc/xdg/user-dirs.conf \
+		etc/xdg/user-dirs.conf 0644 || exit 1
+	install_if_different usr/share/kayra/install/etc/greetd/config.toml \
+		etc/greetd/config.toml 0644 || exit 1
+	install_if_different usr/share/kayra/install/etc/pam.d/greetd \
+		etc/pam.d/greetd 0644 || exit 1
+	set_grub_theme || exit 1
+
+	enable_services || exit 1
+	setup_pipewire_cups || exit 1
+	migrate_old_tree || exit 1
+	;;
+esac

@@ -100,6 +100,11 @@ sv_service_is_running() {
         pgrep -x "$program" >/dev/null 2>&1 && return 0
     done
 
+    # Services built on the shared skeleton exec functions or variables
+    # instead of a literal "exec program" line. Match their runtime directory
+    # or libexec path in the process command line.
+    pgrep -f "/run/$1/|/usr/libexec/$1/" >/dev/null 2>&1 && return 0
+
     return 1
 }
 
