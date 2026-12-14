@@ -25,7 +25,7 @@ REPO=${KAYRA_DESKTOP_REPO:-/var/lib/kayra/xbps/hostdir/binpkgs/kayra}
 }
 
 expected=$({
-	printf '%s\n' kayra-base
+	printf '%s\n' kayra-base kayra-repo
 	grep -vE '^[[:space:]]*(#|$)' "$PACKAGES_FILE"
 } | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' |
 	grep -vE '^$|^kayra-desktop$' |

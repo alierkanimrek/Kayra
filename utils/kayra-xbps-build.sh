@@ -47,6 +47,7 @@ REPO_SLUG=${KAYRA_REPO_SLUG:-${REPO_SLUG:-alierkanimrek/Kayra}}
 REPO_BRANCH=${KAYRA_REPO_BRANCH:-master}
 REPO_URL=${KAYRA_REPO_URL:-https://github.com/$REPO_SLUG}
 REPO_RAW=${KAYRA_REPO_RAW:-https://raw.githubusercontent.com/$REPO_SLUG/$REPO_BRANCH}
+PACKAGE_REPO_URL=${KAYRA_PACKAGE_REPO_URL:-https://repo.kayraos.org/current}
 
 PACKAGES_DIR=${PACKAGES_DIR:-/var/spool/void-packages}
 XBPS_HOSTDIR=${XBPS_HOSTDIR:-/var/lib/kayra/xbps/hostdir}
@@ -62,6 +63,7 @@ PKGS=(
 	kayra-gtk-theme-light
 	kayra-artwork
 	kayra-nerd-font
+	kayra-repo
 	kayra-desktop
 )
 
@@ -132,7 +134,7 @@ fi
 # is the single source of truth; kayra-base is always required.
 desktop_depends() {
 	{
-		printf '%s\n' kayra-base
+		printf '%s\n' kayra-base kayra-repo
 		grep -vE '^[[:space:]]*(#|$)' "$REPO_ROOT/kayra-os/packages.txt"
 	} | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' |
 		grep -vE '^$|^kayra-desktop$' |
@@ -163,6 +165,26 @@ for pkg in "${PKGS[@]}"; do
 		chown "$BUILDER_USER:$BUILDER_USER" \
 			"$PACKAGES_DIR/srcpkgs/$pkg/template"
 		chmod 0644 "$PACKAGES_DIR/srcpkgs/$pkg/template"
+		continue
+	fi
+
+	if [[ $pkg == kayra-repo ]]; then
+		echo "==> preparing $pkg $version"
+		install -d -o "$BUILDER_USER" -g "$BUILDER_USER" -m 0755 \
+			"$PACKAGES_DIR/srcpkgs/$pkg"
+		sed -e "s|^homepage=.*|homepage=\"$REPO_URL\"|" \
+			"$template" >"$PACKAGES_DIR/srcpkgs/$pkg/template"
+		chown "$BUILDER_USER:$BUILDER_USER" \
+			"$PACKAGES_DIR/srcpkgs/$pkg/template"
+		chmod 0644 "$PACKAGES_DIR/srcpkgs/$pkg/template"
+		install -d -o "$BUILDER_USER" -g "$BUILDER_USER" -m 0755 \
+			"$PACKAGES_DIR/srcpkgs/$pkg/files"
+		cp -a "$TEMPLATE_DIR/$pkg/files/." \
+			"$PACKAGES_DIR/srcpkgs/$pkg/files/"
+		sed -i "s|^repository=.*|repository=$PACKAGE_REPO_URL|" \
+			"$PACKAGES_DIR/srcpkgs/$pkg/files/10-kayra.conf"
+		chown -R "$BUILDER_USER:$BUILDER_USER" \
+			"$PACKAGES_DIR/srcpkgs/$pkg/files"
 		continue
 	fi
 
@@ -265,7 +287,7 @@ echo "==> building ${PKGS[*]}"
 for pkg in "${PKGS[@]}"; do
 	echo "--> $pkg"
 	xbps_args=(-H "$XBPS_HOSTDIR" -m "$XBPS_MASTERDIR" -r kayra -j"$(nproc)")
-	if [[ $pkg == kayra-base || $pkg == kayra-desktop ]]; then
+	if [[ $pkg == kayra-base || $pkg == kayra-desktop || $pkg == kayra-repo ]]; then
 		# The base package installs scripts and data; the desktop package is
 		# a meta package. Their runtime dependencies do not need to be built
 		# inside the masterdir for packaging.

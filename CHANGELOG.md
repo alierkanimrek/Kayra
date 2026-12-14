@@ -19,6 +19,8 @@ ISO build time.
 
 ### Added
 
+- `kayra-repo` package with the signed repository URL and xbps public key, and
+  a GitHub Pages publishing workflow for `repo.kayraos.org`.
 - `kayra-migrate-user-config.sh`, a versioned per-user settings migration
   (`schema=N`) run by `kayra-session`, with bats coverage.
 - `first-boot-lib.sh`, shared by the first-boot core service and the

@@ -1,0 +1,17 @@
+# Template file for 'kayra-repo'
+pkgname=kayra-repo
+version=0.1.0
+revision=1
+archs="x86_64"
+short_desc="Kayra OS signed xbps repository configuration and key"
+maintainer="Ali E.İMREK <alierkanimrek@gmail.com>"
+license="MIT"
+homepage="https://github.com/alierkanimrek/Kayra"
+depends="xbps"
+conf_files="/etc/xbps.d/10-kayra.conf"
+
+do_install() {
+	vinstall "${FILESDIR}/10-kayra.conf" 0644 etc/xbps.d 10-kayra.conf
+	vinstall "${FILESDIR}/68:df:48:57:de:7b:b7:b9:2c:57:ef:3f:b3:7d:0d:19.plist" \
+		0644 var/db/xbps/keys "68:df:48:57:de:7b:b7:b9:2c:57:ef:3f:b3:7d:0d:19.plist"
+}

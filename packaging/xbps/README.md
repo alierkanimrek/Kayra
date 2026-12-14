@@ -76,6 +76,18 @@ is a separate stage. On a system that is missing a large part of the desktop
 set, installing `kayra-desktop` will install those dependencies as well. Use
 `xbps-install -n` first to see the download size.
 
+## Signed package repository
+
+`kayra-repo` installs `/etc/xbps.d/10-kayra.conf` pointing to
+`https://repo.kayraos.org/current` and the xbps public-key plist under
+`/var/db/xbps/keys`. The public key corresponds to the repository signing key;
+never commit the private key.
+
+`.github/workflows/publish-repo.yml` downloads the `kayra-*.xbps` assets from
+the `kayra-packages` release, signs the packages and repodata with the
+`KAYRA_XBPS_PRIVATE_KEY` secret, and deploys `current/` to GitHub Pages with
+`CNAME=repo.kayraos.org` and `.nojekyll`.
+
 ## Build
 
 Repository coordinates live in `packaging/kayra-repo.conf` (owner/repository,
