@@ -38,6 +38,15 @@ script applies the Kayra templates from `/usr/share/kayra/install/etc` and
 keeps the originals under `/var/lib/kayra/install-backup`. `REMOVE` only
 removes the Kayra service links.
 
+`kayra-base` marks user-editable package files with `conf_files=`; xbps keeps
+them on update and writes new defaults as `*.new-<version>`. Files owned by
+other packages (os-release, issue, grub, greetd, PAM, plymouth, xdg-user-dirs)
+are managed by `INSTALL`: originals are saved under
+`/var/lib/kayra/install-backup`, applied hashes under
+`/var/lib/kayra/config-state`, and user-modified files are preserved with the
+new template written to `<file>.kayra-new`. Line-level changes (`GRUB_THEME`,
+cups-pdf `Out`/`PostProcessing`) follow the same rule.
+
 `utils/kayra-xbps-build.sh` passes `-I` to xbps-src for `kayra-base`: the
 package contains scripts and data, so its runtime dependencies are metadata
 for the target system and are not built inside the masterdir. The source

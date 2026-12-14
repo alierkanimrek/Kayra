@@ -64,6 +64,9 @@ jobs:
       - name: Check installation paths
         run: utils/kayra-check-paths.sh
 
+      - name: Check config file policy
+        run: utils/kayra-check-conf-files.sh
+
       - name: Stamp version metadata
         run: |
           # shellcheck source=../packaging/kayra-repo.conf

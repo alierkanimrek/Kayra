@@ -2,23 +2,77 @@
 # INSTALL - configure Kayra OS files that are owned by other packages.
 #
 # xbps runs this script from the target root directory. Paths are therefore
-# relative to that root. The files under usr/share/kayra/install/etc are
-# copied to their final locations only when they differ; the original files
-# are kept under var/lib/kayra/install-backup.
+# relative to that root. Files under usr/share/kayra/install/etc are copied to
+# their final locations only when they differ. The original files are kept
+# under var/lib/kayra/install-backup and the hash of the last applied Kayra
+# content is kept under var/lib/kayra/config-state.
+#
+# If a target file was modified by the user (or by its owning package) after
+# the last Kayra update, it is preserved and the new template is written to
+# <file>.kayra-new instead.
 
 PATH=/usr/bin:/usr/sbin:/bin:/sbin
 export PATH
 
 backup_dir=var/lib/kayra/install-backup
+state_dir=var/lib/kayra/config-state
+
+flat_name() {
+	printf '%s' "$1" | sed 's#^/*##; s#/#_#g'
+}
+
+backup_path() {
+	bfp_name=$(flat_name "$1")
+	printf '%s/%s' "$backup_dir" "$bfp_name"
+}
+
+state_path() {
+	stp_name=$(flat_name "$1")
+	printf '%s/%s' "$state_dir" "$stp_name"
+}
+
+line_state_path() {
+	lsp_name=$(flat_name "$1")
+	printf '%s/line_%s_%s' "$state_dir" "$lsp_name" "$2"
+}
+
+file_hash() {
+	fh_value=$(sha256sum "$1" 2>/dev/null | awk '{print $1}')
+	[ -n "$fh_value" ] || return 1
+	printf '%s' "$fh_value"
+}
+
+record_state() {
+	rs_path=$(state_path "$1")
+	mkdir -p "$state_dir" || return 1
+	rs_hash=$(file_hash "$1") || return 1
+	printf '%s\n' "$rs_hash" >"$rs_path" || return 1
+}
+
+read_state() {
+	rs_path=$(state_path "$1")
+	[ -r "$rs_path" ] && sed -n '1p' "$rs_path"
+}
 
 backup_file() {
 	bf_src=$1
 	[ -e "$bf_src" ] || return 0
-	bf_safe=$(printf '%s' "$bf_src" | sed 's#^/*##; s#/#_#g')
-	bf_dst="$backup_dir/$bf_safe"
+	bf_dst=$(backup_path "$bf_src")
 	[ -e "$bf_dst" ] && return 0
 	mkdir -p "$backup_dir" || return 1
 	cp -p "$bf_src" "$bf_dst" || return 1
+}
+
+install_new_template() {
+	int_src=$1
+	int_dst=$2
+	int_mode=$3
+
+	if [ ! -f "$int_dst.kayra-new" ] || ! cmp -s "$int_src" "$int_dst.kayra-new"; then
+		install -Dm"$int_mode" "$int_src" "$int_dst.kayra-new" || return 1
+	fi
+	printf 'kayra-base: preserved modified %s; new template: %s.kayra-new\n' \
+		"$int_dst" "$int_dst"
 }
 
 install_if_different() {
@@ -28,11 +82,101 @@ install_if_different() {
 
 	[ -r "$iid_src" ] || return 0
 	if [ -f "$iid_dst" ] && cmp -s "$iid_src" "$iid_dst"; then
+		record_state "$iid_dst" || return 1
 		return 0
 	fi
+
+	if [ -f "$iid_dst" ]; then
+		iid_allowed=0
+		iid_applied=$(read_state "$iid_dst")
+		if [ -n "$iid_applied" ]; then
+			iid_current=$(file_hash "$iid_dst") || iid_current=
+			[ "$iid_current" = "$iid_applied" ] && iid_allowed=1
+		else
+			iid_bp=$(backup_path "$iid_dst")
+			if [ -e "$iid_bp" ]; then
+				cmp -s "$iid_bp" "$iid_dst" && iid_allowed=1
+			else
+				# No state and no backup: first Kayra installation.
+				iid_allowed=1
+			fi
+		fi
+
+		if [ "$iid_allowed" -ne 1 ]; then
+			install_new_template "$iid_src" "$iid_dst" "$iid_mode" || return 1
+			return 0
+		fi
+	fi
+
 	backup_file "$iid_dst" || return 1
 	install -Dm"$iid_mode" "$iid_src" "$iid_dst" || return 1
+	record_state "$iid_dst" || return 1
 	printf 'kayra-base: updated %s\n' "$iid_dst"
+}
+
+# edit_line_protected <file> <key> <sed-pattern> <desired-line> <append:yes|no>
+edit_line_protected() {
+	elp_file=$1
+	elp_key=$2
+	elp_pattern=$3
+	elp_desired=$4
+	elp_append=$5
+
+	[ -f "$elp_file" ] || return 0
+	elp_current=$(grep -m1 -E "$elp_pattern" "$elp_file" 2>/dev/null || true)
+	if [ "$elp_current" = "$elp_desired" ]; then
+		mkdir -p "$state_dir" || return 1
+		printf '%s\n' "$elp_desired" >"$(line_state_path "$elp_file" "$elp_key")" || return 1
+		return 0
+	fi
+
+	elp_state=$(line_state_path "$elp_file" "$elp_key")
+	elp_previous=
+	[ -r "$elp_state" ] && elp_previous=$(sed -n '1p' "$elp_state")
+
+	elp_allowed=0
+	if [ -z "$elp_current" ]; then
+		[ "$elp_append" = yes ] || return 0
+		elp_allowed=1
+	elif [ -z "$elp_previous" ]; then
+		# First Kayra installation: the existing line is a package default.
+		elp_allowed=1
+	elif [ "$elp_current" = "$elp_previous" ]; then
+		elp_allowed=1
+	fi
+
+	if [ "$elp_allowed" -ne 1 ]; then
+		elp_new="$elp_file.kayra-new"
+		if [ ! -f "$elp_new" ] || ! grep -qF "$elp_desired" "$elp_new" 2>/dev/null; then
+			cp -p "$elp_file" "$elp_new" || return 1
+			if [ -n "$elp_current" ]; then
+				sed -i "s|$elp_pattern.*|$elp_desired|" "$elp_new" || return 1
+			else
+				printf '\n%s\n' "$elp_desired" >>"$elp_new" || return 1
+			fi
+		fi
+		printf 'kayra-base: preserved modified %s; new line in %s.kayra-new\n' \
+			"$elp_file" "$elp_file"
+		return 0
+	fi
+
+	backup_file "$elp_file" || return 1
+	elp_owner=$(stat -c '%u:%g' "$elp_file" 2>/dev/null)
+	elp_mode=$(stat -c '%a' "$elp_file" 2>/dev/null)
+	if [ -n "$elp_current" ]; then
+		sed -i "s|$elp_pattern.*|$elp_desired|" "$elp_file" || return 1
+	else
+		printf '\n%s\n' "$elp_desired" >>"$elp_file" || return 1
+	fi
+	if [ -n "$elp_owner" ]; then
+		chown "$elp_owner" "$elp_file" 2>/dev/null || true
+	fi
+	if [ -n "$elp_mode" ]; then
+		chmod "$elp_mode" "$elp_file" 2>/dev/null || true
+	fi
+	mkdir -p "$state_dir" || return 1
+	printf '%s\n' "$elp_desired" >"$elp_state" || return 1
+	printf 'kayra-base: updated %s\n' "$elp_file"
 }
 
 set_grub_theme() {
@@ -40,22 +184,8 @@ set_grub_theme() {
 	gt_theme='/boot/grub/themes/kayra/theme.txt'
 
 	[ -f "$gt_grub" ] || return 0
-	grep -q "^GRUB_THEME=\"$gt_theme\"$" "$gt_grub" && return 0
-	backup_file "$gt_grub" || return 1
-	gt_owner=$(stat -c '%u:%g' "$gt_grub" 2>/dev/null)
-	gt_mode=$(stat -c '%a' "$gt_grub" 2>/dev/null)
-	if grep -q '^GRUB_THEME=' "$gt_grub"; then
-		sed -i "s#^GRUB_THEME=.*#GRUB_THEME=\"$gt_theme\"#" "$gt_grub" || return 1
-	else
-		printf '\nGRUB_THEME="%s"\n' "$gt_theme" >>"$gt_grub" || return 1
-	fi
-	if [ -n "$gt_owner" ]; then
-		chown "$gt_owner" "$gt_grub" 2>/dev/null || true
-	fi
-	if [ -n "$gt_mode" ]; then
-		chmod "$gt_mode" "$gt_grub" 2>/dev/null || true
-	fi
-	printf 'kayra-base: set GRUB_THEME in %s\n' "$gt_grub"
+	edit_line_protected "$gt_grub" GRUB_THEME '^GRUB_THEME=.*' \
+		"GRUB_THEME=\"$gt_theme\"" yes
 }
 
 setup_os_release() {
@@ -121,32 +251,12 @@ setup_pipewire_cups() {
 
 	pc_conf=etc/cups/cups-pdf.conf
 	[ -r "$pc_conf" ] || return 0
-	backup_file "$pc_conf" || return 1
-	pc_owner=$(stat -c '%u:%g' "$pc_conf" 2>/dev/null)
-	pc_mode=$(stat -c '%a' "$pc_conf" 2>/dev/null)
 
-	if ! grep -q '^Out .*\.local/share/kayra/print/' "$pc_conf"; then
-		# shellcheck disable=SC2016 # ${HOME} is expanded by cups-pdf.
-		sed -i 's|^#*Out .*|Out ${HOME}/.local/share/kayra/print/|' "$pc_conf" ||
-			return 1
-	fi
-
-	if ! grep -q '^PostProcessing /usr/libexec/kayra-cups-pdf/print-to-xdg$' "$pc_conf"; then
-		if grep -q '^#*PostProcessing' "$pc_conf"; then
-			sed -i 's|^#*PostProcessing.*|PostProcessing /usr/libexec/kayra-cups-pdf/print-to-xdg|' "$pc_conf" ||
-				return 1
-		else
-			printf '\nPostProcessing /usr/libexec/kayra-cups-pdf/print-to-xdg\n' \
-				>>"$pc_conf" || return 1
-		fi
-	fi
-
-	if [ -n "$pc_owner" ]; then
-		chown "$pc_owner" "$pc_conf" 2>/dev/null || true
-	fi
-	if [ -n "$pc_mode" ]; then
-		chmod "$pc_mode" "$pc_conf" 2>/dev/null || true
-	fi
+	# shellcheck disable=SC2016 # ${HOME} is expanded by cups-pdf.
+	edit_line_protected "$pc_conf" Out '^#*Out .*' \
+		'Out ${HOME}/.local/share/kayra/print/' no || return 1
+	edit_line_protected "$pc_conf" PostProcessing '^#*PostProcessing.*' \
+		'PostProcessing /usr/libexec/kayra-cups-pdf/print-to-xdg' yes || return 1
 }
 
 migrate_old_tree() {

@@ -19,6 +19,10 @@ ISO build time.
 
 ### Changed
 
+- `kayra-base` now protects user-edited configuration files: `conf_files` for
+  package-owned defaults and hash/line state under
+  `/var/lib/kayra/config-state` for files owned by other packages. New
+  templates are staged as `*.kayra-new` instead of overwriting user changes.
 - Removed `libreoffice-fonts` from `kayra-os/packages.txt`; it pulled the
   large `noto-fonts-*` set and other office fonts into the desktop image.
 - Kayra files moved from `/usr/local` to `/usr`. Existing installations

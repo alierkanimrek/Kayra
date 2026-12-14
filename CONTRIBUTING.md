@@ -54,6 +54,9 @@ utils/kayra-check-translations.sh
 
 # Eski /usr/local yolları
 utils/kayra-check-paths.sh
+
+# conf_files politikası
+utils/kayra-check-conf-files.sh
 ```
 
 Büyük kaynak arşivleri Git LFS ile izlenir (`assets/` altındaki `.tar.*` ve
