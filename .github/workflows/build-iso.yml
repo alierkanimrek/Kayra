@@ -171,8 +171,8 @@ jobs:
             echo "::error::rootfs is missing /etc/runit/runsvdir"
             exit 1
           }
-          debugfs -R 'cat /etc/group' "$rootfs" 2>/dev/null | grep -q '^tss:' || {
-            echo "::error::rootfs is missing tss group"
+          debugfs -R 'cat /etc/group' "$rootfs" 2>/dev/null | grep -q '^_tss:' || {
+            echo "::error::rootfs is missing _tss group"
             exit 1
           }
 
