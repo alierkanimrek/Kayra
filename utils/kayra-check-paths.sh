@@ -19,7 +19,7 @@ REPO_ROOT=$(cd -- "$(dirname -- "$0")/.." && pwd -P)
 cd "$REPO_ROOT" || exit 1
 
 pattern='/usr/local/(bin|lib/kayra|libexec|share/kayra)'
-allow='^(docs/dagitim-analizi\.md|kayra-os/rootfs/usr/bin/kayra-migrate-usr-local|utils/kayra-deploy|utils/kayra-check-paths\.sh):'
+allow='^(docs/distribution-analysis\.md|kayra-os/rootfs/usr/bin/kayra-migrate-usr-local|utils/kayra-deploy|utils/kayra-check-paths\.sh):'
 
 matches=$(grep -rInE "$pattern" \
     kayra-os/rootfs utils packaging tests \

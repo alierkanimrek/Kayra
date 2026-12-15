@@ -1,0 +1,12 @@
+--- a/installer.sh
++++ b/installer.sh
+@@ -1484,8 +1484,7 @@ menu_install() {
+     # install bootloader.
+     set_bootloader
+ 
+-    # menu for enabling services
+-    menu_services
++    # Kayra OS: service selection menu disabled.
+ 
+     sync && sync && sync
+ 

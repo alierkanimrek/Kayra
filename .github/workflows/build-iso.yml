@@ -34,7 +34,7 @@ jobs:
           sudo apt-get install -y \
             git make gcc \
             xorriso squashfs-tools syslinux syslinux-utils \
-            dosfstools parted mtools lz4 wget shellcheck bats patch \
+            dosfstools e2fsprogs parted mtools lz4 wget shellcheck bats patch \
             qemu-system-x86 gnupg
 
       - name: Check shell components
@@ -91,18 +91,6 @@ jobs:
           tar xf "$archive" -C "$HOME/XBPS"
           echo "$HOME/XBPS/usr/bin" >> "$GITHUB_PATH"
 
-      - name: Fetch Kayra packages
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p localrepo
-          gh release download kayra-packages \
-            --repo "${{ github.repository }}" \
-            --dir localrepo \
-            --pattern 'kayra-*.xbps' \
-            --clobber
-          xbps-rindex -a localrepo/*.xbps
-
       - name: Clone void-mklive
         run: |
           git clone https://github.com/void-linux/void-mklive.git
@@ -110,10 +98,19 @@ jobs:
           git checkout --detach "$MKLIVE_COMMIT"
           make
 
+      - name: Apply Kayra OS customizations
+        run: |
+          mkdir -p void-mklive/dracut.new.root
+          cp -r kayra-os/rootfs/. void-mklive/dracut.new.root/
+          sudo chown -R root:root void-mklive/dracut.new.root
+          chmod +x void-mklive/dracut.new.root/etc/runit/core-services/*.sh
+
       - name: Prepare Kayra void-installer
         run: |
           cd void-mklive
           patch -p1 < ../packaging/iso/kayra-installer.patch
+          patch -p1 < ../packaging/iso/kayra-installer-default-user.patch
+          patch -p1 < ../packaging/iso/kayra-installer-no-services.patch
           mkdir -p installer-include/usr/bin
           VER=$(git describe --tags 2>/dev/null || echo custom)
           sed "s/@@MKLIVE_VERSION@@/${VER}/" installer.sh > installer-include/usr/bin/void-installer
@@ -121,20 +118,29 @@ jobs:
 
       - name: Build Kayra OS ISO
         run: |
+          set -o pipefail
           cd void-mklive
-          # kayra-desktop depends on every package in packages.txt plus
-          # kayra-base and kayra-repo; mklive always adds base-system.
-          PKGS="kayra-desktop"
+          # The ISO uses the rootfs overlay and Void packages only; Kayra xbps
+          # packages are excluded from the installer image.
+          PKGS=$(sed 's/^[[:space:]]*//; s/[[:space:]]*$//' ../kayra-os/packages.txt |
+            grep -vE '^(#|$)|^kayra-' | tr '\n' ' ')
           echo "Packages: $PKGS"
+          log="${RUNNER_TEMP:-/tmp}/mklive.log"
           sudo -E env "PATH=$PATH" ./mklive.sh -a x86_64 \
-            -r "$GITHUB_WORKSPACE/localrepo" \
             -r "https://repo-default.voidlinux.org/current/multilib" \
             -r "https://repo-default.voidlinux.org/current/nonfree" \
             -r "https://repo-default.voidlinux.org/current/multilib/nonfree" \
+            -I dracut.new.root \
             -I installer-include \
             -C "live.autologin quiet splash" \
             -p "$PKGS" \
-            -g "linux-firmware-intel linux-firmware-nvidia linux-firmware-amd linux-firmware-network"
+            -g "linux-firmware-intel linux-firmware-nvidia linux-firmware-amd linux-firmware-network" \
+            2>&1 | tee "$log"
+          if grep -Eq 'ERROR: .*INSTALL script failed|runsvdir.*No such file or directory' "$log"; then
+            echo "::error::ISO build reported package configuration or runsvdir errors"
+            grep -E 'ERROR: .*INSTALL script failed|runsvdir.*No such file or directory' "$log"
+            exit 1
+          fi
 
       - name: Smoke test ISO structure
         run: |
@@ -146,6 +152,30 @@ jobs:
               exit 1
             }
 
+      - name: Smoke test ISO rootfs
+        run: |
+          set -euo pipefail
+          iso=$(find void-mklive -maxdepth 1 -name '*.iso' -print -quit)
+          [ -n "$iso" ] || { echo "::error::no ISO was produced"; exit 1; }
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          xorriso -osirrox on -indev "$iso" \
+            -extract /LiveOS/squashfs.img "$work/squashfs.img" >/dev/null 2>&1
+          unsquashfs -d "$work/squash" "$work/squashfs.img" >/dev/null 2>&1
+          rootfs="$work/squash/LiveOS/rootfs.img"
+          [ -f "$rootfs" ] || {
+            echo "::error::rootfs.img not found in squashfs image"
+            exit 1
+          }
+          debugfs -R 'ls /etc/runit' "$rootfs" 2>/dev/null | grep -qw runsvdir || {
+            echo "::error::rootfs is missing /etc/runit/runsvdir"
+            exit 1
+          }
+          debugfs -R 'cat /etc/group' "$rootfs" 2>/dev/null | grep -q '^tss:' || {
+            echo "::error::rootfs is missing tss group"
+            exit 1
+          }
+
       - name: Smoke test ISO in QEMU
         run: |
           iso=$(find void-mklive -maxdepth 1 -name '*.iso' -print -quit)
@@ -153,14 +183,14 @@ jobs:
           timeout 180 qemu-system-x86_64 \
             -m 2048 -smp 2 -nographic -monitor none -no-reboot \
             -cdrom "$iso" -boot d > qemu.log 2>&1 || rc=$?
-          if grep -qi 'no bootable device' qemu.log; then
+          if grep -qiE 'no bootable device|runsvchdir: fatal|unable to chdir|kernel panic|failed to mount' qemu.log; then
             cat qemu.log
-            echo "::error::QEMU did not find a bootable device"
+            echo "::error::QEMU boot failed"
             exit 1
           fi
-          if [ "$rc" -ne 0 ] && [ "$rc" -ne 124 ]; then
+          if [ "$rc" -ne 124 ]; then
             cat qemu.log
-            echo "::error::QEMU exited with status $rc"
+            echo "::error::QEMU exited unexpectedly with status $rc"
             exit 1
           fi
 

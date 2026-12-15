@@ -1,0 +1,20 @@
+--- a/installer.sh
++++ b/installer.sh
+@@ -686,7 +686,7 @@
+ 
+     while true; do
+         _preset=$(get_option USERLOGIN)
+-        [ -z "$_preset" ] && _preset="void"
++        [ -z "$_preset" ] && _preset="kayra"
+         DIALOG --inputbox "Enter a primary login name:" ${INPUTSIZE} "$_preset"
+         if [ $? -eq 0 ]; then
+             _userlogin="$(cat $ANSWER)"
+@@ -707,7 +707,7 @@
+ 
+     while true; do
+         _preset=$(get_option USERNAME)
+-        [ -z "$_preset" ] && _preset="Void User"
++        [ -z "$_preset" ] && _preset="Kayra User"
+         DIALOG --inputbox "Enter a display name for login '$(get_option USERLOGIN)' :" \
+             ${INPUTSIZE} "$_preset"
+         if [ $? -eq 0 ]; then
