@@ -1,0 +1,98 @@
+[
+  {
+    "version": "0.1.0",
+    "pretty_codename": "Şişli",
+    "codename": "sisli",
+    "iso_tag": ""
+  },
+  {
+    "version": "0.2.0",
+    "pretty_codename": "Bandırma",
+    "codename": "bandirma",
+    "iso_tag": ""
+  },
+  {
+    "version": "0.3.0",
+    "pretty_codename": "Havza",
+    "codename": "havza",
+    "iso_tag": ""
+  },
+  {
+    "version": "0.4.0",
+    "pretty_codename": "Amasya",
+    "codename": "amasya",
+    "iso_tag": ""
+  },
+  {
+    "version": "0.5.0",
+    "pretty_codename": "Erzurum",
+    "codename": "erzurum",
+    "iso_tag": ""
+  },
+  {
+    "version": "0.6.0",
+    "pretty_codename": "Sivas",
+    "codename": "sivas",
+    "iso_tag": ""
+  },
+  {
+    "version": "1.0.0",
+    "pretty_codename": "Ankara",
+    "codename": "ankara",
+    "iso_tag": ""
+  },
+  {
+    "version": "1.1.0",
+    "pretty_codename": "Meclis",
+    "codename": "meclis",
+    "iso_tag": ""
+  },
+  {
+    "version": "1.2.0",
+    "pretty_codename": "İnönü",
+    "codename": "inonu",
+    "iso_tag": ""
+  },
+  {
+    "version": "1.3.0",
+    "pretty_codename": "Sakarya",
+    "codename": "sakarya",
+    "iso_tag": ""
+  },
+  {
+    "version": "1.4.0",
+    "pretty_codename": "Kocatepe",
+    "codename": "kocatepe",
+    "iso_tag": ""
+  },
+  {
+    "version": "1.5.0",
+    "pretty_codename": "Dumlupınar",
+    "codename": "dumlupinar",
+    "iso_tag": ""
+  },
+  {
+    "version": "1.6.0",
+    "pretty_codename": "Mudanya",
+    "codename": "mudanya",
+    "iso_tag": ""
+  },
+  {
+    "version": "1.7.0",
+    "pretty_codename": "Lozan",
+    "codename": "lozan",
+    "iso_tag": ""
+  },
+  {
+    "version": "1.8.0",
+    "pretty_codename": "Çankaya",
+    "codename": "cankaya",
+    "iso_tag": ""
+  },
+  {
+    "version": "2.0.0",
+    "pretty_codename": "Cumhuriyet",
+    "codename": "cumhuriyet",
+    "iso_tag": ""
+  }
+]
