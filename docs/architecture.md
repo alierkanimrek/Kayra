@@ -128,16 +128,18 @@ retried on the next boot.
 
 ## Packaging and ISO
 
-- The ISO is built with `void-mklive`. `kayra-os/rootfs/` is currently
-  added as a raw overlay with `-I`; Kayra `.xbps` packages are also
-  installed from a local repository.
-- Existing `kayra-*` packages only cover the theme, font and artwork.
-  Kayra scripts/services are not packaged yet, so
-  `xbps-install -Su` does not update them on installed systems.
-- Target architecture: `kayra-base` moved under `/usr`, a
-  `kayra-desktop` meta package, a signed xbps repository and package
-  INSTALL/REMOVE scripts. Details and ordering are in
-  `docs/distribution-analysis.md`.
+- The ISO is built with `void-mklive`. `kayra-os/rootfs/` is added as a
+  raw overlay with `-I`; Kayra `.xbps` packages are excluded from the
+  installer image. The desktop assets (artwork, GTK themes and the Nerd
+  font) are staged from `assets/` into the overlay at build time.
+- `void-installer` is patched for Kayra: only local installation is
+  offered (no network/source/mirror selection), the service and user
+  group selection menus are disabled, and the login defaults are preset.
+- The live ISO boots with `plymouth.enable=0`; the installed system
+  keeps the Plymouth splash configuration.
+- Existing `kayra-*` packages cover the theme, font and artwork, and
+  `kayra-base` packages the Kayra tree for repository installations.
+  Details and ordering are in `docs/distribution-analysis.md`.
 
 ## Extension points
 

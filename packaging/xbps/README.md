@@ -181,9 +181,10 @@ template; the script fails when they differ.
 
 ## ISO
 
-`.github/workflows/build-iso.yml` installs `kayra-desktop` from the local
-repository built from the `kayra-packages` release. `kayra-desktop` pulls
-`kayra-base` and `kayra-repo`, so the ISO and installed systems use the same
-packages and repository configuration. `packaging/iso/kayra-installer.patch`
-adds `kayra-desktop` to the network installation source and keeps the Kayra
-repository configuration and public key in the target system.
+`.github/workflows/build-iso.yml` builds the ISO from the rootfs overlay and
+Void packages only; `kayra-*` packages are excluded from the ISO image.
+Artwork, GTK themes and the Symbols Nerd Font are staged from `assets/` into
+the overlay at build time so the live image and installed systems have the
+theme, wallpaper and icon glyphs. The `void-installer` patches brand the
+installer, preset the login defaults, remove the network/source/mirror
+selections, and disable the service and user group selection menus.

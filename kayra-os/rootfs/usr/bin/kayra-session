@@ -16,6 +16,7 @@
 #   6. Flatpak export paths (XDG_DATA_DIRS)
 #   7. kayra-session-env.sh (LANG, LANGUAGE, unset LC_ALL)
 #   8. the compositor, on the existing session bus or in dbus-run-session
+#      (WLR_RENDERER_ALLOW_SOFTWARE permits the wlroots software fallback)
 #
 # Logs:
 #   ~/.local/var/log/kayra-session.log   this launcher
@@ -162,6 +163,11 @@ if ! command -v "$COMPOSITOR" >/dev/null 2>&1; then
     log "error: compositor not found: $COMPOSITOR"
     exit 1
 fi
+
+# Allow wlroots to fall back to software rendering when no hardware EGL or
+# Vulkan device is usable (for example a VM without 3D acceleration). Hardware
+# renderers are still preferred when they are available.
+export WLR_RENDERER_ALLOW_SOFTWARE=1
 
 log "LANG=${LANG:-} LANGUAGE=${LANGUAGE:-} compositor=$COMPOSITOR"
 

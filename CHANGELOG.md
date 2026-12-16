@@ -29,6 +29,16 @@ ISO build time.
 
 ### Changed
 
+- ISO live boot disables Plymouth (`plymouth.enable=0`) and keeps the
+  splash configuration for installed systems.
+- ISO build stages the Kayra artwork, GTK themes and Symbols Nerd Font from
+  `assets/` into the overlay, fixing the missing Sway wallpaper and Waybar
+  icon glyphs on installed systems.
+- `kayra-session` permits the wlroots software renderer fallback for systems
+  without a usable hardware EGL/Vulkan device.
+- `void-installer` no longer shows the network, source and mirror selections
+  or the user group checklist; the first-boot group setup grants the required
+  groups.
 - `kayra-base` now protects user-edited configuration files: `conf_files` for
   package-owned defaults and hash/line state under
   `/var/lib/kayra/config-state` for files owned by other packages. New

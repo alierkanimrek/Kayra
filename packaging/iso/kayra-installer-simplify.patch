@@ -1,0 +1,84 @@
+--- a/installer.sh
++++ b/installer.sh
+@@ -681,7 +681,6 @@
+
+ menu_useraccount() {
+     local _firstpass _secondpass _desc _again
+-    local _groups _status _group _checklist
+     local _preset _userlogin
+
+     while true; do
+@@ -747,37 +746,10 @@
+         fi
+     done
+
+-    _groups="wheel,audio,video,floppy,cdrom,optical,kvm,users,xbuilder"
+-    while true; do
+-        _desc="Select group membership for login '$(get_option USERLOGIN)':"
+-        for _group in $(cat /etc/group); do
+-            _gid="$(echo ${_group} | cut -d: -f3)"
+-            _group="$(echo ${_group} | cut -d: -f1)"
+-            _status="$(echo ${_groups} | grep -w ${_group})"
+-            if [ -z "${_status}" ]; then
+-                _status=off
+-            else
+-                _status=on
+-            fi
+-            # ignore the groups of root, existing users, and package groups
+-            if [[ "${_gid}" -ge 1000 || "${_group}" = "_"* || "${_group}" =~ ^(root|nogroup|chrony|dbus|lightdm|polkitd)$ ]]; then
+-                continue
+-            fi
+-            if [ -z "${_checklist}" ]; then
+-                _checklist="${_group} ${_group}:${_gid} ${_status}"
+-            else
+-                _checklist="${_checklist} ${_group} ${_group}:${_gid} ${_status}"
+-            fi
+-        done
+-        DIALOG --no-tags --checklist "${_desc}" 20 60 18 ${_checklist}
+-        if [ $? -eq 0 ]; then
+-            set_option USERGROUPS $(cat $ANSWER | sed -e's| |,|g')
+-            USERGROUPS_DONE=1
+-            break
+-        else
+-            return
+-        fi
+-    done
++    # Kayra OS: group membership selection is disabled. The first-boot
++    # setup grants the required desktop and administration groups.
++    set_option USERGROUPS "wheel,audio,video,floppy,cdrom,optical,kvm,users"
++    USERGROUPS_DONE=1
+ }
+
+ set_useraccount() {
+@@ -1539,9 +1511,6 @@
+             --title " Kayra OS installation menu " \
+             --menu "$MENULABEL" 10 70 0 \
+             "Keyboard" "Set system keyboard" \
+-            "Network" "Set up the network" \
+-            "Source" "Set source installation" \
+-            "Mirror" "Select XBPS mirror" \
+             "Hostname" "Set system hostname" \
+             "Timezone" "Set system time zone" \
+             "RootPassword" "Set system root password" \
+@@ -1558,9 +1527,6 @@
+             --title " Kayra OS installation menu " \
+             --menu "$MENULABEL" 10 70 0 \
+             "Keyboard" "Set system keyboard" \
+-            "Network" "Set up the network" \
+-            "Source" "Set source installation" \
+-            "Mirror" "Select XBPS mirror" \
+             "Hostname" "Set system hostname" \
+             "Locale" "Set system locale" \
+             "Timezone" "Set system time zone" \
+@@ -1584,10 +1550,7 @@
+     fi
+
+     case $(cat $ANSWER) in
+-        "Keyboard") menu_keymap && [ -n "$KEYBOARD_DONE" ] && DEFITEM="Network";;
+-        "Network") menu_network && [ -n "$NETWORK_DONE" ] && DEFITEM="Source";;
+-        "Source") menu_source && [ -n "$SOURCE_DONE" ] && DEFITEM="Mirror";;
+-        "Mirror") menu_mirror && [ -n "$MIRROR_DONE" ] && DEFITEM="Hostname";;
++        "Keyboard") menu_keymap && [ -n "$KEYBOARD_DONE" ] && DEFITEM="Hostname";;
+         "Hostname") menu_hostname && [ -n "$HOSTNAME_DONE" ] && DEFITEM="$AFTER_HOSTNAME";;
+         "Locale") menu_locale && [ -n "$LOCALE_DONE" ] && DEFITEM="Timezone";;
+         "Timezone") menu_timezone && [ -n "$TIMEZONE_DONE" ] && DEFITEM="RootPassword";;

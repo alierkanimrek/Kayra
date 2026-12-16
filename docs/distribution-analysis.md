@@ -95,19 +95,20 @@ HTTPS repository is an alternative but not recommended.)
 
 ---
 
-## 3. Unclear installation path (void-installer)
+## 3. Installation path (void-installer)
 
-**Status:** The ISO ships the standard `void-installer`. If "Network" is
-selected as the source, a plain Void system is installed from the Void
-repository; the Kayra overlay and `kayra-*` packages are not included.
+**Status:** The ISO patches `void-installer` to install only from the
+local live image. The network, source and mirror selections and the
+service and user group selection menus are removed. Desktop assets are
+staged into the live rootfs at ISO build time and copied to the target by
+the local installation.
 
-**Root cause:** No Kayra-specific installation path is defined.
+**Root cause:** No Kayra-specific installation path was defined.
 
-**Solution proposals:**
-- Patch the installer to leave only the "Local" source, or add the
-  Kayra repository + `kayra-desktop` to the Network installation.
+**Solution proposals (future):**
+- Once item 1 is solved, add the Kayra repository + `kayra-desktop` to a
+  network installation path if remote installation is needed.
 - Or write a separate installation wizard.
-- Once item 1 is solved, the issue becomes much easier.
 
 ---
 

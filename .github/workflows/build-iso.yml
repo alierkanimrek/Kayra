@@ -35,7 +35,7 @@ jobs:
             git make gcc \
             xorriso squashfs-tools syslinux syslinux-utils \
             dosfstools e2fsprogs parted mtools lz4 wget shellcheck bats patch \
-            qemu-system-x86 gnupg
+            unzip qemu-system-x86 gnupg
 
       - name: Check shell components
         run: |
@@ -102,7 +102,32 @@ jobs:
         run: |
           mkdir -p void-mklive/dracut.new.root
           cp -r kayra-os/rootfs/. void-mklive/dracut.new.root/
-          chmod +x void-mklive/dracut.new.root/etc/runit/core-services/*.sh
+          # The ISO uses the overlay and Void packages only, so stage the
+          # Kayra desktop assets (artwork, themes, Nerd font) from the
+          # repository assets at build time instead of installing the Kayra
+          # xbps packages.
+          set -euo pipefail
+          root=void-mklive/dracut.new.root
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          tar -xzf assets/kayra-artwork.tar.gz -C "$work"
+          install -d "$root/usr/share/backgrounds/kayra" \
+            "$root/usr/share/kayra/logos" \
+            "$root/usr/share/icons/hicolor"
+          cp -a "$work/kayra-artwork/backgrounds/." "$root/usr/share/backgrounds/kayra/"
+          cp -a "$work/kayra-artwork/logo/." "$root/usr/share/kayra/logos/"
+          cp -a "$work/kayra-artwork/icons/." "$root/usr/share/icons/hicolor/"
+          mkdir -p "$work/theme-dark" "$work/theme-light"
+          unzip -q assets/themes/kayra-gtk-theme.zip -d "$work/theme-dark"
+          unzip -q assets/themes/kayra-gtk-theme-light.zip -d "$work/theme-light"
+          install -d "$root/usr/share/themes"
+          cp -a "$work/theme-dark/Kayra" "$root/usr/share/themes/"
+          cp -a "$work/theme-light/Kayra-light" "$root/usr/share/themes/"
+          tar -xJf assets/fonts/NerdFontsSymbolsOnly.tar.xz -C "$work" \
+            SymbolsNerdFontMono-Regular.ttf
+          install -D -m 0644 "$work/SymbolsNerdFontMono-Regular.ttf" \
+            "$root/usr/share/fonts/TTF/SymbolsNerdFontMono-Regular.ttf"
+          chmod +x "$root/etc/runit/core-services/"*.sh
           sudo chown -R root:root void-mklive/dracut.new.root
 
       - name: Prepare Kayra void-installer
@@ -111,6 +136,7 @@ jobs:
           patch -p1 < ../packaging/iso/kayra-installer.patch
           patch -p1 < ../packaging/iso/kayra-installer-default-user.patch
           patch -p1 < ../packaging/iso/kayra-installer-no-services.patch
+          patch -p1 < ../packaging/iso/kayra-installer-simplify.patch
           mkdir -p installer-include/usr/bin
           VER=$(git describe --tags 2>/dev/null || echo custom)
           sed "s/@@MKLIVE_VERSION@@/${VER}/" installer.sh > installer-include/usr/bin/void-installer
@@ -132,7 +158,7 @@ jobs:
             -r "https://repo-default.voidlinux.org/current/multilib/nonfree" \
             -I dracut.new.root \
             -I installer-include \
-            -C "live.autologin quiet splash" \
+            -C "live.autologin quiet plymouth.enable=0" \
             -p "$PKGS" \
             -g "linux-firmware-intel linux-firmware-nvidia linux-firmware-amd linux-firmware-network" \
             2>&1 | tee "$log"
@@ -175,6 +201,19 @@ jobs:
             echo "::error::rootfs is missing _tss group"
             exit 1
           }
+          for path in \
+            /usr/share/backgrounds/kayra/kayra-masaustu-3840x2160.png \
+            /usr/share/backgrounds/kayra/kayra-grub-1920x1080.png \
+            /usr/share/themes/Kayra/gtk-3.0/gtk.css \
+            /usr/share/themes/Kayra-light/gtk-3.0/gtk.css \
+            /usr/share/fonts/TTF/SymbolsNerdFontMono-Regular.ttf \
+            /usr/share/icons/hicolor/48x48/apps/kayra.png; do
+            debugfs -R "stat $path" "$rootfs" 2>/dev/null |
+              grep -q 'Type: regular' || {
+              echo "::error::rootfs is missing $path"
+              exit 1
+            }
+          done
 
       - name: Smoke test ISO in QEMU
         run: |
