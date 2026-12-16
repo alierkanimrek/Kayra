@@ -308,7 +308,7 @@ cmd_icon() {
         # Waybar strips one trailing newline, so empty output would keep the
         # previous icon. Print a non-existent path instead: loading it fails and
         # the image module hides the slot.
-        printf '%s\n' "$HOME/.config/kayra/app-pins.none"
+        printf '%s\n' "$HOME/.config/kayra/app-pins.none" 2>/dev/null
         exit 0
     fi
 
@@ -317,13 +317,13 @@ cmd_icon() {
         resolved=$(resolve_icon "$CMD_ICON_NAME")
         [ -n "$resolved" ] || resolved=$(resolve_icon application-x-executable)
         [ -n "$resolved" ] || exit 0
-        printf '%s\n%s\n' "$resolved" "$(tooltip_with_shortcut "$n" "${line#cmd:}")"
+        printf '%s\n%s\n' "$resolved" "$(tooltip_with_shortcut "$n" "${line#cmd:}")" 2>/dev/null
         exit 0
     fi
 
     path="$line"
     if [ ! -f "$path" ]; then
-        printf '%s\n' "$HOME/.config/kayra/app-pins.none"
+        printf '%s\n' "$HOME/.config/kayra/app-pins.none" 2>/dev/null
         exit 0
     fi
     icon=$(desktop_field "$path" Icon)
@@ -331,7 +331,7 @@ cmd_icon() {
     resolved=$(resolve_icon "$icon")
     [ -n "$resolved" ] || resolved=$(resolve_icon application-x-executable)
     [ -n "$resolved" ] || exit 0
-    printf '%s\n%s\n' "$resolved" "$(tooltip_with_shortcut "$n" "$name")"
+    printf '%s\n%s\n' "$resolved" "$(tooltip_with_shortcut "$n" "$name")" 2>/dev/null
 }
 
 cmd_launch() {

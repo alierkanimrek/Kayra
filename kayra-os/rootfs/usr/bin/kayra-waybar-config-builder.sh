@@ -30,7 +30,7 @@
 #
 # Usage: kayra-waybar-config-builder.sh
 #
-# Used commands: grep, sed, sort, mktemp, mv, rm, mkdir
+# Used commands: grep, sed, sort, mktemp, mv, rm, mkdir, cmp
 # Used libraries: klog.sh, i18n.sh, keybindings.sh, settings-conf.sh
 #
 
@@ -159,6 +159,11 @@ fi
 LEFT_OVER=$(grep -oE '{{([A-Za-z0-9_]+|KEYBIND:[A-Za-z0-9_]+)}}' "$TMP_OUT" | sort -u | tr '\n' ' ')
 if [[ -n "$LEFT_OVER" ]]; then
     log WARN "Untranslated markers in the config: $LEFT_OVER"
+fi
+
+if [ -f "$OUT" ] && cmp -s "$TMP_OUT" "$OUT"; then
+    rm -f "$TMP_OUT"
+    exit 0
 fi
 
 mv "$TMP_OUT" "$OUT" || {

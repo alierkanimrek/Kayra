@@ -141,6 +141,7 @@ jobs:
           VER=$(git describe --tags 2>/dev/null || echo custom)
           sed "s/@@MKLIVE_VERSION@@/${VER}/" installer.sh > installer-include/usr/bin/void-installer
           chmod 755 installer-include/usr/bin/void-installer
+          sudo chown -R root:root installer-include
 
       - name: Build Kayra OS ISO
         run: |
@@ -201,6 +202,13 @@ jobs:
             echo "::error::rootfs is missing _tss group"
             exit 1
           }
+          for path in / /usr /usr/bin /etc /usr/lib /usr/share; do
+            debugfs -R "stat $path" "$rootfs" 2>/dev/null |
+              grep -Eq 'User:[[:space:]]+0[[:space:]]+Group:[[:space:]]+0' || {
+              echo "::error::rootfs $path is not owned by root:root"
+              exit 1
+            }
+          done
           for path in \
             /usr/share/backgrounds/kayra/kayra-masaustu-3840x2160.png \
             /usr/share/backgrounds/kayra/kayra-grub-1920x1080.png \

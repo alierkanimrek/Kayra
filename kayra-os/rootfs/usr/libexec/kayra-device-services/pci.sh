@@ -54,13 +54,14 @@ pci_bind_driver() {  # pci_bind_driver <slot> <driver>
 }
 
 pci_bind_module() {  # pci_bind_module <slot> <module>
-    local slot=$1 module=$2 path dir
+    local slot=$1 module=${2//-/_} path dir current
 
     path=$(pci_dev_path "$slot")
     [ -d "$path" ] || return 1
 
     if [ -L "$path/driver" ]; then
-        [ "$(pci_module_name "$slot" 2>/dev/null || true)" = "$module" ] && return 0
+        current=$(pci_module_name "$slot" 2>/dev/null || true)
+        [ "${current//-/_}" = "$module" ] && return 0
         return 1
     fi
 
@@ -75,7 +76,10 @@ pci_bind_module() {  # pci_bind_module <slot> <module>
 }
 
 pci_verify_module() {  # pci_verify_module <slot> <module>
-    [ "$(pci_module_name "$1" 2>/dev/null || true)" = "$2" ]
+    local module=${2//-/_} current
+
+    current=$(pci_module_name "$1" 2>/dev/null || true)
+    [ "${current//-/_}" = "$module" ]
 }
 
 pci_candidates() {  # pci_candidates <slot>

@@ -15,13 +15,14 @@
 #
 # A false value writes empty motion files, so the imported rules disappear
 # without touching the hand written style.css files. The running Waybar and
-# SwayNC are reloaded afterwards.
+# SwayNC are reloaded only when a generated file actually changed.
 #
 # Usage: kayra-animations-apply.sh
 #
 # Used libraries: klog.sh, settings-conf.sh
 # Used commands: awk, cat, cmp, mktemp, mv, chmod, mkdir, pkill,
-#                swaync-client, gsettings, kayra-waybar-config-builder.sh
+#                swaync-client, gsettings, stat,
+#                kayra-waybar-config-builder.sh
 #
 
 set -uo pipefail
@@ -48,6 +49,9 @@ case "$animations" in
     false) enabled=0 ;;
     *) enabled=1 ;;
 esac
+
+# Set to 1 when any generated file changes; controls the running shell reload.
+changed=0
 
 # write_atomic <target>
 # Replaces the target with the standard input when the content changed.
@@ -76,6 +80,7 @@ write_atomic() {
         log ERROR "cannot replace $target"
         return 1
     }
+    changed=1
     return 0
 }
 
@@ -88,6 +93,7 @@ update_gtk_ini() {
 
     if [ ! -f "$file" ]; then
         printf '[Settings]\ngtk-enable-animations=%s\n' "$value" > "$file" || return 1
+        changed=1
         return 0
     fi
 
@@ -128,6 +134,7 @@ update_gtk_ini() {
         log ERROR "cannot replace $file"
         return 1
     }
+    changed=1
     return 0
 }
 
@@ -210,6 +217,8 @@ fi
 # --- Waybar drawer duration ----------------------------------------------
 # The duration is part of the generated Waybar config, not of the stylesheet,
 # so the config has to be rebuilt before the bar is reloaded.
+waybar_config="$WAYBAR_DIR/config.jsonc"
+waybar_before=$(stat -c '%i:%y:%s' "$waybar_config" 2>/dev/null || true)
 if [ -x "$BUILDER" ]; then
     if ! "$BUILDER"; then
         log WARN "could not rebuild the Waybar config"
@@ -218,6 +227,10 @@ if [ -x "$BUILDER" ]; then
 else
     log WARN "Waybar config builder not found: $BUILDER"
     status=1
+fi
+waybar_after=$(stat -c '%i:%y:%s' "$waybar_config" 2>/dev/null || true)
+if [ "$waybar_before" != "$waybar_after" ]; then
+    changed=1
 fi
 
 # --- GTK animations ------------------------------------------------------
@@ -249,8 +262,10 @@ if command -v gsettings >/dev/null 2>&1; then
 fi
 
 # --- Reload the running shell --------------------------------------------
-pkill -SIGUSR2 -x waybar 2>/dev/null || true
-swaync-client -rs >/dev/null 2>&1 || true
+if [ "$changed" -eq 1 ]; then
+    pkill -SIGUSR2 -x waybar 2>/dev/null || true
+    swaync-client -rs >/dev/null 2>&1 || true
+fi
 
 log INFO "animations applied: enabled=$enabled"
 

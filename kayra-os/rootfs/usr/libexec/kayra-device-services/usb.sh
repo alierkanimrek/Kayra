@@ -7,7 +7,7 @@
 # expose several interfaces; only the interfaces whose modalias resolves to
 # the requested module are changed.
 #
-# Used commands: printf, readlink, basename, timeout, modprobe, grep
+# Used commands: printf, readlink, basename, timeout, modprobe, grep, sed
 #
 
 usb_dev_path() {
@@ -50,7 +50,7 @@ usb_iface_candidates() {  # usb_iface_candidates <interface>
     path=$(usb_iface_path "$1")
     modalias=$(cat "$path/modalias" 2>/dev/null) || return 1
     [ -n "$modalias" ] || return 1
-    timeout 10 modprobe -R "$modalias" 2>/dev/null
+    timeout 10 modprobe -R "$modalias" 2>/dev/null | sed 's/-/_/g'
 }
 
 # usb_target_interfaces <port_path> <module>
@@ -89,13 +89,14 @@ usb_bind_iface_driver() {  # usb_bind_iface_driver <interface> <driver>
 }
 
 usb_bind_iface_module() {  # usb_bind_iface_module <interface> <module>
-    local iface=$1 module=$2 path dir
+    local iface=$1 module=${2//-/_} path dir current
 
     path=$(usb_iface_path "$iface")
     [ -d "$path" ] || return 1
 
     if [ -L "$path/driver" ]; then
-        [ "$(usb_iface_module "$iface" 2>/dev/null || true)" = "$module" ] && return 0
+        current=$(usb_iface_module "$iface" 2>/dev/null || true)
+        [ "${current//-/_}" = "$module" ] && return 0
         return 1
     fi
 
@@ -110,7 +111,10 @@ usb_bind_iface_module() {  # usb_bind_iface_module <interface> <module>
 }
 
 usb_verify_iface_module() {  # usb_verify_iface_module <interface> <module>
-    [ "$(usb_iface_module "$1" 2>/dev/null || true)" = "$2" ]
+    local module=${2//-/_} current
+
+    current=$(usb_iface_module "$1" 2>/dev/null || true)
+    [ "${current//-/_}" = "$module" ]
 }
 
 usb_device_candidates() {  # usb_device_candidates <port_path>

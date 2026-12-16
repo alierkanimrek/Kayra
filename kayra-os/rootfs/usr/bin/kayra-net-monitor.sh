@@ -96,14 +96,14 @@ VPN_ERE=$(glob_list_to_ere "$VPN_PATTERNS")
 
 # Build and print the Waybar JSON in one jq call.
 emit_state() {
-    local json
+    local json output
 
     if ! json=$(ip -j addr show 2>/dev/null); then
         log ERROR "Could not read network interfaces with ip" >&2
         return
     fi
 
-    printf '%s' "$json" | jq -c \
+    if ! output=$(printf '%s' "$json" | jq -c \
         --arg eth_re "$ETH_ERE" \
         --arg other_re "$OTHER_ERE" \
         --arg vpn_re "$VPN_ERE" \
@@ -163,7 +163,11 @@ emit_state() {
                       elif $has_other then "other"
                       else "disconnected" end)
           } end
-        ' || log ERROR "Could not build the network module JSON" >&2
+        ' 2>/dev/null); then
+        log ERROR "Could not build the network module JSON" >&2
+        return
+    fi
+    printf '%s\n' "$output" 2>/dev/null || true
 }
 
 # Report current state once at startup.

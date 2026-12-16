@@ -10,25 +10,32 @@
 #
 
 module_loaded() {  # module_loaded <module>
-    grep -q "^$1[[:space:]]" /proc/modules 2>/dev/null
+    local module=${1//-/_}
+
+    grep -q "^$module[[:space:]]" /proc/modules 2>/dev/null
 }
 
 module_exists() {  # module_exists <module>
-    timeout 10 modprobe -n "$1" >/dev/null 2>&1
+    local module=${1//-/_}
+
+    timeout 10 modprobe -n "$module" >/dev/null 2>&1
 }
 
 module_load() {  # module_load <module>
-    timeout 20 modprobe "$1" >/dev/null 2>&1
+    local module=${1//-/_}
+
+    timeout 20 modprobe "$module" >/dev/null 2>&1
 }
 
 # module_driver_dirs <bus> <module>
 # Prints the /sys/bus/<bus>/drivers/* directories that belong to the module.
 module_driver_dirs() {
-    local bus=$1 module=$2 dir mod
+    local bus=$1 module=${2//-/_} dir mod
 
     for dir in /sys/bus/"$bus"/drivers/*; do
         [ -e "$dir/module" ] || continue
         mod=$(basename "$(readlink -f "$dir/module" 2>/dev/null)" 2>/dev/null)
+        mod=${mod//-/_}
         [ "$mod" = "$module" ] && printf '%s\n' "$dir"
     done
 }

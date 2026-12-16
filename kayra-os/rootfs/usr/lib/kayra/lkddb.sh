@@ -22,11 +22,13 @@
 #   lkddb_download_async <series>
 #                                Download in a detached background process.
 #   lkddb_lookup <bus> <vid> <pid>
-#                                Print exact-ID module names, one per line.
+#                                Print exact-ID module names (canonical kernel
+#                                names with underscores), one per line.
 #   lkddb_lookup_series <series> <bus> <vid> <pid>
 #                                Same lookup in a specific cached series.
 #   lkddb_module_config <module>
-#                                Print the CONFIG_* symbol of the module.
+#                                Print the CONFIG_* symbol of the module;
+#                                accepts '-' or '_' in the module name.
 #   lkddb_latest_series          Print the newest available series.
 #
 # Used commands: curl, xz, xzcat, awk, jq, uname, mkdir, mktemp, mv, rm,
@@ -126,6 +128,7 @@ lkddb_lookup_series() {
                     rest = substr($0, RSTART + RLENGTH)
                     split(rest, parts, /[[:space:]]+/)
                     mod[parts[1]] = $2
+                    gsub(/-/, "_", mod[parts[1]])
                 }
             }
             next
@@ -152,7 +155,7 @@ lkddb_lookup() {
 
 # lkddb_module_config <module>
 lkddb_module_config() {
-    local module=$1 series file
+    local module=${1//-/_} series file
 
     series=$(lkddb_series)
     file=$(lkddb_cache_file "$series")
@@ -160,7 +163,10 @@ lkddb_module_config() {
 
     xzcat "$file" |
         awk -v module="$module" '
-            $1 == "module" && $2 == module {
+            $1 == "module" {
+                name = $2
+                gsub(/-/, "_", name)
+                if (name != module) next
                 if (match($0, /" : /)) {
                     rest = substr($0, RSTART + RLENGTH)
                     split(rest, parts, /[[:space:]]+/)

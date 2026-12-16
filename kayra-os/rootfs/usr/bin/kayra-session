@@ -16,7 +16,8 @@
 #   6. Flatpak export paths (XDG_DATA_DIRS)
 #   7. kayra-session-env.sh (LANG, LANGUAGE, unset LC_ALL)
 #   8. the compositor, on the existing session bus or in dbus-run-session
-#      (WLR_RENDERER_ALLOW_SOFTWARE permits the wlroots software fallback)
+#      (WLR_RENDERER_ALLOW_SOFTWARE permits the wlroots software fallback;
+#      core dumps are disabled for the session)
 #
 # Logs:
 #   ~/.local/var/log/kayra-session.log   this launcher
@@ -150,6 +151,10 @@ unset LC_ALL
 if [ -z "${XDG_RUNTIME_DIR:-}" ] || [ ! -d "${XDG_RUNTIME_DIR:-}" ]; then
     log "warning: XDG_RUNTIME_DIR is missing; the compositor may fail"
 fi
+
+# A crashing session client (for example Xwayland with -core) must not drop
+# core files into the user's home directory.
+ulimit -c 0 2>/dev/null || true
 
 # Compositors and applications launched from the session expect the user's
 # home as the working directory.

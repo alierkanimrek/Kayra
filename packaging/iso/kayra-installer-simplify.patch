@@ -50,7 +50,17 @@
  }
 
  set_useraccount() {
-@@ -1539,9 +1511,6 @@
+@@ -1371,7 +1343,8 @@
+         copy_rootfs
+         . /etc/default/live.conf
+         rm -f $TARGETDIR/etc/motd
+-        rm -f $TARGETDIR/etc/issue
++        # Kayra OS: keep /etc/issue from the overlay, remove the live-only config.
++        rm -f $TARGETDIR/etc/default/live.conf
+         rm -f $TARGETDIR/usr/sbin/void-installer
+         # Remove modified sddm.conf to let sddm use the defaults.
+         rm -f $TARGETDIR/etc/sddm.conf
+@@ -1539,9 +1512,6 @@
              --title " Kayra OS installation menu " \
              --menu "$MENULABEL" 10 70 0 \
              "Keyboard" "Set system keyboard" \
@@ -60,7 +70,7 @@
              "Hostname" "Set system hostname" \
              "Timezone" "Set system time zone" \
              "RootPassword" "Set system root password" \
-@@ -1558,9 +1527,6 @@
+@@ -1558,9 +1528,6 @@
              --title " Kayra OS installation menu " \
              --menu "$MENULABEL" 10 70 0 \
              "Keyboard" "Set system keyboard" \
@@ -70,7 +80,7 @@
              "Hostname" "Set system hostname" \
              "Locale" "Set system locale" \
              "Timezone" "Set system time zone" \
-@@ -1584,10 +1550,7 @@
+@@ -1584,10 +1551,7 @@
      fi
 
      case $(cat $ANSWER) in

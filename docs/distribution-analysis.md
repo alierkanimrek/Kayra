@@ -249,9 +249,9 @@ distribution settings.
    socket/handler structure contain repeated code; expand `sv-lib.sh`
    to provide a shared service skeleton.
 5. **Package list size:** `libreoffice-fonts`, `gutenprint`,
-   `base-devel`, `python3-pipx`, two separate polkit agents
-   (`polkit-gnome` and `lxqt-policykit`). Splitting into "base" and
-   "extra" reduces ISO size and attack surface.
+   `base-devel`, `python3-pipx`. The unused `lxqt-policykit` agent has
+   been removed; `polkit-gnome` is the desktop polkit agent. Splitting
+   into "base" and "extra" reduces ISO size and attack surface.
 6. **Documentation:** Developer rules live only in
    `.opencode/agents/*.md`; add a `CONTRIBUTING.md` and an architecture
    document for human contributors.

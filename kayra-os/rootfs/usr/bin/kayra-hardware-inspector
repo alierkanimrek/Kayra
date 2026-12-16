@@ -485,6 +485,7 @@ find_driver() {
     # Usually one exact module. Process the first (LKDDb exact matches are
     # already device-specific).
     module=$(printf '%s\n' "$modules" | head -n1)
+    module=$(inv_module_normalize "$module")
     config=$(lkddb_module_config "$module" 2>/dev/null || true)
     value=""
     [ -n "$config" ] && value=$(diag_kernel_config "$config" 2>/dev/null || true)

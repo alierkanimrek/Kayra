@@ -29,6 +29,17 @@ ISO build time.
 
 ### Changed
 
+- ISO build fixes root ownership of `/usr` and `/usr/bin` after preparing
+  `installer-include`, and the ISO smoke test checks the rootfs ownership.
+- `void-installer` keeps `/etc/issue` from the overlay and removes the live
+  `/etc/default/live.conf` from the installed system.
+- Module names are normalized between LKDDb (`-`) and kernel/sysfs (`_`) in
+  the device inventory, hardware inspector and device service.
+- `kayra-session` disables core dumps for the desktop session.
+- Waybar/SwayNC reloads at login only happen when generated files change;
+  shutdown and reload log noise from the Waybar modules is suppressed.
+- Removed unused `lxqt-policykit`; added `rtkit` and `colord` to the ISO
+  package list.
 - ISO live boot disables Plymouth (`plymouth.enable=0`) and keeps the
   splash configuration for installed systems.
 - ISO build stages the Kayra artwork, GTK themes and Symbols Nerd Font from

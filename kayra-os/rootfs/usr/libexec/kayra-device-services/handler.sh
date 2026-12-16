@@ -195,7 +195,8 @@ handle_driver_change_pci() {
     old_driver=$(pci_driver_name "$slot" 2>/dev/null || true)
     old_module=$(pci_module_name "$slot" 2>/dev/null || true)
 
-    if [ "$old_module" = "$module" ] || [ "$old_driver" = "$module" ]; then
+    if [ "$old_module" = "$module" ] ||
+        [ "$(inv_module_normalize "$old_driver")" = "$module" ]; then
         data=$(device_event_data "pci:$slot" "$old_driver" "$module" "$module" '[]')
         respond true 0 "Driver is already in use" "$data"
         return 0
@@ -376,6 +377,7 @@ handle_driver_change() {
         fail_cmd 1 invalid_module "Invalid module name"
         return 0
     }
+    module=$(inv_module_normalize "$module")
     device_exists "$key" || {
         fail_cmd 1 device_not_found "Device not found"
         return 0

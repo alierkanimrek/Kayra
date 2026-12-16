@@ -16,7 +16,7 @@
 #
 # Usage: kayra-clipboard-watch.sh   (started by the Sway config)
 #
-# Used commands: wl-paste, cliphist, kayra-action-query.sh, sleep
+# Used commands: wl-paste, cliphist, kayra-action-query.sh, sleep, id
 # Used libraries: klog.sh, single-instance.sh
 
 set -uo pipefail
@@ -29,9 +29,24 @@ source /usr/lib/kayra/klog.sh
 source /usr/lib/kayra/single-instance.sh
 single_instance kayra-clipboard-watch
 
+cleanup() {
+    trap - EXIT
+    _si_cleanup
+    exit 0
+}
+trap cleanup TERM INT HUP
+
+wayland_available() {
+    local display=${WAYLAND_DISPLAY:-}
+
+    [ -n "$display" ] || return 1
+    [ -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/$display" ]
+}
+
 watch_text() {
     while :; do
         wl-paste --type text --watch cliphist store
+        wayland_available || exit 0
         log WARN "Text clipboard watcher exited; restarting" >&2
         sleep 2
     done
@@ -40,6 +55,7 @@ watch_text() {
 watch_image() {
     while :; do
         wl-paste --type image --watch cliphist store
+        wayland_available || exit 0
         log WARN "Image clipboard watcher exited; restarting" >&2
         sleep 2
     done
@@ -50,6 +66,7 @@ watch_image() {
 watch_actions() {
     while :; do
         wl-paste --type text --watch /usr/bin/kayra-action-query.sh --source clipboard
+        wayland_available || exit 0
         log WARN "Action query watcher exited; restarting" >&2
         sleep 2
     done

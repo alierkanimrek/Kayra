@@ -32,16 +32,18 @@ diag_have_logs() {
 }
 
 diag_module_installed() {
-    local module=$1
+    local module=${1:-}
 
     [[ "$module" =~ ^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$ ]] || return 1
+    module=${module//-/_}
     modinfo -n "$module" >/dev/null 2>&1
 }
 
 diag_module_loaded() {
-    local module=$1
+    local module=${1:-}
 
     [[ "$module" =~ ^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$ ]] || return 1
+    module=${module//-/_}
     grep -q "^$module[[:space:]]" /proc/modules 2>/dev/null
 }
 
@@ -64,14 +66,16 @@ diag_kernel_config() {
 }
 
 diag_blacklist() {
-    local module=$1 file
+    local module=${1:-} pattern file
 
     [[ "$module" =~ ^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$ ]] || return 1
+    module=${module//-/_}
+    pattern=${module//_/[_-]}
 
     for file in /etc/modprobe.d/*.conf /usr/lib/modprobe.d/*.conf; do
         [ -r "$file" ] || continue
-        if grep -Eq "^[[:space:]]*blacklist[[:space:]]+$module([[:space:]]|$)" "$file" 2>/dev/null ||
-            grep -Eq "^[[:space:]]*install[[:space:]]+$module[[:space:]]+.*(false|/bin/true)" "$file" 2>/dev/null; then
+        if grep -Eq "^[[:space:]]*blacklist[[:space:]]+$pattern([[:space:]]|$)" "$file" 2>/dev/null ||
+            grep -Eq "^[[:space:]]*install[[:space:]]+$pattern[[:space:]]+.*(false|/bin/true)" "$file" 2>/dev/null; then
             printf '%s\n' "$file"
             return 0
         fi
@@ -84,6 +88,7 @@ diag_log_excerpt() {
     local module=$1 key=$2 limit=${3:-3} port pattern
 
     diag_have_logs || return 1
+    module=${module//-/_}
     port=${key#*:}
 
     pattern='firmware|failed|error|unknown symbol|disagrees about version|module verification|key was rejected|invalid module format|probe|not accepting address|device descriptor|unable to enumerate|timeout|i/o error|reset'

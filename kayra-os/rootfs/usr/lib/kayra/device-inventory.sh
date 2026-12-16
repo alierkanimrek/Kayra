@@ -19,6 +19,8 @@
 #                               handle the device (alias resolution).
 #   inv_current_driver <key>    Print the active driver name, empty if none.
 #   inv_loaded_modules_json     Print the loaded module names as a JSON array.
+#   inv_module_normalize <name> Print the canonical kernel module name with
+#                               hyphens converted to underscores.
 #
 # Device objects carry a "category" used by the user interface:
 #   display, network, audio, input, bluetooth, storage, printer, infra, other
@@ -37,6 +39,13 @@ INV_USB_IDS=${INV_USB_IDS:-/usr/share/hwdata/usb.ids}
 INV_LOADED_JSON=""
 
 # ---------------------------------------------------------------- helpers
+
+# inv_module_normalize <name>
+# modprobe accepts both '-' and '_' in module names, but /proc/modules and
+# sysfs use the underscore form. Use one canonical form for comparisons.
+inv_module_normalize() {
+    printf '%s\n' "${1//-/_}"
+}
 
 inv_loaded_modules_json() {
     if [ -z "$INV_LOADED_JSON" ]; then
@@ -61,7 +70,7 @@ inv_names_to_json() {
     jq -R -s --argjson loaded "$loaded" '
         split("\n")
         | map(gsub("^\\s+|\\s+$"; ""))
-        | map(select(length > 0))
+        | map(select(length > 0) | gsub("-"; "_"))
         | unique
         | map(. as $n | {name: $n, loaded: ($loaded | index($n) != null)})
     '
@@ -494,7 +503,7 @@ inv_module_candidates() {
                     sed -n 's/^[[:space:]]*Kernel modules:[[:space:]]*//p' |
                     tr ',' '\n'
                 [ -n "$modalias" ] && timeout 10 modprobe -R "$modalias" 2>/dev/null
-            } | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' |
+            } | sed 's/^[[:space:]]*//; s/[[:space:]]*$//; s/-/_/g' |
                 grep -v '^$' | sort -u |
                 jq -R -s 'split("\n") | map(select(length > 0))'
             ;;
@@ -508,7 +517,7 @@ inv_module_candidates() {
                 done
                 modalias=$(cat "/sys/bus/usb/devices/$part/modalias" 2>/dev/null)
                 [ -n "$modalias" ] && timeout 10 modprobe -R "$modalias" 2>/dev/null
-            } | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' |
+            } | sed 's/^[[:space:]]*//; s/[[:space:]]*$//; s/-/_/g' |
                 grep -v '^$' | sort -u |
                 jq -R -s 'split("\n") | map(select(length > 0))'
             ;;
