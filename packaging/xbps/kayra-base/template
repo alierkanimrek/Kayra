@@ -1,7 +1,7 @@
 # Template file for 'kayra-base'
 pkgname=kayra-base
 version=0.1.0
-revision=1
+revision=2
 archs="x86_64"
 short_desc="Kayra OS base system, services and desktop defaults"
 maintainer="Ali E.İMREK <alierkanimrek@gmail.com>"
@@ -9,12 +9,12 @@ license="MIT"
 homepage="https://github.com/alierkanimrek/Kayra"
 depends="base-files bash coreutils diffutils grep sed gawk jq socat xbps git \
  base-devel linux-headers pciutils usbutils kmod procps-ng shadow \
- util-linux runit snooze curl xz"
+ util-linux runit runit-void snooze curl xz"
 conf_files="/etc/kayra/kayra.conf /etc/greetd/regreet.css \
  /etc/greetd/regreet.toml /etc/greetd/sway-config \
  /etc/xdg/xdg-desktop-portal/portals.conf"
 distfiles="https://github.com/alierkanimrek/Kayra/releases/download/v0.1.0/kayra-base-0.1.0.tar.gz"
-checksum=e91201a81c48c6837689faf6cf0e4e96d3e5dfae8109e6f781d04c7003ee3230
+checksum=401bb1dca190ed9b54c6161f26d910602699122b92ceaa2530f088cb397d37a9
 wrksrc="Kayra-${version}"
 nostrip=yes
 

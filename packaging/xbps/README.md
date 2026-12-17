@@ -181,10 +181,12 @@ template; the script fails when they differ.
 
 ## ISO
 
-`.github/workflows/build-iso.yml` builds the ISO from the rootfs overlay and
-Void packages only; `kayra-*` packages are excluded from the ISO image.
-Artwork, GTK themes and the Symbols Nerd Font are staged from `assets/` into
-the overlay at build time so the live image and installed systems have the
-theme, wallpaper and icon glyphs. The `void-installer` patches brand the
-installer, preset the login defaults, remove the network/source/mirror
-selections, and disable the service and user group selection menus.
+`.github/workflows/build-iso.yml` downloads the `kayra-*.xbps` assets from the
+`kayra-packages` release into a local repository and builds the ISO from
+`kayra-os/packages.txt` plus `kayra-base`, `kayra-repo` and `kayra-desktop`.
+The live rootfs therefore carries the Kayra package database entries, the
+`/etc/xbps.d/10-kayra.conf` repository configuration and the signing key; local
+installations copy them to the target system. The `void-installer` patches
+brand the installer, preset the login defaults, remove the
+network/source/mirror selections, and disable the service and user group
+selection menus.

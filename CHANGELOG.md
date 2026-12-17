@@ -27,6 +27,19 @@ ISO build time.
   `kayra-base` package `INSTALL` for service activation, pipewire, cups-pdf,
   regreet permissions and PDF printer seeding.
 
+### Fixed
+
+- `kayra-base` now depends on `runit-void` and skips service link
+  activation until `/etc/runit/runsvdir/current` exists, so package
+  configuration during ISO builds no longer aborts before `runit-void`
+  creates the runit directories.
+- The package-based ISO build now installs `kayra-base`, `kayra-repo`,
+  `kayra-desktop` and the desktop asset packages from the
+  `kayra-packages` release, so installed systems retain the Kayra package
+  database entries and repository configuration.
+- `kayra-base` packages `/usr/lib/modprobe.d/nobluetooth.conf` (moved from
+  `/etc/modprobe.d` for Void package policy).
+
 ### Changed
 
 - Release codenames from `docs/codenames.json` are used in `os-release`

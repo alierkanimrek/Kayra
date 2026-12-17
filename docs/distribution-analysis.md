@@ -22,16 +22,18 @@
 ## 1. No mechanism to update installed systems (main need)
 
 **Status**
-- `kayra-os/rootfs/` is copied raw into the ISO with `mklive -I`; the
-  files do not belong to any package.
-- `xbps-install -Su` does not update these files; xbps does not know
-  they exist.
-- `utils/kayra-deploy` is only a developer tool (requires a repo clone
+- The ISO installs `kayra-base`, `kayra-repo`, `kayra-desktop` and the
+  theme/artwork/font packages from the `kayra-packages` release, so the
+  installed system has the Kayra package database entries and repository
+  configuration.
+- `xbps-install -Su` updates the packaged Kayra files from the signed
+  repository.
+- `utils/kayra-deploy` remains a developer tool (requires a repo clone
   and sudo, not installed on the system).
 
 **Root cause**
 - The development flow was built around "repo -> copy to live system";
-  packaging only exists for the theme/font/artwork.
+  packaging now covers the ISO and installed systems.
 
 **Solution proposals — comparison**
 
@@ -99,9 +101,9 @@ HTTPS repository is an alternative but not recommended.)
 
 **Status:** The ISO patches `void-installer` to install only from the
 local live image. The network, source and mirror selections and the
-service and user group selection menus are removed. Desktop assets are
-staged into the live rootfs at ISO build time and copied to the target by
-the local installation.
+service and user group selection menus are removed. The live rootfs is
+built from the Kayra packages, so the local installation copies the
+package database entries and repository configuration to the target.
 
 **Root cause:** No Kayra-specific installation path was defined.
 

@@ -79,6 +79,11 @@ kayra_enable_services() {
         _kes_dir=var/service
     else
         _kes_dir=etc/runit/runsvdir/current
+        if [ ! -d "$_kes_dir" ]; then
+            # runit-void may not have configured yet (for example during an
+            # ISO package build). First boot retries activation later.
+            return 0
+        fi
     fi
 
     for _kes_svc in $_kes_services; do

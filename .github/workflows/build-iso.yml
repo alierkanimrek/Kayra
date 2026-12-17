@@ -127,44 +127,26 @@ jobs:
           tar xf "$archive" -C "$HOME/XBPS"
           echo "$HOME/XBPS/usr/bin" >> "$GITHUB_PATH"
 
+      - name: Fetch Kayra packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p localrepo
+          gh release download kayra-packages \
+            --repo "${{ github.repository }}" \
+            --dir localrepo \
+            --pattern 'kayra-*.xbps' \
+            --clobber
+          xbps-rindex -a localrepo/*.xbps
+          ls -lh localrepo
+
       - name: Clone void-mklive
         run: |
           git clone https://github.com/void-linux/void-mklive.git
           cd void-mklive
           git checkout --detach "$MKLIVE_COMMIT"
           make
-
-      - name: Apply Kayra OS customizations
-        run: |
-          mkdir -p void-mklive/dracut.new.root
-          cp -r kayra-os/rootfs/. void-mklive/dracut.new.root/
-          # The ISO uses the overlay and Void packages only, so stage the
-          # Kayra desktop assets (artwork, themes, Nerd font) from the
-          # repository assets at build time instead of installing the Kayra
-          # xbps packages.
-          set -euo pipefail
-          root=void-mklive/dracut.new.root
-          work=$(mktemp -d)
-          trap 'rm -rf "$work"' EXIT
-          tar -xzf assets/kayra-artwork.tar.gz -C "$work"
-          install -d "$root/usr/share/backgrounds/kayra" \
-            "$root/usr/share/kayra/logos" \
-            "$root/usr/share/icons/hicolor"
-          cp -a "$work/kayra-artwork/backgrounds/." "$root/usr/share/backgrounds/kayra/"
-          cp -a "$work/kayra-artwork/logo/." "$root/usr/share/kayra/logos/"
-          cp -a "$work/kayra-artwork/icons/." "$root/usr/share/icons/hicolor/"
-          mkdir -p "$work/theme-dark" "$work/theme-light"
-          unzip -q assets/themes/kayra-gtk-theme.zip -d "$work/theme-dark"
-          unzip -q assets/themes/kayra-gtk-theme-light.zip -d "$work/theme-light"
-          install -d "$root/usr/share/themes"
-          cp -a "$work/theme-dark/Kayra" "$root/usr/share/themes/"
-          cp -a "$work/theme-light/Kayra-light" "$root/usr/share/themes/"
-          tar -xJf assets/fonts/NerdFontsSymbolsOnly.tar.xz -C "$work" \
-            SymbolsNerdFontMono-Regular.ttf
-          install -D -m 0644 "$work/SymbolsNerdFontMono-Regular.ttf" \
-            "$root/usr/share/fonts/TTF/SymbolsNerdFontMono-Regular.ttf"
-          chmod +x "$root/etc/runit/core-services/"*.sh
-          sudo chown -R root:root void-mklive/dracut.new.root
 
       - name: Prepare Kayra void-installer
         run: |
@@ -183,17 +165,19 @@ jobs:
         run: |
           set -o pipefail
           cd void-mklive
-          # The ISO uses the rootfs overlay and Void packages only; Kayra xbps
-          # packages are excluded from the installer image.
+          # Install the current package list plus the Kayra packages from the
+          # local repository so live and installed systems share the same
+          # package database and repository configuration.
           PKGS=$(sed 's/^[[:space:]]*//; s/[[:space:]]*$//' ../kayra-os/packages.txt |
-            grep -vE '^(#|$)|^kayra-' | tr '\n' ' ')
+            grep -vE '^(#|$)' | awk '!seen[$0]++' | tr '\n' ' ')
+          PKGS="$PKGS kayra-base kayra-repo kayra-desktop"
           echo "Packages: $PKGS"
           log="${RUNNER_TEMP:-/tmp}/mklive.log"
           sudo -E env "PATH=$PATH" ./mklive.sh -a x86_64 \
+            -r "$GITHUB_WORKSPACE/localrepo" \
             -r "https://repo-default.voidlinux.org/current/multilib" \
             -r "https://repo-default.voidlinux.org/current/nonfree" \
             -r "https://repo-default.voidlinux.org/current/multilib/nonfree" \
-            -I dracut.new.root \
             -I installer-include \
             -o "${{ steps.metadata.outputs.iso_name }}" \
             -T "Kayra OS ${{ steps.metadata.outputs.version }} (${{ steps.metadata.outputs.pretty_codename }})" \
@@ -253,10 +237,20 @@ jobs:
             /usr/share/themes/Kayra/gtk-3.0/gtk.css \
             /usr/share/themes/Kayra-light/gtk-3.0/gtk.css \
             /usr/share/fonts/TTF/SymbolsNerdFontMono-Regular.ttf \
-            /usr/share/icons/hicolor/48x48/apps/kayra.png; do
+            /usr/share/icons/hicolor/48x48/apps/kayra.png \
+            /etc/xbps.d/10-kayra.conf \
+            /var/db/xbps/keys/68:df:48:57:de:7b:b7:b9:2c:57:ef:3f:b3:7d:0d:19.plist; do
             debugfs -R "stat $path" "$rootfs" 2>/dev/null |
               grep -q 'Type: regular' || {
               echo "::error::rootfs is missing $path"
+              exit 1
+            }
+          done
+          pkgdb=$(debugfs -R 'cat /var/db/xbps/pkgdb-0.38.plist' "$rootfs" 2>/dev/null)
+          for pkg in kayra-base kayra-repo kayra-desktop kayra-artwork \
+            kayra-gtk-theme kayra-gtk-theme-light kayra-nerd-font; do
+            printf '%s\n' "$pkgdb" | grep -q "<string>$pkg-[0-9]" || {
+              echo "::error::rootfs package database is missing $pkg"
               exit 1
             }
           done

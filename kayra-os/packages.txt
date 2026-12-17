@@ -3,10 +3,12 @@
 # Order: repositories -> base system -> desktop -> applications.
 # Package names are case-sensitive.
 #
-# The ISO build uses this list with kayra-* entries excluded, so the installer
-# image does not depend on Kayra xbps packages. The kayra-desktop meta package
-# uses the full list. The software manager removal-protection list is separate
-# and lives in rootfs/usr/share/kayra/data/protected-packages.txt.
+# The ISO build installs this full list together with kayra-base, kayra-repo
+# and kayra-desktop from the kayra-packages release, so the live image and
+# installed systems have the Kayra packages and repository configured. The
+# kayra-desktop meta package uses this list as its dependencies. The software
+# manager removal-protection list is separate and lives in
+# rootfs/usr/share/kayra/data/protected-packages.txt.
 
 # Repositories (must be installed first)
 void-repo-nonfree
