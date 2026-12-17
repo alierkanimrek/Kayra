@@ -21,6 +21,11 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.metadata.outputs.version }}
+      codename: ${{ steps.metadata.outputs.codename }}
+      pretty_codename: ${{ steps.metadata.outputs.pretty_codename }}
+      iso_name: ${{ steps.metadata.outputs.iso_name }}
 
     steps:
       - name: Checkout repository
@@ -35,7 +40,7 @@ jobs:
             git make gcc \
             xorriso squashfs-tools syslinux syslinux-utils \
             dosfstools e2fsprogs parted mtools lz4 wget shellcheck bats patch \
-            unzip qemu-system-x86 gnupg
+            unzip jq qemu-system-x86 gnupg
 
       - name: Check shell components
         run: |
@@ -72,16 +77,47 @@ jobs:
         run: utils/kayra-check-conf-files.sh
 
       - name: Verify version metadata
+        id: metadata
         run: |
+          set -euo pipefail
           version=$(tr -d '[:space:]' < VERSION)
           [ -n "$version" ] || { echo "::error::VERSION is empty"; exit 1; }
+          meta=$(jq -c --arg version "$version" \
+            '.[] | select(.version == $version)' docs/codenames.json)
+          [ -n "$meta" ] || {
+            echo "::error::no codename entry for VERSION=$version"
+            exit 1
+          }
+          codename=$(jq -r '.codename' <<<"$meta")
+          pretty_codename=$(jq -r '.pretty_codename' <<<"$meta")
+          [ -n "$codename" ] && [ -n "$pretty_codename" ] || {
+            echo "::error::codename entry for VERSION=$version is incomplete"
+            exit 1
+          }
           os_release=kayra-os/rootfs/etc/os-release
           version_id=$(sed -n 's/^VERSION_ID="\(.*\)"$/\1/p' "$os_release")
           [ "$version_id" = "$version" ] || {
             echo "::error::os-release VERSION_ID=$version_id does not match VERSION=$version"
             exit 1
           }
-          grep -E '^(NAME|ID|ID_LIKE|VERSION_ID|BUILD_ID|HOME_URL)=' "$os_release"
+          os_codename=$(sed -n 's/^VERSION_CODENAME="\(.*\)"$/\1/p' "$os_release")
+          [ "$os_codename" = "$codename" ] || {
+            echo "::error::os-release VERSION_CODENAME=$os_codename does not match codename=$codename"
+            exit 1
+          }
+          expected_pretty="Kayra OS $version ($pretty_codename)"
+          grep -qxF "PRETTY_NAME=\"$expected_pretty\"" "$os_release" || {
+            echo "::error::os-release PRETTY_NAME does not match $expected_pretty"
+            exit 1
+          }
+          iso_name="kayra-os-${version}-${codename}-x86_64.iso"
+          {
+            echo "version=$version"
+            echo "codename=$codename"
+            echo "pretty_codename=$pretty_codename"
+            echo "iso_name=$iso_name"
+          } >> "$GITHUB_OUTPUT"
+          grep -E '^(NAME|ID|ID_LIKE|PRETTY_NAME|VERSION|VERSION_ID|VERSION_CODENAME|BUILD_ID|HOME_URL)=' "$os_release"
 
       - name: Bootstrap static xbps tools
         run: |
@@ -138,8 +174,8 @@ jobs:
           patch -p1 < ../packaging/iso/kayra-installer-no-services.patch
           patch -p1 < ../packaging/iso/kayra-installer-simplify.patch
           mkdir -p installer-include/usr/bin
-          VER=$(git describe --tags 2>/dev/null || echo custom)
-          sed "s/@@MKLIVE_VERSION@@/${VER}/" installer.sh > installer-include/usr/bin/void-installer
+          VER="v${{ steps.metadata.outputs.version }} — ${{ steps.metadata.outputs.pretty_codename }}"
+          sed "s|@@MKLIVE_VERSION@@|${VER}|" installer.sh > installer-include/usr/bin/void-installer
           chmod 755 installer-include/usr/bin/void-installer
           sudo chown -R root:root installer-include
 
@@ -159,6 +195,8 @@ jobs:
             -r "https://repo-default.voidlinux.org/current/multilib/nonfree" \
             -I dracut.new.root \
             -I installer-include \
+            -o "${{ steps.metadata.outputs.iso_name }}" \
+            -T "Kayra OS ${{ steps.metadata.outputs.version }} (${{ steps.metadata.outputs.pretty_codename }})" \
             -C "live.autologin quiet plymouth.enable=0" \
             -p "$PKGS" \
             -g "linux-firmware-intel linux-firmware-nvidia linux-firmware-amd linux-firmware-network" \
@@ -310,13 +348,17 @@ jobs:
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TITLE: "Kayra OS v${{ needs.build.outputs.version }} — ${{ needs.build.outputs.pretty_codename }}"
         run: |
           if gh release view "$GITHUB_REF_NAME" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" dist/* \
               --repo "${{ github.repository }}" --clobber
+            gh release edit "$GITHUB_REF_NAME" \
+              --repo "${{ github.repository }}" \
+              --title "$RELEASE_TITLE"
           else
             gh release create "$GITHUB_REF_NAME" dist/* \
               --repo "${{ github.repository }}" \
-              --title "Kayra OS $GITHUB_REF_NAME" \
+              --title "$RELEASE_TITLE" \
               --generate-notes
           fi

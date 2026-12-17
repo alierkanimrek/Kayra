@@ -29,6 +29,9 @@ ISO build time.
 
 ### Changed
 
+- Release codenames from `docs/codenames.json` are used in `os-release`
+  (`PRETTY_NAME`, `VERSION`, `VERSION_CODENAME`), installer and boot
+  branding, ISO filenames and GitHub release titles.
 - ISO build fixes root ownership of `/usr` and `/usr/bin` after preparing
   `installer-include`, and the ISO smoke test checks the rootfs ownership.
 - `void-installer` keeps `/etc/issue` from the overlay and removes the live
@@ -87,7 +90,8 @@ ISO build time.
 
 ### Changed
 
-- `os-release` now carries `ID_LIKE`, `VERSION_ID` and `BUILD_ID`.
+- `os-release` now carries `ID_LIKE`, `VERSION_ID`, `VERSION_CODENAME`
+  and `BUILD_ID`.
 - Website and package source URLs point at the project repository until the
   `kayraos.org` domain is live.
 

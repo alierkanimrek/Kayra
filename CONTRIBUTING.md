@@ -129,6 +129,9 @@ For service scripts:
   "Keep a Changelog" format.
 - The release tag must use the form `vX.Y.Z` and match `VERSION`
   exactly; CI checks this.
+- Every release version must have an entry in `docs/codenames.json` with
+  matching `codename` and `pretty_codename`; CI uses them for `os-release`,
+  installer/boot branding, the ISO filename and the release title.
 - Release flow:
 
   ```sh
