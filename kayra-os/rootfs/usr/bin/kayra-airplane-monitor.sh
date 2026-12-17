@@ -9,9 +9,9 @@
 #   - Hidden ({"text":"","class":"hidden"}) when the "plane_mode_icon" setting
 #     in ~/.config/kayra/settings.conf is not "true". The module itself always
 #     stays in the Waybar config; only its output decides whether it is visible.
-#   - Airplane ON : every rfkill radio is soft-blocked -> flight icon (E539),
+#   - Airplane ON : every rfkill radio is soft-blocked -> md-airplane icon (F001D),
 #     class "on" (colored with @color-accent by style.css).
-#   - Airplane OFF: airplanemode_inactive icon (E194), class "off".
+#   - Airplane OFF: md-airplane_off icon (F001E), class "off".
 #
 # Monitoring:
 #   - "rfkill event" is opened on file descriptor 3. Every line it prints means

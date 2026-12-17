@@ -63,7 +63,7 @@ SOFTWARE_PACKAGE="gnome-software"
 FLATPAK_BIN="/usr/bin/flatpak"
 [[ -x $FLATPAK_BIN ]] || FLATPAK_BIN="/usr/sbin/flatpak"
 
-# Symbols Nerd Font Mono (MDI) codepoints: package (E48F), computer (E30A), person (E7FD).
+# Symbols Nerd Font Mono (MDI) codepoints: package (F03D3), computer (F0379), person (F0004).
 NOTIFY_ICON="$(printf '%b' '\U000F03D3')"
 ICON_SYSTEM="$(printf '%b' '\U000F0379')"
 ICON_USER="$(printf '%b' '\U000F0004')"

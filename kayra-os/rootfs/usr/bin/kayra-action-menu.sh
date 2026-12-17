@@ -38,7 +38,7 @@ export KAYRA_LIB_DIR ACTION_STATE_DIR ACTION_DB ACTION_SYSTEM_SETTINGS ACTION_US
 
 declare -n MSG=i18n_ACTIONS
 
-ICON_SHOW=$(printf '%b' '\U000F040A')     # md-play_circle
+ICON_SHOW=$(printf '%b' '\U000F040A')     # md-play
 ICON_CLEAR=$(printf '%b' '\U000F01B4')    # md-delete
 ICON_TRUE=$(printf '%b' '\U000F043E')     # radio_button_checked
 ICON_FALSE=$(printf '%b' '\U000F043D')    # radio_button_unchecked

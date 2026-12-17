@@ -10,11 +10,11 @@
 #   /etc/sv/<name>       installed service definitions
 #   /var/service/<name>  enabled (supervised) service
 #
-# Every service is marked with a Symbols Nerd Font Mono icon:
-#   ▶  running   (the service is up)
-#   ■  down      (the service is stopped now, starts at boot)
-#   ⛔  disabled  (there is no /var/service link)
-#   ⚠  failed    (the service could not be started)
+# Every service is marked with a Symbols Nerd Font Mono (MDI) icon:
+#   md-play F040A          running   (the service is up)
+#   md-stop F04DB          down      (the service is stopped now, starts at boot)
+#   md-cancel F073A        disabled  (there is no /var/service link)
+#   md-alert_circle F0028  failed    (the service could not be started)
 #
 # The suffix describes the state and the boot policy:
 #   "(disabled)"           no /var/service link
@@ -61,10 +61,10 @@ source /usr/lib/kayra/kayra-lib.sh
 
 # Symbols Nerd Font Mono icons of the service states.
 declare -A ICONS=(
-    [running]="E037"   # play_arrow
-    [down]="E047"      # stop
-    [disabled]="E14B"  # block
-    [failed]="E000"    # error
+    [running]="F040A"   # md-play
+    [down]="F04DB"      # md-stop
+    [disabled]="F073A"  # md-cancel
+    [failed]="F0028"    # md-alert_circle
 )
 
 ICON_RUNNING=$(printf '%b' "\U000${ICONS[running]}")

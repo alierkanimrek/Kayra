@@ -243,14 +243,14 @@ case "$SCOPE" in
 esac
 
 declare -A ICONS=(
-    [OUTPUT_VOLUME]="E050"     # volume_up
-    [OUTPUT_MUTE]="E04F"       # volume_off
-    [INPUT_VOLUME]="E029"      # mic
-    [INPUT_MUTE]="E02B"        # mic_off
-    [OUTPUT_DEVICE]="E1B1"     # devices
-    [INPUT_DEVICE]="E1B1"      # devices
-    [ADVANCED_OUTPUT]="E429"   # tune
-    [ADVANCED_INPUT]="E429"    # tune
+    [OUTPUT_VOLUME]="F057E"     # md-volume_high
+    [OUTPUT_MUTE]="F0581"       # md-volume_off
+    [INPUT_VOLUME]="F036C"      # md-microphone
+    [INPUT_MUTE]="F036D"        # md-microphone_off
+    [OUTPUT_DEVICE]="F0FB0"     # md-devices
+    [INPUT_DEVICE]="F0FB0"      # md-devices
+    [ADVANCED_OUTPUT]="F062E"   # md-tune
+    [ADVANCED_INPUT]="F062E"    # md-tune
 )
 
 label_for() {  # label_for <id>

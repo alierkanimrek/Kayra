@@ -39,10 +39,10 @@ declare -a ORDER=(
 
 # Symbols Nerd Font Mono (MDI) codepoints per menu key.
 declare -A ICONS=(
-    [MENU_ADD_USER]="E7FE"          # person_add
-    [MENU_ADD_ADMIN_USER]="E7EF"    # group
-    [MENU_MANAGE_GROUPS]="E7F0"     # group_add
-    [MENU_CHANGE_PASSWORD]="E73C"   # key
+    [MENU_ADD_USER]="F0014"          # md-account_plus
+    [MENU_ADD_ADMIN_USER]="F02C3"    # md-group
+    [MENU_MANAGE_GROUPS]="F0010"     # md-account_multiple_plus
+    [MENU_CHANGE_PASSWORD]="F0306"   # md-key
 )
 
 # Build the icon lines.

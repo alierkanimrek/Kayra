@@ -95,17 +95,17 @@ declare -A MIME_LIST=(
     [ARCHIVE_MANAGER]="application/zip;application/x-tar;application/gzip;application/x-7z-compressed;application/x-rar-compressed;application/x-xz;application/x-bzip2;application/x-compressed-tar;application/x-bzip2-compressed-tar;application/x-xz-compressed-tar;application/x-zstd-compressed-tar"
 )
 
-# Nerd Font glyphs per category.
+# Symbols Nerd Font Mono (MDI) glyphs per category.
 declare -A CATEGORY_ICONS=(
-    [BROWSER]="E80B"           # public
-    [EMAIL]="E0BE"             # email
-    [FILE_MANAGER]="E2C7"      # folder
-    [TEXT_EDITOR]="E3C9"       # edit
-    [IMAGE_VIEWER]="E3F4"      # image
-    [VIDEO_PLAYER]="E02C"      # movie
-    [AUDIO_PLAYER]="E405"      # music_note
-    [PDF_VIEWER]="E415"        # picture_as_pdf
-    [ARCHIVE_MANAGER]="E149"   # archive
+    [BROWSER]="F059F"           # md-web
+    [EMAIL]="F01EE"             # md-email
+    [FILE_MANAGER]="F024B"      # md-folder
+    [TEXT_EDITOR]="F03EB"       # md-pencil
+    [IMAGE_VIEWER]="F02E9"      # md-image
+    [VIDEO_PLAYER]="F0381"      # md-movie
+    [AUDIO_PLAYER]="F0387"      # md-music_note
+    [PDF_VIEWER]="F0226"        # md-file_pdf_box
+    [ARCHIVE_MANAGER]="F003C"   # md-archive
 )
 
 ICON_CURRENT=$(printf '%b' '\U000F043E')   # radio_button_checked
@@ -594,7 +594,7 @@ main_menu() {
         else
             name="${MSG[VALUE_NONE]:-}"
         fi
-        item=$(printf '%b' "\U0000${CATEGORY_ICONS[$key]}")
+        item=$(printf '%b' "\U000${CATEGORY_ICONS[$key]}")
         lines+=("$item $(i18n_template "${MSG[ITEM_FORMAT]:-}" \
             LABEL="${MSG[$key]:-}" VALUE="$name")")
     done

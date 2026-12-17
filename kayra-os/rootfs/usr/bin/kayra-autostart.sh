@@ -48,7 +48,8 @@ EOF
 }
 
 # Prints the icon and label lines of the commands in the state file.
-# Arguments: active_icon disabled_icon
+# Arguments: active_icon disabled_icon (Symbols Nerd Font Mono MDI codepoints,
+# e.g. F05E0 md-check_circle and F0159 md-close_circle)
 build_command_lines() {
     local active_icon="$1" disabled_icon="$2" line icon
     while IFS= read -r line || [ -n "$line" ]; do
@@ -217,7 +218,7 @@ cmd_remove() {
     fi
 
     local lines
-    lines=$(build_command_lines "E837" "E836")
+    lines=$(build_command_lines "F05E0" "F0159")
     if [ -z "$lines" ]; then
         notify_info "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_NO_COMMANDS]}"
         return 0
@@ -264,7 +265,7 @@ cmd_toggle() {
     fi
 
     local lines
-    lines=$(build_command_lines "E837" "E836")
+    lines=$(build_command_lines "F05E0" "F0159")
     if [ -z "$lines" ]; then
         notify_info "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_NO_COMMANDS]}"
         return 0
