@@ -246,10 +246,16 @@ jobs:
               exit 1
             }
           done
-          pkgdb=$(debugfs -R 'cat /var/db/xbps/pkgdb-0.38.plist' "$rootfs" 2>/dev/null)
+          pkgdb="$work/pkgdb.plist"
+          debugfs -R "dump /var/db/xbps/pkgdb-0.38.plist $pkgdb" \
+            "$rootfs" >/dev/null 2>&1
+          [ -s "$pkgdb" ] || {
+            echo "::error::rootfs is missing the xbps package database"
+            exit 1
+          }
           for pkg in kayra-base kayra-repo kayra-desktop kayra-artwork \
             kayra-gtk-theme kayra-gtk-theme-light kayra-nerd-font; do
-            printf '%s\n' "$pkgdb" | grep -q "<string>$pkg-[0-9]" || {
+            grep -Eq "<string>$pkg-[0-9]" "$pkgdb" || {
               echo "::error::rootfs package database is missing $pkg"
               exit 1
             }
