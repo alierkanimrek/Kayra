@@ -140,6 +140,11 @@ celluloid
 papers
 file-roller
 
+# Spell Checking
+hunspell
+hunspell-en
+hunspell-tr
+
 # Gaming
 gamemode
 libgamemode-32bit
