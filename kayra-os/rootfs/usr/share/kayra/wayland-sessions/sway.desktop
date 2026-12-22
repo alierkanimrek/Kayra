@@ -1,0 +1,10 @@
+# Hide the Sway session installed by the sway package. ReGreet reads session
+# files in XDG_DATA_DIRS order and skips later files with the same relative
+# path, so this entry prevents Sway from being selected on first login. The
+# Kayra session must stay the only available session.
+[Desktop Entry]
+Name=Sway
+Exec=sway
+Type=Application
+Hidden=true
+NoDisplay=true

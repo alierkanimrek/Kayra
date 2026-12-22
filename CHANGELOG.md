@@ -29,6 +29,8 @@ ISO build time.
 
 ### Fixed
 
+- ReGreet no longer lists the `sway` package's session entry, preventing a
+  blank desktop when Sway is picked instead of Kayra on first login.
 - `kayra-base` now depends on `runit-void` and skips service link
   activation until `/etc/runit/runsvdir/current` exists, so package
   configuration during ISO builds no longer aborts before `runit-void`

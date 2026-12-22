@@ -27,6 +27,10 @@ UEFI/BIOS -> GRUB -> Linux + dracut -> runit
 - Session: `greetd`/ReGreet starts Sway with the `_greeter` user; the
   user session is opened through
   `usr/share/wayland-sessions/kayra.desktop` with `kayra-session`.
+  ReGreet scans `XDG_DATA_DIRS` in order and skips duplicate session paths;
+  `/usr/share/kayra/wayland-sessions/sway.desktop` hides the `sway`
+  package's session entry so Kayra is the only selectable session on first
+  login.
   `kayra-session` migrates user settings versioned through
   `kayra-migrate-user-config.sh` (`schema=N`).
 

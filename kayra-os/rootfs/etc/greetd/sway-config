@@ -5,5 +5,7 @@ input type:keyboard {
     xkb_variant "f"
 }
 
-exec "env XDG_DATA_DIRS=/etc/greetd:/usr/share regreet --log-level info; swaymsg exit"
+# /usr/share/kayra precedes /usr/share so the hidden Sway session override in
+# /usr/share/kayra/wayland-sessions shadows the sway package entry.
+exec "env XDG_DATA_DIRS=/etc/greetd:/usr/share/kayra:/usr/share regreet --log-level info; swaymsg exit"
 include /etc/sway/config.d/*
