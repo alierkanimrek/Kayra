@@ -154,6 +154,8 @@ user_paths=(
   .config/sway/theme-colors.conf
   .config/fuzzel/colors.ini
   .config/swaync/theme.css
+  .config/swaync/style.css
+  .config/swaync/motion.css
   .config/waybar/config.template
   .config/waybar/app-pins.conf
   .config/waybar/style.css

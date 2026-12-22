@@ -23,7 +23,7 @@
 /* Control center panel */
 window#control-center {
     background-color: @color-bg;
-    border: 1px solid @color-surface;
+    border: 1px solid @color-border;
     border-radius: 8px;
     color: @color-fg;
     padding: 8px;
@@ -34,7 +34,7 @@ window#control-center {
 }
 
 .control-center-list-placeholder {
-    color: @color-fg;
+    color: @color-muted;
 }
 
 /* Title and its buttons */
@@ -104,14 +104,24 @@ window#control-center {
 }
 
 /* Notification cards */
+.notification-row {
+    margin: 4px 0;
+}
+
 .notification {
     background-color: @color-surface;
+    border: 1px solid @color-border;
     border-radius: 8px;
     padding: 8px;
 }
 
 .notification:hover {
-    background-color: alpha(@color-fg, 0.08);
+    background-color: @color-surface-hover;
+}
+
+.notification.critical,
+.notification-row.critical .notification {
+    border-color: @color-error;
 }
 
 .notification .summary {
@@ -120,8 +130,7 @@ window#control-center {
 }
 
 .notification .time {
-    color: @color-fg;
-    opacity: 0.7;
+    color: @color-muted;
 }
 
 .notification .body {
@@ -132,9 +141,11 @@ window#control-center {
 .close-button {
     color: @color-fg;
     background-color: transparent;
+    border: none;
     border-radius: 999px;
-    min-width: 20px;
-    min-height: 20px;
+    min-width: 24px;
+    min-height: 24px;
+    padding: 2px;
 }
 
 .close-button:hover {
@@ -142,25 +153,30 @@ window#control-center {
     color: @color-bg;
 }
 
+.close-button:focus-visible {
+    box-shadow: 0 0 0 2px @color-fg-hover;
+}
+
 /* Action buttons */
 .notification-action {
     color: @color-fg;
-    background-color: @color-surface;
-    border: none;
+    background-color: @color-bg;
+    border: 1px solid @color-border;
     border-radius: 6px;
     padding: 4px 8px;
 }
 
 .notification-action:hover {
     background-color: @color-fg-hover;
+    border-color: @color-fg-hover;
     color: @color-bg;
+}
+
+.notification-action:focus-visible {
+    box-shadow: 0 0 0 2px @color-fg-hover;
 }
 
 /* Clickable area */
 .notification-default-action {
     background-color: transparent;
-}
-
-.notification-default-action:hover {
-    background-color: @color-surface;
 }

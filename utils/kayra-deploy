@@ -849,8 +849,8 @@ task_cleanup() {
 # config copies the skel configuration into the user's home. Files the user
 # owns or edits are kept: settings.conf, env.json, env.sh, app-pins.list,
 # autostart.list, the first-login flag, the generated motion stylesheets, the
-# Alacritty configuration and a user or nwg-look managed gtk-4.0/gtk.css are
-# skipped.
+# SwayNC stylesheet edited by the font scripts, the Alacritty configuration
+# and a user or nwg-look managed gtk-4.0/gtk.css are skipped.
 task_config() {
   local src=$SRC/etc/skel/.config f rel dst gtkrc owner mode
   [[ -d $src ]] || return 0
@@ -858,11 +858,11 @@ task_config() {
     rel=${f#"$src/"}
     case $rel in
       kayra/settings.conf|kayra/env.json|kayra/env.sh|kayra/app-pins.list|kayra/autostart.list|kayra/.firstlogin|waybar/config) continue ;;
-      sway/input-touchpad.conf|sway/input-pointer.conf|sway/input-touch.conf|sway/input-devices.conf|sway/output.conf|sway/layout.conf|waybar/motion.css|swaync/motion.css|cliphist/config|alacritty/alacritty.toml|alacritty/kayra-colors.toml|kayra/actions.json|user-dirs.dirs)
+      sway/input-touchpad.conf|sway/input-pointer.conf|sway/input-touch.conf|sway/input-devices.conf|sway/output.conf|sway/layout.conf|waybar/motion.css|swaync/motion.css|swaync/style.css|cliphist/config|alacritty/alacritty.toml|alacritty/kayra-colors.toml|kayra/actions.json|user-dirs.dirs)
         # Keep the user's input, display and window layout settings, the
-        # generated motion stylesheets, the clipboard limits, the Alacritty
-        # configuration and the localized XDG folder names; only seed a
-        # missing file.
+        # generated motion stylesheets, the SwayNC stylesheet (edited by the
+        # font scripts), the clipboard limits, the Alacritty configuration and
+        # the localized XDG folder names; only seed a missing file.
         [[ -e $DEPLOY_HOME/.config/$rel ]] && continue
         ;;
       gtk-4.0/gtk.css)

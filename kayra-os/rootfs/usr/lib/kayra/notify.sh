@@ -44,11 +44,13 @@
 #                   Font Mono (MDI) codepoint, either in the "\U000F0425" or
 #                   in the "0xF0425" notation. Default: none
 #   NOTIFY_ICON_FONT  Font of the icon. Default: "Symbols Nerd Font Mono"
-#   NOTIFY_ICON_COLOR  Color of the icon. Default: "#2e3436"
+#   NOTIFY_ICON_COLOR  Color of the icon. Default: the active SwayNC foreground
+#                      color from ~/.config/swaync/theme.css, falling back to
+#                      "#e8ecef" when the theme file is unavailable.
 #   NOTIFY_ICON_DIR    Directory of the generated icon files.
 #                      Default: "${XDG_CACHE_HOME:-$HOME/.cache}/kayra/notify-icons"
 #
-# Used commands: notify-send, command, printf, mkdir
+# Used commands: notify-send, command, printf, mkdir, sed, head
 #
 # ---------------------------------------------------------------------------
 # Example 1: simple messages
@@ -146,8 +148,17 @@ export LC_ALL=C.UTF-8
 # Font that is used for the Nerd Font icon.
 : "${NOTIFY_ICON_FONT:=Symbols Nerd Font Mono}"
 
-# Color of the Nerd Font icon.
-: "${NOTIFY_ICON_COLOR:=#2e3436}"
+# Color of the Nerd Font icon. Follow the active SwayNC foreground color so
+# the glyph stays readable on both the dark and the light palette.
+: "${NOTIFY_ICON_COLOR:=}"
+if [[ -z "$NOTIFY_ICON_COLOR" ]]; then
+    notify_theme="${XDG_CONFIG_HOME:-$HOME/.config}/swaync/theme.css"
+    if [[ -r "$notify_theme" ]]; then
+        NOTIFY_ICON_COLOR=$(sed -n 's/^@define-color[[:space:]]\{1,\}color-fg[[:space:]]\{1,\}\(#[0-9A-Fa-f]\{6\}\).*/\1/p' "$notify_theme" | head -n1)
+    fi
+    : "${NOTIFY_ICON_COLOR:=#e8ecef}"
+    unset notify_theme
+fi
 
 # Directory for the generated icon files.
 : "${NOTIFY_ICON_DIR:=${XDG_CACHE_HOME:-$HOME/.cache}/kayra/notify-icons}"
@@ -197,10 +208,11 @@ notify_icon_svg() {
     local dir="${NOTIFY_ICON_DIR}"
     mkdir -p "$dir" 2>/dev/null || return 1
 
-    # Keep the font in the cache key: the same codepoint may look different
-    # when NOTIFY_ICON_FONT changes.
+    # Keep the font and color in the cache key: the same codepoint may look
+    # different when NOTIFY_ICON_FONT or NOTIFY_ICON_COLOR changes.
     local font_key="${NOTIFY_ICON_FONT//[^A-Za-z0-9]/_}"
-    local file="$dir/${font_key}-$codepoint.svg"
+    local color_key="${NOTIFY_ICON_COLOR//[^A-Za-z0-9]/_}"
+    local file="$dir/${font_key}-${color_key}-$codepoint.svg"
 
     if [[ ! -f "$file" ]]; then
         local glyph
