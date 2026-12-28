@@ -17,7 +17,7 @@
 #
 # Started by the sway session, guarded by single_instance.
 #
-# Used libraries: single-instance.sh, settings-conf.sh, klog.sh.
+# Used libraries: single-instance.sh, settings-conf.sh, klog.sh, kayra-lib.sh.
 # Used commands: gsettings, inotifywait, mktemp, kayra-theme-probe.gjs,
 #                kayra-change-theme.sh
 #
@@ -30,6 +30,7 @@ single_instance
 
 source /usr/lib/kayra/klog.sh
 source /usr/lib/kayra/settings-conf.sh
+source /usr/lib/kayra/kayra-lib.sh
 
 PROBE=/usr/bin/kayra-theme-probe.gjs
 APPLY=/usr/bin/kayra-change-theme.sh
@@ -117,7 +118,11 @@ event_stream() {
     wait
 }
 
-while read -r _; do
+while :; do
+    if ! read -r -t 5 _; then
+        wayland_available || break
+        continue
+    fi
     while read -r -t 0.5 _; do :; done   # coalesce rapid successive events
     on_change
 done < <(event_stream)

@@ -11,7 +11,7 @@
 # ~/.config/kayra/settings.conf and starts gammastep only while
 # night_light_enabled is true. The menu and toggle commands only write the
 # settings; the running supervisor picks the change up through
-# conf_wait_change().
+# conf_wait_change(). The supervisor exits when the Wayland session ends.
 #
 # The generated gammastep config lives under ~/.cache/kayra/ so the user's own
 # ~/.config/gammastep/config.ini is never overwritten.
@@ -313,6 +313,10 @@ cmd_run() {
     log INFO "Night light supervisor started (enabled=$ENABLED mode=$MODE)"
 
     while :; do
+        if ! wayland_available; then
+            log INFO "Wayland session ended; stopping"
+            break
+        fi
         refresh
         conf_wait_change 5 || true
     done

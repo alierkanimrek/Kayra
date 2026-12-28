@@ -17,7 +17,7 @@
 # restarts swayidle only when the effective user timeout changes. Fullscreen
 # windows and the manual Waybar idle inhibitor suppress swayidle's idle
 # notifications, so they also suppress the idle hint used by the automatic
-# suspend service.
+# suspend service. The daemon exits when the Wayland session ends.
 #
 # Started by the Sway configuration with:
 #   exec /usr/bin/kayra-power-daemon.sh
@@ -250,9 +250,20 @@ refresh_swayidle
 log INFO "Power daemon started (low=${LOW_PERCENT}% critical=${CRITICAL_PERCENT}%)"
 
 while :; do
+    if ! wayland_available; then
+        log INFO "Wayland session ended; stopping"
+        stop_swayidle
+        break
+    fi
+
     refresh_swayidle
 
     if [[ -n $SWAYIDLE_PID ]] && ! kill -0 "$SWAYIDLE_PID" 2>/dev/null; then
+        if ! wayland_available; then
+            log INFO "Wayland session ended; stopping"
+            SWAYIDLE_PID=""
+            break
+        fi
         log WARN "swayidle exited; restarting"
         SWAYIDLE_PID=""
         start_swayidle

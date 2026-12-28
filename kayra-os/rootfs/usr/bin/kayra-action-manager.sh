@@ -13,8 +13,8 @@
 #
 # Usage: kayra-action-manager.sh   (started by the Sway configuration)
 #
-# Used commands: socat, mkdir, pkill, sleep
-# Used libraries: klog.sh, single-instance.sh, action-lib.sh
+# Used commands: socat, mkdir, pkill, sleep, kill, wait
+# Used libraries: klog.sh, single-instance.sh, action-lib.sh, kayra-lib.sh
 
 set -uo pipefail
 export LC_ALL=C.UTF-8
@@ -27,6 +27,8 @@ KAYRA_LIB_DIR=${KAYRA_LIB_DIR:-/usr/lib/kayra}
 . "$KAYRA_LIB_DIR/klog.sh"
 # shellcheck source=/dev/null
 . "$KAYRA_LIB_DIR/single-instance.sh"
+# shellcheck source=/dev/null
+. "$KAYRA_LIB_DIR/kayra-lib.sh"
 # shellcheck source=/dev/null
 . "$KAYRA_LIB_DIR/action-lib.sh"
 ACTION_HANDLER=${ACTION_HANDLER:-/usr/bin/kayra-action-request.sh}
@@ -42,8 +44,30 @@ action_state_init || {
 log INFO "Action manager listening on $ACTION_SOCKET" >&2
 
 while :; do
+    if ! wayland_available; then
+        log INFO "Wayland session ended; stopping" >&2
+        break
+    fi
+
     socat "UNIX-LISTEN:${ACTION_SOCKET},fork,unlink-early,mode=0600" \
-        "EXEC:${ACTION_HANDLER},nofork"
+        "EXEC:${ACTION_HANDLER},nofork" &
+    socat_pid=$!
+
+    while kill -0 "$socat_pid" 2>/dev/null; do
+        sleep 2
+        if ! wayland_available; then
+            kill "$socat_pid" 2>/dev/null || true
+            wait "$socat_pid" 2>/dev/null || true
+            log INFO "Wayland session ended; stopping" >&2
+            exit 0
+        fi
+    done
+
+    wait "$socat_pid" 2>/dev/null || true
+    if ! wayland_available; then
+        log INFO "Wayland session ended; stopping" >&2
+        break
+    fi
     log WARN "Action manager listener exited; restarting" >&2
     sleep 2
 done

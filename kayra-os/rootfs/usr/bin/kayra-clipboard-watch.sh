@@ -16,8 +16,8 @@
 #
 # Usage: kayra-clipboard-watch.sh   (started by the Sway config)
 #
-# Used commands: wl-paste, cliphist, kayra-action-query.sh, sleep, id
-# Used libraries: klog.sh, single-instance.sh
+# Used commands: wl-paste, cliphist, kayra-action-query.sh, sleep
+# Used libraries: klog.sh, single-instance.sh, kayra-lib.sh
 
 set -uo pipefail
 export LC_ALL=C.UTF-8
@@ -27,6 +27,7 @@ umask 077
 
 source /usr/lib/kayra/klog.sh
 source /usr/lib/kayra/single-instance.sh
+source /usr/lib/kayra/kayra-lib.sh
 single_instance kayra-clipboard-watch
 
 cleanup() {
@@ -35,13 +36,6 @@ cleanup() {
     exit 0
 }
 trap cleanup TERM INT HUP
-
-wayland_available() {
-    local display=${WAYLAND_DISPLAY:-}
-
-    [ -n "$display" ] || return 1
-    [ -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/$display" ]
-}
 
 watch_text() {
     while :; do

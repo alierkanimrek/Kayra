@@ -13,6 +13,10 @@
 #   menu_width <prompt> <icon_count> <line>...
 #   menu_width_stdin <prompt> <icon_count>
 #   menu_dismiss
+#   waybar_ready_file
+#   waybar_ready
+#   waybar_reload
+#   wayland_available
 #
 # Usage in a script:
 #   source /usr/lib/kayra/kayra-lib.sh
@@ -26,7 +30,7 @@
 #   * The prompt and its cursor are always included in the width.
 #   * KAYRA_MENU_MIN_WIDTH and KAYRA_MENU_MAX_WIDTH clamp the result.
 #
-# Used commands: awk, pkill, swaymsg (only in menu_dismiss)
+# Used commands: awk, id, pgrep, pkill, swaymsg, timeout
 #
 
 export LC_ALL=C.UTF-8
@@ -102,4 +106,39 @@ menu_dismiss() {
     if [[ ${KAYRA_MOVE_POINTER:-0} == 1 ]]; then
         swaymsg seat - cursor move 0 50 >/dev/null 2>&1 || true
     fi
+}
+
+# Print the Waybar readiness marker path. The marker is created by
+# kayra-waybar-run.sh after Waybar has initialized and is removed on exit.
+waybar_ready_file() {
+    printf '%s/kayra/waybar.ready\n' \
+        "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+}
+
+# Return 0 when Waybar is running and its readiness marker exists.
+waybar_ready() {
+    [ -f "$(waybar_ready_file)" ] || return 1
+    pgrep -x waybar >/dev/null 2>&1 || return 1
+    return 0
+}
+
+# Reload Waybar only when it is ready. Returns 0 when skipped.
+waybar_reload() {
+    if waybar_ready; then
+        pkill -SIGUSR2 -x waybar 2>/dev/null || true
+    fi
+    return 0
+}
+
+# Return 0 when the current Wayland session still accepts connections.
+# The socket check catches a stale WAYLAND_DISPLAY; swaymsg verifies the
+# compositor is still alive during session teardown.
+wayland_available() {
+    local display=${WAYLAND_DISPLAY:-}
+    [ -n "$display" ] || return 1
+    [ -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/$display" ] || return 1
+    if [ -n "${SWAYSOCK:-}" ] && command -v swaymsg >/dev/null 2>&1; then
+        timeout 1 swaymsg -t get_version >/dev/null 2>&1 || return 1
+    fi
+    return 0
 }

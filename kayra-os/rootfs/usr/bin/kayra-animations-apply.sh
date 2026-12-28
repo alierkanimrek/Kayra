@@ -17,10 +17,13 @@
 # without touching the hand written style.css files. The running Waybar and
 # SwayNC are reloaded only when a generated file actually changed.
 #
-# Usage: kayra-animations-apply.sh
+# Usage: kayra-animations-apply.sh [--no-reload]
 #
-# Used libraries: klog.sh, settings-conf.sh
-# Used commands: awk, cat, cmp, mktemp, mv, chmod, mkdir, pkill,
+# --no-reload writes the generated files but does not signal Waybar or
+# SwayNC. Use it during session startup while Waybar may still be initializing.
+#
+# Used libraries: klog.sh, settings-conf.sh, kayra-lib.sh
+# Used commands: awk, cat, cmp, mktemp, mv, chmod, mkdir,
 #                swaync-client, gsettings, stat,
 #                kayra-waybar-config-builder.sh
 #
@@ -30,6 +33,21 @@ export LC_ALL=C.UTF-8
 
 source /usr/lib/kayra/klog.sh
 source /usr/lib/kayra/settings-conf.sh
+source /usr/lib/kayra/kayra-lib.sh
+
+if (( $# > 1 )); then
+    printf 'Usage: %s [--no-reload]\n' "${0##*/}" >&2
+    exit 2
+fi
+no_reload=0
+case "${1:-}" in
+    "") ;;
+    --no-reload) no_reload=1 ;;
+    *)
+        printf 'Usage: %s [--no-reload]\n' "${0##*/}" >&2
+        exit 2
+        ;;
+esac
 
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 WAYBAR_DIR="$CONFIG_HOME/waybar"
@@ -262,8 +280,8 @@ if command -v gsettings >/dev/null 2>&1; then
 fi
 
 # --- Reload the running shell --------------------------------------------
-if [ "$changed" -eq 1 ]; then
-    pkill -SIGUSR2 -x waybar 2>/dev/null || true
+if [ "$changed" -eq 1 ] && [ "$no_reload" -eq 0 ]; then
+    waybar_reload
     swaync-client -rs >/dev/null 2>&1 || true
 fi
 

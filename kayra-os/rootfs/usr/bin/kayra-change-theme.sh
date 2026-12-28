@@ -28,9 +28,9 @@
 # Exit: 0 when nothing changed, 10 when the palette was applied, 1 on error.
 #       The exit code lets the monitor log only real changes.
 #
-# Used libraries: klog.sh
+# Used libraries: klog.sh, kayra-lib.sh
 # Used commands: jq, mktemp, cmp, cp, mv, chmod, mkdir, dirname, sed, head,
-#                gsettings, swaymsg, pkill, swaync-client,
+#                gsettings, swaymsg, swaync-client,
 #                kayra-alacritty-sync.sh
 #
 
@@ -38,6 +38,7 @@ set -euo pipefail
 export LC_ALL=C.UTF-8
 
 source /usr/lib/kayra/klog.sh
+source /usr/lib/kayra/kayra-lib.sh
 
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 SWAYNC_COLORS="$CONFIG_HOME/swaync/theme.css"
@@ -281,7 +282,7 @@ fi
 
 # GTK applications read the colors directly from the GTK theme; reload their
 # CSS so the new palette is picked up.
-pkill -USR2 -x waybar 2>/dev/null || true
+waybar_reload
 if command -v swaync-client >/dev/null 2>&1; then
     swaync-client -rs >/dev/null 2>&1 || true
 fi

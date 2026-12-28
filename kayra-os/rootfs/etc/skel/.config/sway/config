@@ -286,11 +286,12 @@ exec /usr/bin/kayra-action-manager.sh
 exec /usr/bin/kayra-clipboard-watch.sh
 
 #Apply the interface animation setting before Waybar starts, so the generated
-#config already carries the right drawer duration.
-exec /usr/bin/kayra-animations-apply.sh
+#config already carries the right drawer duration. Startup must not reload
+#Waybar because it may still be initializing.
+exec /usr/bin/kayra-animations-apply.sh --no-reload
 
-#Waybar
-exec_always "pkill -x waybar 2>/dev/null || true; waybar > $HOME/.local/var/log/waybar.log 2>&1"
+#Waybar (supervised wrapper; publishes a readiness marker for safe reloads)
+exec_always /usr/bin/kayra-waybar-run.sh
 
 #Theme change monitor
 exec /usr/bin/kayra-theme-monitor.sh
