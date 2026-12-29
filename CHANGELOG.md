@@ -47,6 +47,13 @@ ISO build time.
 - Release codenames from `docs/codenames.json` are used in `os-release`
   (`PRETTY_NAME`, `VERSION`, `VERSION_CODENAME`), installer and boot
   branding, ISO filenames and GitHub release titles.
+- ISO build no longer ignores `linux-firmware-{amd,intel,nvidia,network}`;
+  the firmware packages are installed as `linux-base` dependencies on live
+  and installed systems.
+- Hardware-only packages are no longer listed in `protected-packages.txt` and
+  can be removed when the hardware is absent: the `linux-firmware-*` packages,
+  `bluez`, `libspa-bluetooth`, `iw`, `gvfs-mtp`, `gvfs-afc` and
+  `gvfs-gphoto2`.
 - ISO build fixes root ownership of `/usr` and `/usr/bin` after preparing
   `installer-include`, and the ISO smoke test checks the rootfs ownership.
 - `void-installer` keeps `/etc/issue` from the overlay and removes the live

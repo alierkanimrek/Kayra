@@ -14,10 +14,6 @@
 # Boot, kernel and base system
 base-system
 linux
-linux-firmware-intel
-linux-firmware-amd
-linux-firmware-nvidia
-linux-firmware-network
 dracut
 grub
 grub-x86_64-efi
@@ -104,10 +100,7 @@ Thunar
 tumbler
 thunar-archive-plugin
 gvfs
-gvfs-mtp
 gvfs-smb
-gvfs-afc
-gvfs-gphoto2
 udisks2
 xdg-user-dirs
 xdg-user-dirs-gtk
@@ -122,7 +115,6 @@ wireplumber
 alsa-pipewire
 alsa-ucm-conf
 pulseaudio-utils
-libspa-bluetooth
 gst-libav
 pavucontrol
 pwvucontrol
@@ -130,12 +122,10 @@ playerctl
 NetworkManager
 network-manager-applet
 wpa_supplicant
-iw
 dhcpcd
 openresolv
 avahi
 nss-mdns
-bluez
 tlp
 tlp-pd
 brightnessctl

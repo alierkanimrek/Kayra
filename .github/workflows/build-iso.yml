@@ -183,7 +183,6 @@ jobs:
             -T "Kayra OS ${{ steps.metadata.outputs.version }} (${{ steps.metadata.outputs.pretty_codename }})" \
             -C "live.autologin quiet plymouth.enable=0" \
             -p "$PKGS" \
-            -g "linux-firmware-intel linux-firmware-nvidia linux-firmware-amd linux-firmware-network" \
             2>&1 | tee "$log"
           if grep -Eq 'ERROR: .*INSTALL script failed|runsvdir.*No such file or directory' "$log"; then
             echo "::error::ISO build reported package configuration or runsvdir errors"
