@@ -35,9 +35,15 @@ snooze
 tlp
 tlp-pd
 brightnessctl
+upower
 
 # Graphics and Wayland
 mesa-dri
+mesa-vaapi
+intel-media-driver
+vulkan-loader
+mesa-vulkan-intel
+mesa-vulkan-radeon
 xorg-server-xwayland
 xorg-fonts
 qt5-wayland
@@ -106,6 +112,7 @@ gvfs-smb
 gvfs-afc
 gvfs-gphoto2
 Thunar
+thunar-volman
 tumbler
 thunar-archive-plugin
 gnome-disk-utility
@@ -130,6 +137,8 @@ nano
 flatpak
 baobab
 gnome-system-monitor
+gnome-calculator
+gnome-font-viewer
 
 # Default Applications
 firefox
@@ -153,6 +162,9 @@ libgamemode-32bit
 nwg-look
 adwaita-icon-theme
 adwaita-fonts
+dejavu-fonts-ttf
+liberation-fonts-ttf
+noto-fonts-emoji
 fontconfig
 kayra-gtk-theme
 kayra-gtk-theme-light
