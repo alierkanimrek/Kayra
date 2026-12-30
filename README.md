@@ -3,6 +3,12 @@
 A Linux distribution based on Void Linux (glibc, x86_64) using a Sway +
 Waybar + Fuzzel desktop and the runit init system.
 
+## Philosophy
+
+Kayra OS values speed and simplicity. Its purpose is to let the user
+focus on their work instead of wrestling with flashy but complex
+interfaces and configuration files.
+
 ## Repository layout
 
 | Path | Contents |
