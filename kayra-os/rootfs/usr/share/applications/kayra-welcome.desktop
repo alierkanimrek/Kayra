@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Kayra Welcome
+Name[tr]=Kayra Hoş Geldiniz
+Comment=First-login guide to the Kayra desktop, Waybar, shortcuts and tools
+Comment[tr]=Kayra masaüstü, Waybar, kısayollar ve araçlar için ilk oturum rehberi
+Exec=/usr/bin/kayra-welcome.gjs
+TryExec=/usr/bin/kayra-welcome.gjs
+Icon=kayra
+Terminal=false
+StartupNotify=true
+Categories=System;
+Keywords=kayra;welcome;guide;waybar;shortcuts;tools;
+Keywords[tr]=kayra;hoş geldiniz;rehber;waybar;kısayollar;araçlar;

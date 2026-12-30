@@ -857,7 +857,7 @@ task_config() {
   while IFS= read -r -d '' f; do
     rel=${f#"$src/"}
     case $rel in
-      kayra/settings.conf|kayra/env.json|kayra/env.sh|kayra/app-pins.list|kayra/autostart.list|kayra/.firstlogin|waybar/config) continue ;;
+      kayra/settings.conf|kayra/env.json|kayra/env.sh|kayra/app-pins.list|kayra/autostart.list|kayra/.firstlogin|kayra/.welcome|waybar/config) continue ;;
       sway/input-touchpad.conf|sway/input-pointer.conf|sway/input-touch.conf|sway/input-devices.conf|sway/output.conf|sway/layout.conf|waybar/motion.css|swaync/motion.css|swaync/style.css|cliphist/config|alacritty/alacritty.toml|alacritty/kayra-colors.toml|kayra/actions.json|user-dirs.dirs)
         # Keep the user's input, display and window layout settings, the
         # generated motion stylesheets, the SwayNC stylesheet (edited by the

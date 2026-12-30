@@ -19,6 +19,13 @@
 # i18n_template <string> [KEY=VALUE ...]
 #   Prints <string> with each {KEY} replaced by VALUE (unknown keys stay).
 #
+# i18n_json <array-name>
+#   Prints the associative array as a JSON object (key -> value). The array
+#   name must be a valid shell identifier. Used by GJS components that read
+#   their texts from the active language file. Requires jq.
+#
+# Used commands: jq, printf
+#
 # New language: copy lang/en.sh to lang/<code>.sh, translate values, keep
 # array/key names identical, add a matching line to languages.tsv, then run:
 # kayra-set-language.sh <code>.
@@ -59,4 +66,23 @@ i18n_template() {
   done
 
   echo "$result"
+}
+
+i18n_json() {
+  local name=${1:-}
+  [[ $name =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || return 2
+
+  local -n values="$name" 2>/dev/null || return 1
+
+  local key
+  {
+    for key in "${!values[@]}"; do
+      printf '%s\0%s\0' "$key" "${values[$key]}"
+    done
+  } | jq -Rs '
+    split("\u0000")
+    | .[:-1]
+    | [range(0; length; 2) as $i | {key: .[$i], value: .[$i + 1]}]
+    | from_entries
+  '
 }

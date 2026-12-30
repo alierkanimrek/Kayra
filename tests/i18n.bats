@@ -71,3 +71,29 @@ setup() {
     [ "$I18N_LANG_CODE" = "xx" ]
     [ "$LANG_FILE" = "$LANG_DIR/en.sh" ]
 }
+
+@test "i18n_json prints an associative array as a JSON object" {
+    run i18n_json i18n_WELCOME
+    [ "$status" -eq 0 ]
+    printf '%s' "$output" | jq -e \
+        '.APP_TITLE | type == "string" and length > 0' >/dev/null
+    printf '%s' "$output" | jq -e \
+        '.BUTTON_START | type == "string" and length > 0' >/dev/null
+}
+
+@test "i18n_json rejects an invalid array name" {
+    run i18n_json 'not-a-name;exit 1'
+    [ "$status" -eq 2 ]
+}
+
+@test "welcome catalog has no command-like text" {
+    run bash -c '
+        source "$1"
+        for key in "${!i18n_WELCOME[@]}"; do
+            case ${i18n_WELCOME[$key]} in
+                *"kayra-"*|*"/usr/bin"*|*"sudo "*) exit 1 ;;
+            esac
+        done
+    ' _ "$REPO_ROOT/kayra-os/rootfs/usr/share/kayra/lang/tr.sh"
+    [ "$status" -eq 0 ]
+}

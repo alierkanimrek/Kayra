@@ -5,9 +5,9 @@
 # Launches the different system tools from a fuzzel dmenu: appearance, language,
 # keyboard settings, touch and mouse, display, night light, date/time, sound,
 # network, devices, printing and scanning, power mode, lock/suspend,
-# notification behavior, default applications, settings, startup commands,
-# services, system health settings, user administration and the software
-# update check.
+# notification behavior, default applications, pinned applications, settings,
+# startup commands, services, system health settings, user administration and
+# the software update check.
 #
 # The initial setup entries listed in SETUP_ONLY can be hidden with the
 # hide_setup_items setting; the Settings entry always stays visible so the
@@ -53,6 +53,7 @@ declare -a ORDER=(
     NOTIFICATIONS
     ACTIONS
     DEFAULT_APPS
+    PINNED_APPS
     SETTINGS
     STARTUP
     SERVICES
@@ -119,6 +120,7 @@ declare -A ICONS=(
     [NOTIFICATIONS]="F009A"
     [ACTIONS]="F06A9"
     [DEFAULT_APPS]="F003B"
+    [PINNED_APPS]="F0403"
     [SERVICES]="F0493"
     [HEALTH]="F062E"
     [USERS]="F0849"
@@ -232,6 +234,10 @@ case "${SELECTED#* }" in
     "${system_menu[DEFAULT_APPS]}")
         # Default application per file type (~/.config/mimeapps.list).
         "/usr/bin/kayra-default-apps.sh" &
+        ;;
+    "${system_menu[PINNED_APPS]}")
+        # Pinned application bar management: add app/command, list and remove.
+        "/usr/bin/kayra-waybar-app-pins.sh" manage &
         ;;
     "${system_menu[SERVICES]}")
         "/usr/bin/kayra-show-services.sh" &

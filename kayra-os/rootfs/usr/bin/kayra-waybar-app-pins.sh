@@ -14,6 +14,10 @@
 #               the user's interactive shell (bash -ic), so PATH and aliases
 #               from ~/.bashrc apply; a TUI like "htop" or "opencode" does not
 #               need to name a terminal.
+#   manage      Fuzzel submenu opened from the system menu: add an application,
+#               add a command, or list pinned applications.
+#   list        Fuzzel picker with the pinned applications and commands;
+#               selecting an entry asks for confirmation and removes it.
 #   icon N      Print the icon file path and the tooltip of slot N. The image
 #               module shows the icon; for an empty slot a non-existent path is
 #               printed so the module hides it. The tooltip also carries the
@@ -38,7 +42,7 @@
 # Commands used: awk, find, sort, cut, sed, head, grep, printf, mktemp, pkill, swaymsg,
 #   setsid, fuzzel, gio, jq.
 #
-# Usage: kayra-waybar-app-pins.sh {menu|command|icon N|launch N|remove N}
+# Usage: kayra-waybar-app-pins.sh {menu|command|manage|list|icon N|launch N|remove N}
 #
 
 set -uo pipefail
@@ -62,6 +66,12 @@ SIGNAL=5
 
 # Icon file used for pins whose value is a shell command (state line "cmd:...").
 CMD_ICON_NAME="terminal-app"
+
+# Symbols Nerd Font Mono (MDI) icons for the management menus.
+ICON_PIN=$(printf '%b' '\U000F0403')  # md-pin
+ICON_ADD=$(printf '%b' '\U000F0415')  # md-plus_box
+ICON_CMD=$(printf '%b' '\U000F018D')  # md-console
+ICON_LIST=$(printf '%b' '\U000F0129') # md-format_list_bulleted
 
 # Terminal command prefix used to run command pins (they always open in a
 # terminal). Read from settings.conf (key "terminal"), e.g. "alacritty -e";
@@ -208,6 +218,45 @@ signal_waybar() {
     pkill -SIGRTMIN+"$SIGNAL" -x waybar 2>/dev/null || true
 }
 
+# pin_name <state-line>
+# Print the user-facing label of a pinned application or command.
+pin_name() {
+    local line="$1" name
+    if [ "${line#cmd:}" != "$line" ]; then
+        printf '%s' "${line#cmd:}"
+        return 0
+    fi
+    name=$(desktop_field "$line" Name)
+    [ -n "$name" ] || name="${line##*/}"
+    printf '%s' "$name"
+}
+
+# confirm_remove <label>
+# Ask for confirmation with fuzzel; return 0 only when the user picks Remove.
+confirm_remove() {
+    local label="$1" remove_option cancel_option width sel
+    remove_option="${MSG[REMOVE_ACTION]} $label"
+    cancel_option="${MSG[ACTION_CANCEL]}"
+    width=$(menu_width "" 0 "$remove_option" "$cancel_option")
+
+    menu_dismiss
+    sel=$(printf '%s\n%s\n' "$remove_option" "$cancel_option" |
+        fuzzel --dmenu --anchor=top-right --log-no-syslog --hide-prompt \
+            --minimal-lines --lines=2 --width="$width") || return 1
+    unset KAYRA_MOVE_POINTER
+    [ "$sel" = "$remove_option" ]
+}
+
+# delete_pin_line <line-number> <state-line> <label>
+# Remove one state line, redraw the bar and notify the user.
+delete_pin_line() {
+    local n="$1" line="$2" label="$3"
+    sed -i "${n}d" "$STATE"
+    signal_waybar
+    log INFO "Pin removed: $line"
+    notify_ok "${MSG[NOTIFY_TITLE]}" "$(i18n_template "${MSG[MSG_REMOVED]}" APP="$label")"
+}
+
 # --- Subcommands ---------------------------------------------------------
 
 cmd_menu() {
@@ -285,6 +334,77 @@ cmd_command() {
     notify_ok "${MSG[NOTIFY_TITLE]}" "$(i18n_template "${MSG[MSG_CMD_ADDED]}" CMD="$cmd")"
 }
 
+cmd_manage() {
+    local -a lines=()
+    local width sel
+
+    lines=(
+        "$ICON_ADD ${MSG[MENU_ADD_APP]}"
+        "$ICON_CMD ${MSG[MENU_ADD_COMMAND]}"
+        "$ICON_LIST ${MSG[MENU_LIST]}"
+    )
+    width=$(printf '%s\n' "${lines[@]}" | menu_width_stdin "" 1)
+
+    menu_dismiss
+    sel=$(printf '%s\n' "${lines[@]}" |
+        fuzzel --dmenu --anchor=top-right --log-no-syslog --hide-prompt \
+            --minimal-lines --lines="${#lines[@]}" --width="$width") || exit 0
+    unset KAYRA_MOVE_POINTER
+    [ -n "$sel" ] || exit 0
+
+    case "${sel#* }" in
+        "${MSG[MENU_ADD_APP]}")     cmd_menu ;;
+        "${MSG[MENU_ADD_COMMAND]}") cmd_command ;;
+        "${MSG[MENU_LIST]}")        cmd_list ;;
+    esac
+}
+
+cmd_list() {
+    local -a display=() raw_lines=() names=() line_numbers=()
+    local line label n=0 width sel idx nline raw
+
+    if [ -f "$STATE" ]; then
+        while IFS= read -r line || [ -n "$line" ]; do
+            n=$((n + 1))
+            [ -n "$line" ] || continue
+            label=$(pin_name "$line")
+            if [ "${line#cmd:}" != "$line" ]; then
+                display+=("$ICON_CMD $(i18n_template "${MSG[LIST_COMMAND]}" CMD="$label")")
+            else
+                display+=("$ICON_PIN $label")
+            fi
+            raw_lines+=("$line")
+            names+=("$label")
+            line_numbers+=("$n")
+        done < "$STATE"
+    fi
+
+    if [ "${#display[@]}" -eq 0 ]; then
+        notify_warn "${MSG[NOTIFY_TITLE]}" "${MSG[MSG_NO_PINS]}"
+        exit 0
+    fi
+
+    width=$(printf '%s\n' "${display[@]}" |
+        menu_width_stdin "${MSG[LIST_PROMPT]}: " 1)
+
+    menu_dismiss
+    sel=$(printf '%s\n' "${display[@]}" |
+        fuzzel --dmenu --anchor=top-right --log-no-syslog --no-sort --index \
+            --only-match --width="$width" --prompt="${MSG[LIST_PROMPT]}: ") || exit 0
+    unset KAYRA_MOVE_POINTER
+    [ -n "$sel" ] || exit 0
+
+    idx="$sel"
+    raw="${raw_lines[$idx]:-}"
+    label="${names[$idx]:-}"
+    nline="${line_numbers[$idx]:-}"
+    [ -n "$raw" ] && [ -n "$nline" ] || exit 0
+
+    if confirm_remove "$label"; then
+        delete_pin_line "$nline" "$raw" "$label"
+    fi
+}
+
 # tooltip_with_shortcut <slot> <label>
 # Print the label and the current shortcut of the slot on two tooltip lines.
 # Waybar reads only the second output line as Pango markup, so the line break
@@ -359,11 +479,7 @@ cmd_remove() {
     line=$(sed -n "$(( n + 1 ))p" "$STATE" 2>/dev/null)
     [ -n "$line" ] || exit 0
 
-    if [ "${line#cmd:}" != "$line" ]; then
-        label="${line#cmd:}"
-    else
-        label=$(desktop_field "$line" Name)
-    fi
+    label=$(pin_name "$line")
 
     option="${MSG[REMOVE_ACTION]} $label"
     width=$(printf '%s\n' "$option" |
@@ -378,10 +494,7 @@ cmd_remove() {
     unset KAYRA_MOVE_POINTER
     [ -n "$sel" ] || exit 0
 
-    sed -i "$(( n + 1 ))d" "$STATE"
-    signal_waybar
-    log INFO "Pin removed: $line"
-    notify_ok "${MSG[NOTIFY_TITLE]}" "$(i18n_template "${MSG[MSG_REMOVED]}" APP="$label")"
+    delete_pin_line "$(( n + 1 ))" "$line" "$label"
 }
 
 # --- Entry point ---------------------------------------------------------
@@ -389,11 +502,13 @@ cmd_remove() {
 case "${1:-}" in
     menu)    cmd_menu ;;
     command) cmd_command ;;
+    manage)  cmd_manage ;;
+    list)    cmd_list ;;
     icon)    cmd_icon "${2:?missing slot index}" ;;
     launch)  cmd_launch "${2:?missing slot index}" ;;
     remove)  cmd_remove "${2:?missing slot index}" ;;
     *)
-        printf 'Usage: %s {menu|command|icon N|launch N|remove N}\n' "$(basename "$0")" >&2
+        printf 'Usage: %s {menu|command|manage|list|icon N|launch N|remove N}\n' "$(basename "$0")" >&2
         exit 2
         ;;
 esac

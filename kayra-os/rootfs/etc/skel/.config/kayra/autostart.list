@@ -1,3 +1,6 @@
 # Kayra OS startup commands for the Sway session.
 # One command per line. Lines starting with "#" are comments.
 # Prefix a command with "off:" to keep it in the list but skip it at startup.
+
+# Show the welcome guide once in the first session
+/usr/bin/kayra-welcome.gjs --first-login
