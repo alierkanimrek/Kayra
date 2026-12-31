@@ -30,14 +30,16 @@ the current git `HEAD`:
 git archive --format=tar.gz --prefix="Kayra-${version}/" HEAD kayra-os/rootfs
 ```
 
-The matching source archive `kayra-base-0.1.0.tar.gz` is published as an asset
-of the `v0.1.0` GitHub Release. Update `checksum` in
+The matching source archive `kayra-base-0.2.0.tar.gz` is published as an asset
+of the `v0.2.0` GitHub Release. Update `checksum` in
 `packaging/xbps/kayra-base/template` whenever that subtree changes. Files owned by other packages (`/etc/os-release`,
-`/etc/issue`, `/etc/default/grub`, `/etc/skel/.bash_profile`, greetd, PAM,
-plymouth, xdg-user-dirs) are not installed directly; the package `INSTALL`
-script applies the Kayra templates from `/usr/share/kayra/install/etc` and
-keeps the originals under `/var/lib/kayra/install-backup`. `REMOVE` only
-removes the Kayra service links.
+`/etc/issue`, `/etc/skel/.bash_profile`, greetd, PAM, plymouth,
+xdg-user-dirs) are not installed directly; the package `INSTALL` script applies
+the Kayra templates from `/usr/share/kayra/install/etc` and keeps the
+originals under `/var/lib/kayra/install-backup`. `/etc/default/grub` is
+adjusted with protected line edits (`GRUB_THEME`, `GRUB_CMDLINE_LINUX_DEFAULT`,
+`GRUB_DISTRIBUTOR`, `GRUB_GFXMODE`). `REMOVE` only removes the Kayra service
+links.
 
 `kayra-base` shares first-boot operations with
 `usr/lib/kayra/first-boot-lib.sh`; the package `INSTALL` and
@@ -50,7 +52,8 @@ are managed by `INSTALL`: originals are saved under
 `/var/lib/kayra/install-backup`, applied hashes under
 `/var/lib/kayra/config-state`, and user-modified files are preserved with the
 new template written to `<file>.kayra-new`. Line-level changes (`GRUB_THEME`,
-cups-pdf `Out`/`PostProcessing`) follow the same rule.
+`GRUB_CMDLINE_LINUX_DEFAULT`, `GRUB_DISTRIBUTOR`, `GRUB_GFXMODE`, cups-pdf
+`Out`/`PostProcessing`) follow the same rule.
 
 `utils/kayra-xbps-build.sh` passes `-I` to xbps-src for `kayra-base`: the
 package contains scripts and data, so its runtime dependencies are metadata

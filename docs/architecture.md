@@ -141,8 +141,11 @@ retried on the next boot.
 - `void-installer` is patched for Kayra: only local installation is
   offered (no network/source/mirror selection), the service and user
   group selection menus are disabled, and the login defaults are preset.
-- The live ISO boots with `plymouth.enable=0`; the installed system
-  keeps the Plymouth splash configuration.
+- The live ISO boots with `plymouth.enable=0`; installed systems default to
+  `loglevel=4 quiet plymouth.enable=0` (no `splash`) and keep the Kayra
+  Plymouth theme installed for users who enable it. `kayra-base` `INSTALL`
+  edits `/etc/default/grub` in the live rootfs; `void-installer` copies it to
+  the target and runs `grub-mkconfig`.
 - `kayra-base` packages the Kayra tree for repository installations.
   Details and ordering are in `docs/distribution-analysis.md`.
 

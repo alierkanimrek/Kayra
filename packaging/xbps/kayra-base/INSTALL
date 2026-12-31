@@ -179,11 +179,20 @@ edit_line_protected() {
 	printf 'kayra-base: updated %s\n' "$elp_file"
 }
 
-set_grub_theme() {
+configure_grub() {
 	gt_grub=etc/default/grub
 	gt_theme='/boot/grub/themes/kayra/theme.txt'
 
 	[ -f "$gt_grub" ] || return 0
+	edit_line_protected "$gt_grub" GRUB_DISTRIBUTOR '^GRUB_DISTRIBUTOR=.*' \
+		'GRUB_DISTRIBUTOR="Kayra"' yes || return 1
+	edit_line_protected "$gt_grub" GRUB_CMDLINE_LINUX_DEFAULT \
+		'^GRUB_CMDLINE_LINUX_DEFAULT=.*' \
+		'GRUB_CMDLINE_LINUX_DEFAULT="loglevel=4 quiet plymouth.enable=0"' \
+		yes || return 1
+	edit_line_protected "$gt_grub" GRUB_GFXMODE \
+		'^[[:space:]]*#*GRUB_GFXMODE=.*' 'GRUB_GFXMODE=1920x1080x32' \
+		yes || return 1
 	edit_line_protected "$gt_grub" GRUB_THEME '^GRUB_THEME=.*' \
 		"GRUB_THEME=\"$gt_theme\"" yes
 }
@@ -276,7 +285,7 @@ post)
 		etc/greetd/config.toml 0644 || exit 1
 	install_if_different usr/share/kayra/install/etc/pam.d/greetd \
 		etc/pam.d/greetd 0644 || exit 1
-	set_grub_theme || exit 1
+	configure_grub || exit 1
 	configure_hardware_clock || exit 1
 
 	kayra_enable_services || exit 1

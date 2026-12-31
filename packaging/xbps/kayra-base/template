@@ -1,7 +1,7 @@
 # Template file for 'kayra-base'
 pkgname=kayra-base
-version=0.1.0
-revision=4
+version=0.2.0
+revision=1
 archs="x86_64"
 short_desc="Kayra OS base system, services and desktop defaults"
 maintainer="Ali E.İMREK <alierkanimrek@gmail.com>"
@@ -13,8 +13,8 @@ depends="base-files bash coreutils diffutils grep sed gawk jq socat xbps git \
 conf_files="/etc/kayra/kayra.conf /etc/greetd/regreet.css \
  /etc/greetd/regreet.toml /etc/greetd/sway-config \
  /etc/xdg/xdg-desktop-portal/portals.conf"
-distfiles="https://github.com/alierkanimrek/Kayra/releases/download/v0.1.0/kayra-base-0.1.0.tar.gz"
-checksum=401bb1dca190ed9b54c6161f26d910602699122b92ceaa2530f088cb397d37a9
+distfiles="https://github.com/alierkanimrek/Kayra/releases/download/v0.2.0/kayra-base-0.2.0.tar.gz"
+checksum=18d5b3eacb748f9f3d483177ecdd2ed6e58bacf6fdebef32d89ef5aae4157d1c
 wrksrc="Kayra-${version}"
 nostrip=yes
 

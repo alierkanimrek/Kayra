@@ -8,7 +8,7 @@ The version in `VERSION` is the source of truth; release tags are `vX.Y.Z` and
 must match it. `kayra-os/rootfs/etc/os-release` is stamped from `VERSION` at
 ISO build time.
 
-## [Unreleased]
+## [0.2.0] - 2026-12-31
 
 ### Added
 
@@ -25,7 +25,10 @@ ISO build time.
   (`schema=N`) run by `kayra-session`, with bats coverage.
 - `first-boot-lib.sh`, shared by the first-boot core service and the
   `kayra-base` package `INSTALL` for service activation, pipewire, cups-pdf,
-  regreet permissions and PDF printer seeding.
+  regreet permissions, PDF printer seeding and machine-id generation.
+- `kayra-welcome.gjs`, a first-login welcome guide covering the desktop,
+  Waybar, shortcuts, tools and system overview, with an application menu
+  entry and a Waybar application-pins menu entry.
 
 ### Fixed
 
@@ -41,6 +44,11 @@ ISO build time.
   database entries and repository configuration.
 - `kayra-base` packages `/usr/lib/modprobe.d/nobluetooth.conf` (moved from
   `/etc/modprobe.d` for Void package policy).
+- Fresh installations generate a unique `/etc/machine-id` and
+  `/var/lib/dbus/machine-id` on first boot, replacing any ID copied from the
+  live image.
+- `kayra-health-sampler` now includes thermal-zone CPU temperatures even when
+  a hwmon CPU sensor is present, including `B0D4`, with bats coverage.
 
 ### Changed
 
@@ -69,8 +77,17 @@ ISO build time.
   shutdown and reload log noise from the Waybar modules is suppressed.
 - Removed unused `lxqt-policykit`; added `rtkit` and `colord` to the ISO
   package list.
-- ISO live boot disables Plymouth (`plymouth.enable=0`) and keeps the
-  splash configuration for installed systems.
+- Added `wireless-regdb` and the `hunspell`, `hunspell-en`, `hunspell-tr`
+  dictionaries to the ISO package list.
+- New installations set `HARDWARECLOCK="localtime"` in `/etc/rc.conf` to match
+  a Windows dual-boot default.
+- ISO live boot disables Plymouth (`plymouth.enable=0`); installed systems
+  default to `GRUB_CMDLINE_LINUX_DEFAULT="loglevel=4 quiet plymouth.enable=0"`
+  (no `splash`) with `GRUB_DISTRIBUTOR="Kayra"` and
+  `GRUB_GFXMODE=1920x1080x32`, while keeping the Plymouth theme installed for
+  users who enable it.
+- The welcome guide shortcuts page shows the notification panel shortcut and
+  uses nested cards for the Sway shortcut overview.
 - ISO build stages the Kayra artwork, GTK themes and Symbols Nerd Font from
   `assets/` into the overlay, fixing the missing Sway wallpaper and Waybar
   icon glyphs on installed systems.
