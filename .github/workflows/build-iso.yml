@@ -259,6 +259,16 @@ jobs:
               exit 1
             }
           done
+          if ! debugfs -R 'cat /etc/issue' "$rootfs" 2>/dev/null |
+            grep -q '^Kayra OS'; then
+            echo "::error::rootfs /etc/issue is not Kayra OS"
+            exit 1
+          fi
+          if debugfs -R 'cat /usr/bin/void-installer' "$rootfs" 2>/dev/null |
+            grep -Eq 'Enter the void|#voidlinux|irc\.libera\.chat|www\.voidlinux\.org'; then
+            echo "::error::rootfs installer contains leftover Void strings"
+            exit 1
+          fi
 
       - name: Smoke test ISO in QEMU
         run: |

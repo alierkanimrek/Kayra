@@ -1,5 +1,14 @@
 --- a/installer.sh
 +++ b/installer.sh
+@@ -640,7 +640,7 @@
+
+ set_hostname() {
+     local hostname="$(get_option HOSTNAME)"
+-    echo "${hostname:-void}" > $TARGETDIR/etc/hostname
++    echo "${hostname:-kayra}" > $TARGETDIR/etc/hostname
+ }
+
+ menu_rootpassword() {
 @@ -686,7 +686,7 @@
  
      while true; do
