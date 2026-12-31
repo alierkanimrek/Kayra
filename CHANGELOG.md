@@ -54,6 +54,10 @@ ISO build time.
   can be removed when the hardware is absent: the `linux-firmware-*` packages,
   `bluez`, `libspa-bluetooth`, `iw`, `gvfs-mtp`, `gvfs-afc` and
   `gvfs-gphoto2`.
+- `protected-packages.txt` no longer lists hardware-dependent, desktop-asset
+  and non-script packages for the second removal confirmation; they stay in
+  `packages.txt` and the ISO. `kayra-base` no longer depends on
+  `linux-headers` and `base-devel`; both stay in `packages.txt` for `xbps-src`.
 - ISO build fixes root ownership of `/usr` and `/usr/bin` after preparing
   `installer-include`, and the ISO smoke test checks the rootfs ownership.
 - `void-installer` keeps `/etc/issue` from the overlay and removes the live

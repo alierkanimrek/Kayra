@@ -55,12 +55,8 @@ sway
 swaybg
 swaylock
 swayidle
-xorg-server-xwayland
-mesa-dri
 xkeyboard-config
 kbd
-wvkbd
-tecla
 Waybar
 SwayNotificationCenter
 fuzzel
@@ -70,25 +66,11 @@ xdg-desktop-portal-gtk
 xdg-desktop-portal-wlr
 greetd
 ReGreet
-accountsservice
-polkit-gnome
-gnome-keyring
-libsecret
 gtk+
 gtk+3
 libadwaita
-adwaita-qt
-adwaita-qt6
-qt5-wayland
-qt6-wayland
-kwayland
 gsettings-desktop-schemas
 dconf
-shared-mime-info
-hicolor-icon-theme
-desktop-file-utils
-adwaita-icon-theme
-adwaita-fonts
 fontconfig
 kayra-gtk-theme
 kayra-gtk-theme-light
@@ -97,13 +79,9 @@ kayra-nerd-font
 nwg-look
 alacritty
 Thunar
-tumbler
-thunar-archive-plugin
 gvfs
 gvfs-smb
 udisks2
-xdg-user-dirs
-xdg-user-dirs-gtk
 xdg-utils
 libnotify
 baobab
@@ -113,46 +91,29 @@ gnome-system-monitor
 pipewire
 wireplumber
 alsa-pipewire
-alsa-ucm-conf
-pulseaudio-utils
-gst-libav
-pavucontrol
 pwvucontrol
 playerctl
 NetworkManager
-network-manager-applet
-wpa_supplicant
-dhcpcd
-openresolv
 avahi
 nss-mdns
 tlp
 tlp-pd
-brightnessctl
 gammastep
 
 # Printing, scanning and storage
 cups
-cups-filters
 cups-pdf
-cups-pk-helper
-gutenprint
 system-config-printer
 simple-scan
-sane
-sane-airscan
-ipp-usb
 exfatprogs
 dosfstools
 e2fsprogs
 ntfs-3g
 
-# Kayra script utilities and build support
+# Kayra script utilities
 jq
 socat
 git
-python
-base-devel
 inotify-tools
 curl
 xz
@@ -169,4 +130,3 @@ flatpak
 
 # Feature packages used by Kayra UI
 gamemode
-libgamemode-32bit
