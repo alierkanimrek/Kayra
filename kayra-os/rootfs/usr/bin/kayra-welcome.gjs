@@ -201,6 +201,7 @@ const SHORTCUTS = {
     SCREEN_RECORD: 'Super+Ctrl+R',
     LOCK: 'Super+Esc',
     POWER_MENU: 'Super+Ctrl+P',
+    NOTIFICATION_PANEL: 'Super+Ctrl+N',
     SOFTWARE: 'Super+Ctrl+I',
     CLIPBOARD: 'Super+Ctrl+V',
     USER_MENU: 'Super+Ctrl+U',
@@ -213,7 +214,7 @@ const SHORTCUTS = {
 const SHORTCUT_ROWS = [
     ['SHORTCUT_CLOSE_WINDOW', SHORTCUTS.CLOSE_WINDOW, 0xF0156],
     ['SHORTCUT_LOCK', SHORTCUTS.LOCK, 0xF033E],
-    ['SHORTCUT_POWER_MENU', SHORTCUTS.POWER_MENU, 0xF0425],
+    ['SHORTCUT_NOTIFICATION_PANEL', SHORTCUTS.NOTIFICATION_PANEL, 0xF009A],
     ['SHORTCUT_CLIPBOARD', SHORTCUTS.CLIPBOARD, 0xF0147],
     ['SHORTCUT_TERMINAL', SHORTCUTS.TERMINAL, 0xF018D],
     ['SHORTCUT_FILE_MANAGER', SHORTCUTS.FILE_MANAGER, 0xF024B],
@@ -296,15 +297,7 @@ function installCss() {
             font-family: "Symbols Nerd Font Mono";
             font-size: 26px;
         }
-        .shortcut-icon {
-            font-size: 20px;
-        }
         .shortcut-text {
-            color: @accent_color;
-            font-size: 18px;
-            font-weight: 700;
-        }
-        .shortcut-combo {
             color: @accent_color;
             font-size: 18px;
             font-weight: 700;
@@ -349,6 +342,8 @@ function appendCardLines(box, lines, defaultClass = 'card-text') {
             continue;
         if (typeof line === 'string') {
             box.append(makeLabel(line, defaultClass));
+        } else if (line.widget) {
+            box.append(line.widget);
         } else if (line.grid) {
             const grid = new Gtk.Grid({
                 column_homogeneous: true,
@@ -363,7 +358,7 @@ function appendCardLines(box, lines, defaultClass = 'card-text') {
                     spacing: 2,
                     hexpand: true,
                 });
-                cell.append(makeLabel(item.label, defaultClass));
+                cell.append(makeLabel(item.label, 'card-title'));
                 cell.append(makeLabel(
                     item.shortcut, 'shortcut-text', false));
                 grid.attach(
@@ -374,6 +369,17 @@ function appendCardLines(box, lines, defaultClass = 'card-text') {
             box.append(makeLabel(line.text, line.class || defaultClass));
         }
     }
+}
+
+function subCard(lines) {
+    const box = new Gtk.Box({
+        orientation: Gtk.Orientation.VERTICAL,
+        spacing: 6,
+    });
+    box.add_css_class('card');
+    box.add_css_class('welcome-card');
+    appendCardLines(box, lines);
+    return box;
 }
 
 function splitCard(iconGlyph, titleText, infoLines, actionLines, footerLines = []) {
@@ -527,26 +533,30 @@ function buildWelcomePage() {
             widget: card(null, T.SWAY_NAME, [
                 T.SWAY_DESC,
                 {
-                    grid: [
+                    widget: subCard([
                         {
-                            label: T.SWAY_SWITCH_WINDOW,
-                            shortcut: SHORTCUTS.SWITCH_WINDOW,
+                            grid: [
+                                {
+                                    label: T.SWAY_SWITCH_WINDOW,
+                                    shortcut: SHORTCUTS.SWITCH_WINDOW,
+                                },
+                                {
+                                    label: T.SWAY_SWITCH_WORKSPACE,
+                                    shortcut: SHORTCUTS.WORKSPACE,
+                                },
+                                {
+                                    label: T.SWAY_MOVE_WORKSPACE,
+                                    shortcut: SHORTCUTS.MOVE_WORKSPACE,
+                                },
+                                {
+                                    label: T.SWAY_CLOSE_WINDOW,
+                                    shortcut: SHORTCUTS.CLOSE_WINDOW,
+                                },
+                            ],
                         },
-                        {
-                            label: T.SWAY_SWITCH_WORKSPACE,
-                            shortcut: SHORTCUTS.WORKSPACE,
-                        },
-                        {
-                            label: T.SWAY_MOVE_WORKSPACE,
-                            shortcut: SHORTCUTS.MOVE_WORKSPACE,
-                        },
-                        {
-                            label: T.SWAY_CLOSE_WINDOW,
-                            shortcut: SHORTCUTS.CLOSE_WINDOW,
-                        },
-                    ],
+                        {text: T.SWAY_PRACTICE, class: 'secondary-text'},
+                    ]),
                 },
-                {text: T.SWAY_PRACTICE, class: 'secondary-text'},
             ]),
         },
         card(null, T.WAYBAR_NAME, [T.WAYBAR_DESCRIPTION]),
@@ -654,7 +664,7 @@ function buildShortcutsPage() {
     for (const [labelKey, combo, iconCode] of SHORTCUT_ROWS) {
         const shortcutCard = new Gtk.Box({
             orientation: Gtk.Orientation.VERTICAL,
-            spacing: 8,
+            spacing: 6,
         });
         shortcutCard.add_css_class('card');
         shortcutCard.add_css_class('welcome-card');
@@ -664,18 +674,17 @@ function buildShortcutsPage() {
             spacing: 10,
         });
 
-        const icon = makeLabel(
-            cp(iconCode), 'kayra-icon shortcut-icon', false);
+        const icon = makeLabel(cp(iconCode), 'kayra-icon', false);
         icon.set_valign(Gtk.Align.CENTER);
         top.append(icon);
 
-        const name = makeLabel(T[labelKey], 'card-text');
+        const name = makeLabel(T[labelKey], 'card-title');
         name.set_hexpand(true);
         name.set_valign(Gtk.Align.CENTER);
         top.append(name);
         shortcutCard.append(top);
 
-        const comboLabel = makeLabel(combo, 'shortcut-combo', false);
+        const comboLabel = makeLabel(combo, 'shortcut-text', false);
         shortcutCard.append(comboLabel);
 
         shortcutCards.push(shortcutCard);
