@@ -296,24 +296,23 @@ collect_temps() {
         done
     done
 
-    # Thermal zones are a CPU fallback when no hwmon CPU chip is present.
-    if [[ -z ${chip_max[cpu]:-} ]]; then
-        for file in "$SYS_ROOT"/class/thermal/thermal_zone*/type; do
-            [[ -r $file ]] || continue
-            read -r name <"$file" 2>/dev/null || continue
-            case $name in
-                x86_pkg_temp|cpu-thermal|cpu_thermal|soc_thermal|exynos-tmu|acpitz) ;;
-                *) continue ;;
-            esac
-            file=${file%/type}/temp
-            [[ -r $file ]] || continue
-            read -r value <"$file" 2>/dev/null || continue
-            [[ $value =~ ^[0-9]+$ ]] || continue
-            (( value >= 1000 && value <= 150000 )) || continue
-            [[ -z ${chip_max[cpu]:-} ]] && chip_max[cpu]=0
-            (( value > chip_max[cpu] )) && chip_max[cpu]=$value
-        done
-    fi
+    # Thermal zones can report a higher package temperature than coretemp;
+    # include them in the CPU maximum even when a hwmon CPU chip is present.
+    for file in "$SYS_ROOT"/class/thermal/thermal_zone*/type; do
+        [[ -r $file ]] || continue
+        read -r name <"$file" 2>/dev/null || continue
+        case $name in
+            x86_pkg_temp|cpu-thermal|cpu_thermal|soc_thermal|exynos-tmu|acpitz|B0D4) ;;
+            *) continue ;;
+        esac
+        file=${file%/type}/temp
+        [[ -r $file ]] || continue
+        read -r value <"$file" 2>/dev/null || continue
+        [[ $value =~ ^[0-9]+$ ]] || continue
+        (( value >= 1000 && value <= 150000 )) || continue
+        [[ -z ${chip_max[cpu]:-} ]] && chip_max[cpu]=0
+        (( value > chip_max[cpu] )) && chip_max[cpu]=$value
+    done
 
     # nvidia-smi is polled on its own cadence; reuse the last temperature
     # reading between polls so the module does not flicker.

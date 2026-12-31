@@ -12,8 +12,9 @@
 #   kayra_configure_cups_pdf
 #   kayra_enable_services
 #   kayra_seed_pdf_printer
+#   kayra_init_machine_id
 #
-# Used commands: chown, grep, head, install, ln, mkdir, printf, sed
+# Used commands: chmod, chown, grep, head, install, ln, mkdir, printf, sed, tr
 
 kayra_ensure_symlink() {
     if [ -e "$2" ] || [ -L "$2" ]; then
@@ -106,4 +107,21 @@ kayra_seed_pdf_printer() {
         usr/share/cups/model/CUPS-PDF_opt.ppd etc/cups/ppd/PDF.ppd || return 1
     install -m 0600 -o root -g lp \
         usr/share/kayra/cups/printers.conf etc/cups/printers.conf
+}
+
+# Generate a fresh 32 hex character machine-id for this installation and
+# write it to both locations. It always replaces the existing value so an
+# id copied from the live image is never shared by installed systems.
+kayra_init_machine_id() {
+    _kim_id=$(tr -d '-' </proc/sys/kernel/random/uuid 2>/dev/null) || return 1
+    [ "${#_kim_id}" -eq 32 ] || return 1
+    case "$_kim_id" in
+        *[!0-9a-f]*) return 1 ;;
+    esac
+
+    mkdir -p etc var/lib/dbus || return 1
+    printf '%s\n' "$_kim_id" >etc/machine-id || return 1
+    chmod 0644 etc/machine-id || return 1
+    printf '%s\n' "$_kim_id" >var/lib/dbus/machine-id || return 1
+    chmod 0644 var/lib/dbus/machine-id || return 1
 }

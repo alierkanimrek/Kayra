@@ -188,6 +188,17 @@ set_grub_theme() {
 		"GRUB_THEME=\"$gt_theme\"" yes
 }
 
+configure_hardware_clock() {
+	# Use local time in the RTC on fresh installations so the clock matches a
+	# Windows dual-boot default. Existing first-booted systems keep their
+	# current setting.
+	if [ -e var/lib/kayra-firstboot-done ]; then
+		return 0
+	fi
+	edit_line_protected etc/rc.conf HARDWARECLOCK \
+		'^[[:space:]]*#*HARDWARECLOCK=.*' 'HARDWARECLOCK="localtime"' yes
+}
+
 setup_os_release() {
 	or_src=usr/share/kayra/install/etc/os-release
 
@@ -266,6 +277,7 @@ post)
 	install_if_different usr/share/kayra/install/etc/pam.d/greetd \
 		etc/pam.d/greetd 0644 || exit 1
 	set_grub_theme || exit 1
+	configure_hardware_clock || exit 1
 
 	kayra_enable_services || exit 1
 	configure_cups_pdf || exit 1

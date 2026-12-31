@@ -79,6 +79,7 @@ mkdir -p "$(dirname "$MARKER")" || {
 }
 
 run_step "regreet permissions" kayra_fix_regreet_perms
+run_step "machine id" kayra_init_machine_id
 run_step "pipewire configuration" kayra_setup_pipewire
 run_step "cups-pdf configuration" kayra_configure_cups_pdf
 run_helper "package builder setup" /usr/libexec/kayra-package-services/setup-builder.sh optional

@@ -81,6 +81,7 @@ curl
 avahi
 nss-mdns
 socat
+wireless-regdb
 
 # Audio and Bluetooth
 pipewire
