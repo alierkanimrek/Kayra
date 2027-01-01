@@ -12,8 +12,8 @@
 #   cpu-load  cpu-temp  gpu-load  gpu-temp  mem  disk  net
 #
 # User settings in ~/.config/kayra/settings.conf:
-#   show_health_info                 master visibility switch (default false)
-#   health_module_<id>               per-module visibility (default true)
+#   show_health_info                 master visibility switch (default true)
+#   health_module_<id>               per-module visibility (default false)
 #   health_notify_<id>               per-module critical notifications
 #                                    (default true only for disk)
 #   health_module_<id>_detailed      detail view (default false)
@@ -194,8 +194,8 @@ health_system_int() {  # health_system_int <key> <default>
 
 health_module_visible() {  # health_module_visible <id>
     local id=${1:-}
-    health_conf_bool show_health_info false || return 1
-    health_conf_bool "${HEALTH_MODULE_SETTING[$id]:-}" true
+    health_conf_bool show_health_info true || return 1
+    health_conf_bool "${HEALTH_MODULE_SETTING[$id]:-}" false
 }
 
 health_load_shown() {  # health_load_shown <cpu-load|gpu-load> <state>

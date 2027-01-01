@@ -204,7 +204,7 @@ swaync_update() {  # swaync_update <filter> [jq options...]
             return 1
         }
     else
-        printf '{\n  "scripts": {}\n}\n' |
+        printf '{\n  "scripts": {},\n  "cssPriority": "user"\n}\n' |
             jq "$@" "$filter" >"$tmp" 2>/dev/null || {
                 rm -f -- "$tmp"
                 log ERROR "Cannot create SwayNC configuration: $SWAYNC_CONFIG"

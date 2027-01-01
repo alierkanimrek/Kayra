@@ -26,13 +26,13 @@ setup() {
     run bash "$REPO_ROOT/kayra-os/rootfs/usr/bin/kayra-migrate-user-config.sh"
     [ "$status" -eq 0 ]
 
-    grep -q '^schema="1"$' "$HOME/.config/kayra/settings.conf"
+    grep -q '^schema="2"$' "$HOME/.config/kayra/settings.conf"
     grep -q '^locale="tr_TR.UTF-8"$' "$HOME/.config/kayra/settings.conf"
     ! grep -qE '^(required_groups|auto_group_management)=' \
         "$HOME/.config/kayra/settings.conf"
     ! grep -qE '^export (LANG|LC_ALL)=' "$HOME/.profile"
     grep -q '^# keep$' "$HOME/.profile"
-    [ "$(grep -c '^include ~/.config/sway/' "$HOME/.config/sway/config")" -eq 6 ]
+    [ "$(grep -c '^include ~/.config/sway/' "$HOME/.config/sway/config")" -eq 7 ]
     grep -q '^import = \["kayra-colors.toml"\]$' \
         "$HOME/.config/alacritty/alacritty.toml"
     ! grep -q '^\[colors' "$HOME/.config/alacritty/alacritty.toml"
@@ -40,11 +40,25 @@ setup() {
 }
 
 @test "a current schema is left untouched" {
-    printf 'schema="1"\nlang="en"\n' >"$HOME/.config/kayra/settings.conf"
+    printf 'schema="2"\nlang="en"\n' >"$HOME/.config/kayra/settings.conf"
     cp "$HOME/.config/kayra/settings.conf" "$BATS_TEST_TMPDIR/before"
 
     run bash "$REPO_ROOT/kayra-os/rootfs/usr/bin/kayra-migrate-user-config.sh"
     [ "$status" -eq 0 ]
     cmp -s "$HOME/.config/kayra/settings.conf" "$BATS_TEST_TMPDIR/before"
     [ ! -e "$HOME/.config/kayra/settings.conf.bak-schema-1" ]
+}
+
+@test "schema 1 migrates the old health visibility default to true" {
+    printf 'schema="1"\nlang="en"\nshow_health_info="false"\n' \
+        >"$HOME/.config/kayra/settings.conf"
+    cp "$HOME/.config/kayra/settings.conf" "$BATS_TEST_TMPDIR/before"
+
+    run bash "$REPO_ROOT/kayra-os/rootfs/usr/bin/kayra-migrate-user-config.sh"
+    [ "$status" -eq 0 ]
+
+    grep -q '^schema="2"$' "$HOME/.config/kayra/settings.conf"
+    grep -q '^show_health_info="true"$' "$HOME/.config/kayra/settings.conf"
+    [ -f "$HOME/.config/kayra/settings.conf.bak-schema-1" ]
+    ! grep -q '^locale=' "$HOME/.config/kayra/settings.conf"
 }

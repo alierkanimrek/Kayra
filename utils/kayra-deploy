@@ -858,11 +858,12 @@ task_config() {
     rel=${f#"$src/"}
     case $rel in
       kayra/settings.conf|kayra/env.json|kayra/env.sh|kayra/app-pins.list|kayra/autostart.list|kayra/.firstlogin|kayra/.welcome|waybar/config) continue ;;
-      sway/input-touchpad.conf|sway/input-pointer.conf|sway/input-touch.conf|sway/input-devices.conf|sway/output.conf|sway/layout.conf|waybar/motion.css|swaync/motion.css|swaync/style.css|cliphist/config|alacritty/alacritty.toml|alacritty/kayra-colors.toml|kayra/actions.json|user-dirs.dirs)
-        # Keep the user's input, display and window layout settings, the
-        # generated motion stylesheets, the SwayNC stylesheet (edited by the
-        # font scripts), the clipboard limits, the Alacritty configuration and
-        # the localized XDG folder names; only seed a missing file.
+      sway/input-keyboard.conf|sway/input-touchpad.conf|sway/input-pointer.conf|sway/input-touch.conf|sway/input-devices.conf|sway/output.conf|sway/layout.conf|sway/keybindings.conf|waybar/motion.css|swaync/motion.css|swaync/style.css|cliphist/config|alacritty/alacritty.toml|alacritty/kayra-colors.toml|kayra/actions.json|user-dirs.dirs)
+        # Keep the user's keyboard layout, input, display and window layout
+        # settings, generated keyboard shortcuts, the generated motion
+        # stylesheets, the SwayNC stylesheet (edited by the font scripts), the
+        # clipboard limits, the Alacritty configuration and the localized XDG
+        # folder names; only seed a missing file.
         [[ -e $DEPLOY_HOME/.config/$rel ]] && continue
         ;;
       gtk-4.0/gtk.css)

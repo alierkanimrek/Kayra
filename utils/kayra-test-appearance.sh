@@ -160,6 +160,7 @@ user_paths=(
   .config/waybar/app-pins.conf
   .config/waybar/style.css
   .config/waybar/theme.css
+  .config/waybar/colors.css
   .gtkrc-2.0
 )
 

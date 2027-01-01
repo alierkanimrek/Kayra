@@ -11,6 +11,8 @@
 #           ensure managed Sway fragments are installed and included, remove
 #           obsolete group settings and migrate Alacritty colours to the
 #           generated kayra-colors.toml import.
+#   1 -> 2  switch the old show_health_info default (false) to the new
+#           default (true); individual health modules stay opt-in.
 #
 # Used libraries: settings-conf.sh, klog.sh.
 # Used commands: awk, cp, grep, head, install, mkdir, mv, sed, stat, chown,
@@ -24,7 +26,7 @@ LIB_DIR=${KAYRA_LIB_DIR:-/usr/lib/kayra}
 SKEL_DIR=${KAYRA_SKEL_DIR:-/etc/skel}
 LOCALE_CONF=${KAYRA_LOCALE_CONF:-/etc/locale.conf}
 LANG_DIR=${KAYRA_LANG_DIR:-/usr/share/kayra/lang}
-CURRENT_SCHEMA=1
+CURRENT_SCHEMA=2
 
 # shellcheck source=/dev/null
 . "$LIB_DIR/settings-conf.sh"
@@ -106,8 +108,8 @@ ensure_sway_fragments() {
     local sway_dir="$HOME/.config/sway" inc src dst line
     [ -d "$sway_dir" ] || return 0
     [ -f "$sway_dir/config" ] || return 0
-    for inc in input-touchpad.conf input-pointer.conf input-touch.conf \
-        input-devices.conf output.conf layout.conf; do
+    for inc in input-keyboard.conf input-touchpad.conf input-pointer.conf \
+        input-touch.conf input-devices.conf output.conf layout.conf; do
         src="$SKEL_DIR/.config/sway/$inc"
         dst="$sway_dir/$inc"
         if [ ! -e "$dst" ] && [ -f "$src" ]; then
@@ -209,11 +211,33 @@ migrate_0_to_1() {
     migrate_alacritty || return 1
 }
 
-if migrate_0_to_1; then
+migrate_1_to_2() {
+    local current
+    current=$(conf_get show_health_info 2>/dev/null | head -n1)
+    if [ "$current" = "false" ]; then
+        conf_set show_health_info true || return 1
+    fi
+    return 0
+}
+
+if [ "$schema" -lt 1 ]; then
+    migrate_0_to_1 || {
+        log ERROR "user configuration migration failed; schema left at $schema"
+        exit 1
+    }
+fi
+if [ "$schema" -lt 2 ]; then
+    migrate_1_to_2 || {
+        log ERROR "user configuration migration failed; schema left at $schema"
+        exit 1
+    }
+fi
+
+if [ "$schema" -lt "$CURRENT_SCHEMA" ]; then
     conf_set schema "$CURRENT_SCHEMA"
     log INFO "user configuration migrated to schema $CURRENT_SCHEMA"
     exit 0
 fi
 
-log ERROR "user configuration migration failed; schema left at $schema"
-exit 1
+log INFO "user configuration is already at schema $CURRENT_SCHEMA"
+exit 0

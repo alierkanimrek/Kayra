@@ -79,7 +79,7 @@ declare -A SETTING_DEFAULTS=(
     [alacritty_auto_theme]="true"
     [animations]="true"
     [record_icon]="true"
-    [show_health_info]="false"
+    [show_health_info]="true"
     [health_notify_game_mode]="true"
 )
 

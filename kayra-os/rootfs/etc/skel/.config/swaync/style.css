@@ -1,8 +1,11 @@
 /*
- * Kayra OS - SwayNotificationCenter theme
- * The colors come from the GTK theme (see theme.css); this file only defines
- * the layout, the font and the few derived colors. The optional motion rules
- * live in the generated motion.css.
+ * Kayra OS - SwayNotificationCenter layout and font
+ *
+ * The colors are generated into theme.css by kayra-change-theme.sh: all
+ * surfaces use the theme background, text uses the theme foreground and
+ * buttons use the theme accent with background-colored text. This file only
+ * defines the font and simple spacing. The optional motion rules live in the
+ * generated motion.css.
  */
 @import url("theme.css");
 @import url("motion.css");
@@ -15,92 +18,9 @@
     min-height: 0;
 }
 
-/* Dimming layer */
-.blank-window {
-    background-color: rgba(0, 0, 0, 0.4);
-}
-
 /* Control center panel */
-window#control-center {
-    background-color: @color-bg;
-    border: 1px solid @color-border;
-    border-radius: 8px;
-    color: @color-fg;
+.control-center {
     padding: 8px;
-}
-
-.control-center-list {
-    background: transparent;
-}
-
-.control-center-list-placeholder {
-    color: @color-muted;
-}
-
-/* Title and its buttons */
-.widget-title {
-    color: @color-fg;
-    font-weight: 600;
-    padding: 6px;
-}
-
-.widget-title > button {
-    color: @color-fg;
-    background-color: @color-surface;
-    border: none;
-    border-radius: 6px;
-    padding: 4px 8px;
-}
-
-.widget-title > button:hover {
-    background-color: @color-fg-hover;
-    color: @color-bg;
-}
-
-/* Do Not Disturb */
-.widget-dnd {
-    color: @color-fg;
-    padding: 6px;
-}
-
-.widget-dnd > switch {
-    background-color: @color-surface;
-    border-radius: 8px;
-}
-
-.widget-dnd > switch:checked {
-    background-color: @color-fg;
-}
-
-.widget-dnd > switch slider {
-    background-color: @color-bg;
-    border-radius: 999px;
-}
-
-/* Quick access buttons */
-.widget-buttons-grid > flowbox > flowboxchild > button {
-    color: @color-fg;
-    background-color: @color-surface;
-    border: none;
-    border-radius: 6px;
-    padding: 4px 8px;
-}
-
-.widget-buttons-grid > flowbox > flowboxchild > button:hover {
-    background-color: @color-fg-hover;
-    color: @color-bg;
-}
-
-/* Media control */
-.widget-mpris {
-    background-color: @color-surface;
-    border-radius: 8px;
-    color: @color-fg;
-    padding: 6px;
-}
-
-.widget-mpris > button {
-    color: @color-fg;
 }
 
 /* Notification cards */
@@ -108,75 +28,43 @@ window#control-center {
     margin: 4px 0;
 }
 
+.notification-row .notification-background {
+    padding: 4px 8px;
+}
+
 .notification {
-    background-color: @color-surface;
-    border: 1px solid @color-border;
     border-radius: 8px;
     padding: 8px;
 }
 
-.notification:hover {
-    background-color: @color-surface-hover;
+.notification-default-action {
+    padding: 4px;
 }
 
-.notification.critical,
-.notification-row.critical .notification {
-    border-color: @color-error;
+/* Buttons */
+.notification-action {
+    border-radius: 6px;
+    padding: 4px 8px;
 }
 
-.notification .summary {
-    color: @color-fg;
-    font-weight: 600;
-}
-
-.notification .time {
-    color: @color-muted;
-}
-
-.notification .body {
-    color: @color-fg;
-}
-
-/* Close button */
 .close-button {
-    color: @color-fg;
-    background-color: transparent;
-    border: none;
     border-radius: 999px;
     min-width: 24px;
     min-height: 24px;
     padding: 2px;
 }
 
-.close-button:hover {
-    background-color: @color-fg;
-    color: @color-bg;
+.widget-title {
+    font-weight: 600;
+    padding: 6px;
 }
 
-.close-button:focus-visible {
-    box-shadow: 0 0 0 2px @color-fg-hover;
-}
-
-/* Action buttons */
-.notification-action {
-    color: @color-fg;
-    background-color: @color-bg;
-    border: 1px solid @color-border;
+.widget-title > button,
+.widget-buttons-grid > flowbox > flowboxchild > button {
     border-radius: 6px;
     padding: 4px 8px;
 }
 
-.notification-action:hover {
-    background-color: @color-fg-hover;
-    border-color: @color-fg-hover;
-    color: @color-bg;
-}
-
-.notification-action:focus-visible {
-    box-shadow: 0 0 0 2px @color-fg-hover;
-}
-
-/* Clickable area */
-.notification-default-action {
-    background-color: transparent;
+.widget-dnd {
+    padding: 6px;
 }

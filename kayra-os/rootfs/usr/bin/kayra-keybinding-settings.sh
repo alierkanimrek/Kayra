@@ -10,8 +10,10 @@
 #   Değişiklikleri Uygula    commit the draft
 #   Değişiklikleri Sil       discard the draft
 #
-# Changes are written to a persistent draft under ~/.local/state/kayra.
-# Esc leaves the draft in place. Nothing is applied until "Uygula" is chosen.
+# Changes are written to a persistent draft under ~/.local/state/kayra and
+# applied immediately: the Sway include is regenerated, validated, the state is
+# committed and Sway is reloaded. If applying fails, the previous include and
+# state are restored and the draft is kept for a retry with "Uygula".
 # An application override is stored as a shadow record: the generated config
 # removes the shadowed binding first, so removing the application restores the
 # window shortcut from the base config.
@@ -819,6 +821,7 @@ cmd_add_key() {
 
     assign_binding "$kind" "$id" "$name" "$command" "$binding" || return 1
     save_draft || return 1
+    apply_draft 0 || return 1
     notify_msg "$(i18n_template "${MSG[MSG_ASSIGNED]}" NAME="$name" SHORTCUT="$(keybind_display "$binding")")"
     return 0
 }
@@ -870,6 +873,7 @@ cmd_add_app_shortcut() {
         work_shadow_add "$binding" "$shadow_owner" || return 1
     fi
     save_draft || return 1
+    apply_draft 0 || return 1
     notify_msg "$(i18n_template "${MSG[MSG_ASSIGNED]}" NAME="$name" SHORTCUT="$(keybind_display "$binding")")"
     return 0
 }
@@ -920,6 +924,7 @@ edit_action() {
                 work_shadow_add "$new_binding" "$new_shadow_owner" || return 1
             fi
             save_draft || return 1
+            apply_draft 0 || return 1
             notify_msg "$(i18n_template "${MSG[MSG_ASSIGNED]}" NAME="$name" SHORTCUT="$(keybind_display "$new_binding")")"
             ;;
         "${MSG[ACTION_REMOVE_KEY]}")
@@ -940,6 +945,7 @@ edit_action() {
                 fi
             fi
             save_draft || return 1
+            apply_draft 0 || return 1
             notify_msg "${MSG[MSG_REMOVED]}"
             ;;
         "${MSG[ACTION_EDIT_NAME]}")
@@ -948,6 +954,7 @@ edit_action() {
             [[ -n $new_name ]] || return 1
             work_app_set "$id" "$new_name" "$command" "$binding" true "$shadow" || return 1
             save_draft || return 1
+            apply_draft 0 || return 1
             notify_msg "${MSG[MSG_UPDATED]}"
             ;;
         "${MSG[ACTION_EDIT_COMMAND]}")
@@ -956,11 +963,13 @@ edit_action() {
             [[ -n $new_command ]] || return 1
             work_app_set "$id" "$name" "$new_command" "$binding" true "$shadow" || return 1
             save_draft || return 1
+            apply_draft 0 || return 1
             notify_msg "${MSG[MSG_UPDATED]}"
             ;;
         "${MSG[ACTION_DELETE]}")
             work_app_remove "$id" || return 1
             save_draft || return 1
+            apply_draft 0 || return 1
             notify_msg "${MSG[MSG_DELETED]}"
             ;;
         "${MSG[ACTION_BACK]}")
@@ -1176,11 +1185,12 @@ waybar_dirty() {
 }
 
 apply_draft() {
+    local notify_applied=${1:-1}
     local old_include tmp_include include_changed=0 wb_dirty=0
     local old_state
 
     if ! have_draft; then
-        notify_msg "${MSG[MSG_NO_CHANGES]}"
+        [[ ${1:-1} == 0 ]] || notify_msg "${MSG[MSG_NO_CHANGES]}"
         return 1
     fi
 
@@ -1251,7 +1261,16 @@ apply_draft() {
     }
 
     if (( include_changed )); then
-        swaymsg reload >/dev/null 2>&1 || true
+        if ! swaymsg reload >/dev/null 2>&1; then
+            log ERROR "failed to reload the Sway configuration"
+            cp -- "$old_include" "$SWAY_INCLUDE" 2>/dev/null || rm -f -- "$SWAY_INCLUDE"
+            cp -- "$old_state" "$STATE" 2>/dev/null || rm -f -- "$STATE"
+            chmod 0600 -- "$STATE" 2>/dev/null || true
+            swaymsg reload >/dev/null 2>&1 || true
+            rm -f -- "$old_include" "$old_state"
+            notify_err "${MSG[MSG_APPLY_FAILED]}"
+            return 1
+        fi
     fi
 
     if (( wb_dirty )); then
@@ -1261,7 +1280,9 @@ apply_draft() {
 
     rm -f -- "$old_include" "$old_state"
     discard_draft
-    notify_msg "${MSG[MSG_APPLIED]}"
+    if [[ $notify_applied != 0 ]]; then
+        notify_msg "${MSG[MSG_APPLIED]}"
+    fi
     return 0
 }
 

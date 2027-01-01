@@ -97,8 +97,8 @@ module_label() {  # module_label <id>
 }
 
 module_visible() {  # module_visible <id>
-    setting_is_true show_health_info false || return 1
-    setting_is_true "${MODULE_SETTING_KEYS[$1]:-}" true
+    setting_is_true show_health_info true || return 1
+    setting_is_true "${MODULE_SETTING_KEYS[$1]:-}" false
 }
 
 module_notify() {  # module_notify <id>
@@ -739,7 +739,7 @@ module_menu() {  # module_menu <id>
 
         case $index in
             0)
-                setting_toggle "${MODULE_SETTING_KEYS[$id]}" true >/dev/null ||
+                setting_toggle "${MODULE_SETTING_KEYS[$id]}" false >/dev/null ||
                     log ERROR "could not save visibility for $id" >&2
                 ;;
             1)

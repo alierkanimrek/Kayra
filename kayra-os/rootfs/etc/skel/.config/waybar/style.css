@@ -244,7 +244,9 @@ box:hover > #custom-cups-monitor {
     color: @color-fg-hover;
 }
 
-/* Active workspace: colors are inverted to distinguish it (adds no extra color) */
+/* Active workspace: inverted colors. The indicator background matches the
+ * bar bottom border (theme fg) and the text uses the bar background (theme bg).
+ * Inactive workspaces keep the normal theme fg text on a transparent background. */
 #workspaces button.focused,
 #workspaces button.focused:hover {
     color: @color-bg;
