@@ -73,6 +73,10 @@ setup() {
 }
 
 @test "i18n_json prints an associative array as a JSON object" {
+    # setup() sources i18n.sh inside a function, so the language array defined
+    # by the language file is function-local there. Source it here as well so
+    # the array exists in this test's scope.
+    source "$LANG_DIR/en.sh"
     run i18n_json i18n_WELCOME
     [ "$status" -eq 0 ]
     printf '%s' "$output" | jq -e \
