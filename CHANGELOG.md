@@ -127,7 +127,6 @@ ISO build time.
 
 - CI build of the packages from source (the current workflow signs packages
   uploaded to the `kayra-packages` release).
-- ISO installation test in a VM or on a test disk.
 
 ## [0.1.0] - 2026-12-13
 
