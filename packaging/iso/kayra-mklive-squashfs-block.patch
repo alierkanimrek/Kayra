@@ -1,0 +1,11 @@
+--- a/mklive.sh
++++ b/mklive.sh
+@@ -448,7 +448,7 @@
+     mkdir -p "$IMAGEDIR/LiveOS"
+ 
+     "$VOIDHOSTDIR"/usr/bin/mksquashfs "$BUILDDIR/tmp" "$IMAGEDIR/LiveOS/squashfs.img" \
+-        -comp "${SQUASHFS_COMPRESSION}" || die "Failed to generate squashfs image"
++        -comp "${SQUASHFS_COMPRESSION}" -b 1M || die "Failed to generate squashfs image"
+     chmod 444 "$IMAGEDIR/LiveOS/squashfs.img"
+ 
+     # Remove rootfs and temporary dirs, we don't need them anymore.

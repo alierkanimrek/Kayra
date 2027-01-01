@@ -151,6 +151,7 @@ jobs:
       - name: Prepare Kayra void-installer
         run: |
           cd void-mklive
+          patch -p1 < ../packaging/iso/kayra-mklive-squashfs-block.patch
           patch -p1 < ../packaging/iso/kayra-installer.patch
           patch -p1 < ../packaging/iso/kayra-installer-default-user.patch
           patch -p1 < ../packaging/iso/kayra-installer-no-services.patch

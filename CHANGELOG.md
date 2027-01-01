@@ -105,6 +105,8 @@ ISO build time.
 - Updated the `kayra-artwork` package to the 20270101 artwork set.
 - The system menu update entry now runs the update check and confirmation
   flow directly.
+- ISO builds use 1 MiB squashfs blocks, keeping the image below the GitHub
+  release asset size limit.
 - ISO build stages the Kayra artwork, GTK themes and Symbols Nerd Font from
   `assets/` into the overlay, fixing the missing Sway wallpaper and Waybar
   icon glyphs on installed systems.
