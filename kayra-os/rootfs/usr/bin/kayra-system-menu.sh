@@ -259,7 +259,7 @@ case "${SELECTED#* }" in
         "/usr/bin/kayra-autostart.sh" menu &
         ;;
     "${system_menu[UPDATES]}")
-        # Open the update list; it hands over to the confirmation flow.
-        "/usr/bin/kayra-xbps-updates-menu.sh" &
+        # Run the update check and confirmation flow directly.
+        "/usr/bin/kayra-xbps-update.sh" &
         ;;
 esac
