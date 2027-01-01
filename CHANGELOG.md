@@ -8,7 +8,7 @@ The version in `VERSION` is the source of truth; release tags are `vX.Y.Z` and
 must match it. `kayra-os/rootfs/etc/os-release` is stamped from `VERSION` at
 ISO build time.
 
-## [0.2.0] - 2026-12-31
+## [0.2.1] - 2027-01-01
 
 ### Added
 
@@ -88,6 +88,23 @@ ISO build time.
   users who enable it.
 - The welcome guide shortcuts page shows the notification panel shortcut and
   uses nested cards for the Sway shortcut overview.
+- `kayra-change-theme.sh` now generates explicit solid SwayNC colors and a
+  Waybar color palette (`waybar/colors.css`), with an accent color and no
+  translucent hover/notification effects. Fuzzel match colors follow the same
+  accent.
+- The system health Waybar modules are enabled by default
+  (`show_health_info=true`), while each module remains opt-in. The settings
+  schema is bumped to 2 and existing `show_health_info=false` defaults are
+  migrated to true.
+- Keybinding changes are applied immediately after add/edit/delete, with the
+  previous Sway include and state restored if the Sway reload fails.
+  `kayra-deploy` and the config migration preserve `sway/keybindings.conf` and
+  `sway/input-keyboard.conf`.
+- SwayNC notification fade and translucent effects were removed; motion
+  styles use solid-color transitions only.
+- Updated the `kayra-artwork` package to the 20270101 artwork set.
+- The system menu update entry now runs the update check and confirmation
+  flow directly.
 - ISO build stages the Kayra artwork, GTK themes and Symbols Nerd Font from
   `assets/` into the overlay, fixing the missing Sway wallpaper and Waybar
   icon glyphs on installed systems.

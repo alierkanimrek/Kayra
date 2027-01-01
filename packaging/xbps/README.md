@@ -30,8 +30,8 @@ the current git `HEAD`:
 git archive --format=tar.gz --prefix="Kayra-${version}/" HEAD kayra-os/rootfs
 ```
 
-The matching source archive `kayra-base-0.2.0.tar.gz` is published as an asset
-of the `v0.2.0` GitHub Release. Update `checksum` in
+The matching source archive `kayra-base-0.2.1.tar.gz` is published as an asset
+of the `v0.2.1` GitHub Release. Update `checksum` in
 `packaging/xbps/kayra-base/template` whenever that subtree changes. Files owned by other packages (`/etc/os-release`,
 `/etc/issue`, `/etc/skel/.bash_profile`, greetd, PAM, plymouth,
 xdg-user-dirs) are not installed directly; the package `INSTALL` script applies

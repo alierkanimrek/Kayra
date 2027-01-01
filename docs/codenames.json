@@ -9,7 +9,13 @@
     "version": "0.2.0",
     "pretty_codename": "Bandırma",
     "codename": "bandirma",
-    "iso_tag": "v0.2.0"
+    "iso_tag": ""
+  },
+  {
+    "version": "0.2.1",
+    "pretty_codename": "Bandırma",
+    "codename": "bandirma",
+    "iso_tag": "v0.2.1"
   },
   {
     "version": "0.3.0",
