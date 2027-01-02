@@ -5,7 +5,7 @@
 # diagnose() accepts HTTPS and SSH GitHub repository URLs. describe() prints a
 # repository-specific label for the live action list. Selecting the action in
 # the action menu starts "git clone" directly in a terminal; there is no second
-# confirmation notification. The clone target is ~/Projects/<owner>/<repo>.
+# confirmation notification. The clone target is ~/Workspace/<owner>/<repo>.
 #
 # Usage: kayra-action-github-clone.sh {diagnose|describe|action}
 #
@@ -56,7 +56,7 @@ action() {
     repo=$(parse_repo) || return 1
     owner=${repo%%/*}
     name=${repo#*/}
-    target="$HOME/Projects/$owner/$name"
+    target="$HOME/Workspace/$owner/$name"
 
     if [ -e "$target" ]; then
         notify_error "${MSG[GITHUB_TITLE]}" \
