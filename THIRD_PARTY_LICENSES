@@ -31,8 +31,8 @@ them, for example:
   - linux-firmware-intel, linux-firmware-nvidia, linux-firmware-amd,
     linux-firmware-network: proprietary firmware blobs, each with its own
     vendor license. Installed under /usr/lib/firmware.
-  - virtualbox-ose-guest, virtualbox-ose-guest-dkms: VirtualBox guest
-    additions.
+  - intel-ucode: Intel CPU microcode updates, distributed under Intel's
+    proprietary license. Installed under /usr/lib/firmware.
 
 These packages are redistributed unmodified from the Void Linux repositories.
 Their licenses are recorded in the xbps package metadata and, where provided,

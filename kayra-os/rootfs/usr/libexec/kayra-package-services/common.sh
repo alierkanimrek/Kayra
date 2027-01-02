@@ -725,7 +725,7 @@ reconfigure_pkg() {  # reconfigure_pkg <pkg|all> <force>
 reboot_required_from_plan() {  # reboot_required_from_plan <packages-json>
     jq -e '
         [.[] | select(.action == "update" or .action == "install")
-         | select(.pkgver | test("^(linux|glibc|nvidia|virtualbox-ose-guest-dkms|mesa)"))]
+         | select(.pkgver | test("^(linux|glibc|nvidia|mesa)"))]
         | length > 0
     ' <<<"$1" >/dev/null 2>&1
 }

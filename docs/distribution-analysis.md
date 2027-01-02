@@ -165,9 +165,10 @@ added; there is no central service list.
 **Status**
 - `etc/modprobe.d/rtw88.conf` disables ASPM/LPS for a specific Realtek
   Wi-Fi card (applied to everyone).
-- `packages.txt` installs `virtualbox-ose-guest`,
-  `virtualbox-ose-guest-dkms`, `linux-headers`, `base-devel` and
-  `spice-vdagent` for everyone; installation becomes heavier.
+- `packages.txt` installs `linux-headers`, `base-devel` and `spice-vdagent`
+  for everyone; installation becomes heavier. VirtualBox guest packages are
+  no longer installed by default; VM guest tools should be installed on
+  demand.
 - `REPO_SLUG` and `distfiles` URLs are hardcoded to a personal GitHub
   account (`alierkanimrek/Kayra`).
 

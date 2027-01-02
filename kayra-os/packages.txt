@@ -21,6 +21,7 @@ glibc-locales
 dialog
 grub
 grub-x86_64-efi
+intel-ucode
 socklog-void
 daemontools
 elogind
@@ -190,8 +191,6 @@ fwupd
 
 # Virtualization
 spice-vdagent
-virtualbox-ose-guest
-virtualbox-ose-guest-dkms
 linux-headers
 
 # Development and CLI Tools
